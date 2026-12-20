@@ -1,0 +1,22 @@
+# Privacy and safe testing
+
+Open GPT Companion is an independent desktop client. ChatGPT Web handles sign-in and conversation processing. Use the service's own controls for account history and data retention. Closing a tab only removes a view.
+
+## Local data boundaries
+
+Treat profile directories, cookies, browser storage, settings, custom scripts, logs and crash dumps as sensitive. Use distinct WebView2 profiles for accounts. Never serialize login cookies into app settings. Account labels are local identifiers and can reveal identity.
+
+Clear cache and clear cookies have different scopes. Clearing cookies can sign out every tab using the affected profile. Test with disposable accounts. Neither operation deletes remote conversation history. Downloads and user-saved screenshots can remain outside the profile. Temporary mode does not guarantee erasure of local files.
+
+## User-controlled access
+
+- Review microphone and camera permission requests against the requesting origin. Test denial and revocation as well as acceptance. Check OS capture indicators when hiding a window.
+- Upload only files intended for the website. Treat downloads as untrusted until reviewed.
+- Keep custom CSS and JavaScript empty by default. Scripts may read private content or act as the signed-in user. Restrict injection to the intended ChatGPT origin and exclude login pages and third-party frames. Never paste unreviewed code.
+- A saved conversation reference can disclose its private URL to another app, clipboard history or a different signed-in account. Require a deliberate action. Never create a public share link as a fallback. Verify the destination before submitting a draft.
+
+## Public repository
+
+Use fictional accounts, generated fixtures and placeholder conversation IDs. Do not upload captured HTML, browser profiles, cookies, tokens, private URLs, screenshots of real chats, clipboard dumps or raw traces. Inspect logs and issue attachments before sharing. Reproduce sensitive failures with a synthetic page. Report security issues privately to the maintainer and omit secrets.
+
+The Windows artifact allowlist consists of the NSIS installer and SHA256SUMS.txt. Inspect the bundled resources separately before publication. A checksum detects changed bytes but cannot identify the publisher.

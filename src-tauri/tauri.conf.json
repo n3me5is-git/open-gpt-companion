@@ -1,0 +1,68 @@
+{
+  "productName": "Open GPT Companion",
+  "identifier": "io.github.n3me5is-git.open-gpt-companion",
+  "version": "0.1.0",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Open GPT Companion",
+        "width": 1120,
+        "height": 800,
+        "minWidth": 360,
+        "minHeight": 320,
+        "visible": false,
+        "decorations": false,
+        "skipTaskbar": false,
+        "center": true,
+        "dragDropEnabled": false
+      },
+      {
+        "label": "first",
+        "title": "Companion Main",
+        "width": 480,
+        "height": 545,
+        "minWidth": 360,
+        "minHeight": 320,
+        "visible": false,
+        "decorations": false,
+        "skipTaskbar": true,
+        "center": true,
+        "dragDropEnabled": false
+      },
+      {
+        "label": "second",
+        "title": "Companion Twice",
+        "width": 480,
+        "height": 545,
+        "minWidth": 360,
+        "minHeight": 320,
+        "visible": false,
+        "decorations": false,
+        "skipTaskbar": true,
+        "center": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico",
+      "icons/32x32.png",
+      "icons/128x128.png"
+    ]
+  }
+}

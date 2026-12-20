@@ -1,0 +1,149 @@
+use std::{fs, path::PathBuf, sync::mpsc, time::Duration};
+use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Window, WindowEvent};
+mod layout;
+use layout::Rect;
+
+fn file(w: &Window) -> Option<PathBuf> {
+    Some(
+        w.app_handle()
+            .path()
+            .app_local_data_dir()
+            .ok()?
+            .join(format!("window-{}.json", w.label())),
+    )
+}
+
+fn rect(w: &Window) -> Option<Rect> {
+    let pos = w.outer_position().ok()?;
+    let size = w.outer_size().ok()?;
+    Some(Rect(pos.x, pos.y, size.width as i32, size.height as i32))
+}
+
+pub(super) fn watch(w: &Window) {
+    let Some(path) = file(w) else { return };
+    let (tx, rx) = mpsc::channel::<(Rect, f64)>();
+    // Only the writer touches disk while the user is dragging a window.
+    std::thread::spawn(move || {
+        while let Ok(mut item) = rx.recv() {
+            while let Ok(next) = rx.recv_timeout(Duration::from_millis(120)) {
+                item = next;
+            }
+            let (Rect(x, y, width, height), dpi) = item;
+            if let Some(dir) = path.parent() {
+                let _ = fs::create_dir_all(dir);
+            }
+            let tmp = path.with_extension("tmp");
+            if fs::write(
+                &tmp,
+                serde_json::json!([x, y, width, height, dpi]).to_string(),
+            )
+            .is_ok()
+            {
+                let _ = fs::rename(tmp, &path);
+            }
+        }
+    });
+    let win = w.clone();
+    w.on_window_event(move |event| {
+        if matches!(
+            event,
+            WindowEvent::Moved(_) | WindowEvent::Resized(_) | WindowEvent::Focused(true)
+        ) && win.is_visible().unwrap_or(false)
+            && !win.is_minimized().unwrap_or(true)
+            && !win.is_maximized().unwrap_or(true)
+            && !win.is_fullscreen().unwrap_or(true)
+        {
+            if let Some(r) = rect(&win) {
+                if r.2 > 0 && r.3 > 0 && r.0 > -32000 && r.1 > -32000 {
+                    let _ = tx.send((r, win.scale_factor().unwrap_or(1.0)));
+                }
+            }
+        }
+    });
+}
+
+fn apply(w: &Window, Rect(x, y, width, height): Rect) {
+    let _ = w.set_position(PhysicalPosition::new(x, y));
+    // Tauri sizes the client area, positions refer to the outside frame.
+    if let (Ok(outer), Ok(inner)) = (w.outer_size(), w.inner_size()) {
+        let cw = (width as u32).saturating_sub(outer.width.saturating_sub(inner.width));
+        let ch = (height as u32).saturating_sub(outer.height.saturating_sub(inner.height));
+        if cw > 0 && ch > 0 {
+            let _ = w.set_size(PhysicalSize::new(cw, ch));
+        }
+    }
+}
+
+pub(super) fn place(app: &AppHandle, w: &Window) {
+    if w.is_minimized().unwrap_or(false) || w.is_maximized().unwrap_or(false) {
+        return;
+    }
+    let Some(initial) = rect(w) else { return };
+    let saved = file(w)
+        .and_then(|p| fs::read(p).ok())
+        .and_then(|b| serde_json::from_slice::<(i32, i32, i32, i32, f64)>(&b).ok())
+        .filter(|&(_, _, width, height, dpi)| width > 0 && height > 0 && dpi > 0.0);
+    let other = match w.label() {
+        "first" => app.get_window("second"),
+        "second" => app.get_window("first"),
+        _ => None,
+    }
+    .filter(|o| o.is_visible().unwrap_or(false) && !o.is_minimized().unwrap_or(false));
+    let target = saved.and_then(|(x, y, width, height, _)| {
+        w.monitor_from_point(x as f64 + width as f64 / 2., y as f64 + height as f64 / 2.)
+            .ok()
+            .flatten()
+    });
+    let disconnected = saved.is_some() && target.is_none();
+    let Some(m) = target
+        .or_else(|| other.as_ref()?.current_monitor().ok().flatten())
+        .or_else(|| w.primary_monitor().ok().flatten())
+    else {
+        return;
+    };
+    let area = m.work_area();
+    let bounds = Rect(
+        area.position.x,
+        area.position.y,
+        area.size.width as i32,
+        area.size.height as i32,
+    );
+    let desired = if let Some((x, y, width, height, dpi)) = saved {
+        let scale = m.scale_factor() / dpi;
+        Rect(
+            x,
+            y,
+            (width as f64 * scale).round() as i32,
+            (height as f64 * scale).round() as i32,
+        )
+    } else {
+        let scale = m.scale_factor() / w.scale_factor().unwrap_or(1.);
+        let width = (initial.2 as f64 * scale) as i32;
+        let height = (initial.3 as f64 * scale) as i32;
+        let y = if w.label() == "main" {
+            (bounds.3 - height) / 2
+        } else {
+            bounds.3 - height - 32
+        };
+        Rect(
+            bounds.0 + (bounds.2 - width) / 2,
+            bounds.1 + y,
+            width,
+            height,
+        )
+    }
+    .fit(bounds);
+    if saved.is_none() || disconnected {
+        if let Some(other) = other {
+            if let Some(r) = rect(&other) {
+                let (next, adjust) = desired.avoid(bounds, r);
+                if let Some(adjust) = adjust {
+                    apply(&other, adjust);
+                }
+                apply(w, next);
+                return;
+            }
+        }
+    }
+    apply(w, desired);
+}

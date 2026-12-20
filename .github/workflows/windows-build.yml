@@ -1,0 +1,14 @@
+name: Windows build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    uses: ./.github/workflows/ci.yml
+    with:
+      package_windows: true

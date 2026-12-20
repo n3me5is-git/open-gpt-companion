@@ -1,0 +1,349 @@
+//! Parent integration: install single_instance::init(|app,args,_| shell::launch(app,args)),
+//! autostart::Builder::new().arg("--tray").build() and global_shortcut::Builder::new().build().
+//! Call setup once after creating the three hidden windows. It handles cold launches.
+//! Requires arboard and windows 0.61 with Win32_Foundation, Win32_System_Com,
+//! Win32_System_Com_StructuredStorage, Win32_System_Variant, Win32_UI_Shell,
+//! Win32_UI_Shell_Common, Win32_UI_Shell_PropertiesSystem.
+mod geometry;
+mod gestures;
+mod jump;
+
+use serde_json::{json, Value};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
+use tauri::{
+    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    AppHandle, Emitter, Manager, WindowEvent,
+};
+use tauri_plugin_autostart::ManagerExt;
+use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
+
+const LABELS: [&str; 3] = ["main", "first", "second"];
+const TASKS: [(&str, &str, &str); 5] = [
+    ("main", "Open main window", "Apri finestra principale"),
+    ("first", "Open Companion Main", "Apri Companion Main"),
+    ("second", "Open Companion Twice", "Apri Companion Twice"),
+    ("reload", "Reload", "Ricarica"),
+    (
+        "quit",
+        "Quit Open GPT Companion",
+        "Esci da Open GPT Companion",
+    ),
+];
+const TRAY: &str = "ogc-shell";
+#[derive(Default)]
+struct Shell {
+    last: AtomicUsize,
+    pins: [AtomicBool; 2],
+    main_click: AtomicBool,
+    keys: gestures::Keys,
+    clicks: [AtomicUsize; 2],
+    language: AtomicUsize,
+}
+
+fn err(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+
+pub fn pin(app: &AppHandle, win: &str, on: bool) {
+    let idx = match win {
+        "first" => 0,
+        "second" => 1,
+        _ => return,
+    };
+    app.state::<Shell>().pins[idx].store(on, SeqCst);
+    if let Some(w) = app.get_window(win) {
+        let _ = w.set_always_on_top(on);
+        let _ = w.set_skip_taskbar(
+            on || w.is_focused().unwrap_or(false) || !w.is_visible().unwrap_or(false),
+        );
+    }
+}
+
+pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
+    let Some(i) = LABELS.iter().position(|v| *v == win) else {
+        return;
+    };
+    let Some(w) = app.get_window(win) else { return };
+    let state = app.state::<Shell>();
+    let pinned = i > 0 && state.pins[i - 1].load(SeqCst);
+    let foreground = w
+        .hwnd()
+        .is_ok_and(|h| unsafe { GetForegroundWindow() == h.0 });
+    let visible = w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false);
+    if !force_show && visible && (pinned || foreground) {
+        let _ = w.hide();
+        return;
+    }
+    if !visible {
+        geometry::place(app, &w);
+    }
+    if i > 0 {
+        let _ = w.set_skip_taskbar(true);
+    }
+    let _ = w.unminimize();
+    if w.show().is_err() {
+        return;
+    }
+    let _ = w.set_focus();
+    if let Ok(h) = w.hwnd() {
+        unsafe {
+            SetForegroundWindow(h.0);
+        }
+    }
+    state.last.store(i, SeqCst);
+    // Do not re-enter the parent's dispatch lock on a window or plugin callback.
+    dispatch(app, LABELS[i], "shown", json!({}));
+}
+
+fn dispatch(app: &AppHandle, label: &'static str, action: &'static str, data: Value) {
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Err(e) = crate::run(&app, label, action, data) {
+            eprintln!("Shell {action}: {e}");
+            let _ = app.emit("shell-error", e);
+        }
+    });
+}
+
+fn current(app: &AppHandle) -> &'static str {
+    let last = LABELS[app.state::<Shell>().last.load(SeqCst)];
+    [last, "main", "first", "second"]
+        .into_iter()
+        .find(|label| {
+            app.get_window(label).is_some_and(|w| {
+                w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false)
+            })
+        })
+        .unwrap_or(last)
+}
+
+fn command(app: &AppHandle, id: &str) {
+    match id {
+        "main" | "first" | "second" => toggle(app, id, true),
+        "info" => {
+            if let Ok(mut c) = arboard::Clipboard::new() {
+                let _ = c.set_text(format!("Open GPT Companion {}", app.package_info().version));
+            }
+        }
+        "autostart" => {
+            let app = app.clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                let mut s = crate::settings(&app);
+                s["autostart"] = json!(s["autostart"] != true);
+                if let Err(e) = crate::run(&app, "main", "save", json!({"settings":s})) {
+                    let _ = app.emit("shell-error", e);
+                    let _ = configure(&app, &crate::settings(&app));
+                }
+            });
+        }
+        "settings" | "accounts" => {
+            toggle(app, "main", true);
+            dispatch(app, "main", "settings", json!({"open":true,"section":id}));
+            let _ = app.emit_to("main", "open-settings", id);
+        }
+        "new" | "temp" => {
+            let label = current(app);
+            toggle(app, label, true);
+            dispatch(
+                app,
+                label,
+                if id == "new" { "new" } else { "temp" },
+                json!({}),
+            );
+        }
+        "reload" => dispatch(app, current(app), "reload", json!({"all":true})),
+        "quit" => dispatch(app, current(app), "quit", json!({})),
+        _ => {}
+    }
+}
+
+fn menu(app: &AppHandle, it: bool, auto: bool) -> tauri::Result<Menu<tauri::Wry>> {
+    let m = Menu::new(app)?;
+    let add = |id: &str, en: &str, italian: &str| {
+        m.append(&MenuItem::with_id(
+            app,
+            format!("ogc-{id}"),
+            if it { italian } else { en },
+            true,
+            None::<&str>,
+        )?)
+    };
+    let sep = || m.append(&PredefinedMenuItem::separator(app)?);
+    let v = &app.package_info().version;
+    add(
+        "info",
+        &format!("Copy app info: Open GPT Companion {v}"),
+        &format!("Copia informazioni: Open GPT Companion {v}"),
+    )?;
+    add("reload", "Reload", "Ricarica")?;
+    sep()?;
+    for (id, en, italian) in &TASKS[..3] {
+        add(id, en, italian)?;
+    }
+    sep()?;
+    add("new", "New chat", "Nuova chat")?;
+    add("temp", "New temporary chat", "Nuova chat temporanea")?;
+    sep()?;
+    add("accounts", "Accounts", "Account")?;
+    add("settings", "Settings", "Impostazioni")?;
+    m.append(&CheckMenuItem::with_id(
+        app,
+        "ogc-autostart",
+        if it {
+            "Avvia con Windows"
+        } else {
+            "Start with Windows"
+        },
+        true,
+        auto,
+        None::<&str>,
+    )?)?;
+    sep()?;
+    add("quit", "Quit", "Esci")?;
+    Ok(m)
+}
+
+pub fn configure(app: &AppHandle, s: &Value) -> Result<(), String> {
+    let state = app.state::<Shell>();
+    state.main_click.store(s["clickMain"] == true, SeqCst);
+    for (i, label) in ["first", "second"].iter().enumerate() {
+        pin(app, label, s["pins"][i] != false);
+    }
+    let it = s["language"] == "it";
+    let language = if it { 2 } else { 1 };
+    if state.language.swap(language, SeqCst) != language {
+        jump::publish(app.config().identifier.clone(), it);
+    }
+    let auto = app.autolaunch();
+    let enabled = s["autostart"] == true;
+    let result = auto.is_enabled().and_then(|v| {
+        if v == enabled {
+            Ok(())
+        } else if enabled {
+            auto.enable()
+        } else {
+            auto.disable()
+        }
+    });
+    if let Some(tray) = app.tray_by_id(TRAY) {
+        tray.set_menu(Some(
+            menu(app, it, auto.is_enabled().unwrap_or(false)).map_err(err)?,
+        ))
+        .map_err(err)?;
+    }
+    gestures::register(app, s["hotkey"].as_str().unwrap_or("Alt+Space"))?;
+    result.map_err(err)
+}
+
+/// Forward argv (including argv[0]) from the single-instance plugin.
+pub fn launch(app: &AppHandle, args: Vec<String>) {
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        for _ in 0..100 {
+            if app.try_state::<Shell>().is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        if app.try_state::<Shell>().is_none() {
+            return;
+        }
+        match args.get(1).map(String::as_str) {
+            Some("--tray") => {}
+            Some(arg) if arg.starts_with("--ogc-") => {
+                let id = &arg[6..];
+                if TASKS.iter().any(|t| t.0 == id) {
+                    command(&app, id);
+                }
+            }
+            _ => gestures::click(&app, 1, false),
+        }
+    });
+}
+
+pub fn setup(app: &AppHandle) -> Result<(), String> {
+    if !app.manage(Shell::default()) {
+        return Ok(());
+    }
+    let s = crate::settings(app);
+    for (i, label) in LABELS.into_iter().enumerate() {
+        let w = app
+            .get_window(label)
+            .ok_or_else(|| format!("Missing {label} window"))?;
+        geometry::watch(&w);
+        let a = app.clone();
+        let window = w.clone();
+        w.on_window_event(move |event| {
+            let state = a.state::<Shell>();
+            if let WindowEvent::Focused(focus) = event {
+                if *focus {
+                    state.last.store(i, SeqCst);
+                }
+                if i > 0 {
+                    let skip = *focus
+                        || state.pins[i - 1].load(SeqCst)
+                        || !window.is_visible().unwrap_or(false);
+                    let _ = window.set_skip_taskbar(skip);
+                }
+            }
+        });
+    }
+    let icon = app
+        .default_window_icon()
+        .ok_or("Missing default application icon")?
+        .clone();
+    TrayIconBuilder::with_id(TRAY)
+        .icon(icon)
+        .tooltip("Open GPT Companion")
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| {
+            if let Some(id) = event.id().as_ref().strip_prefix("ogc-") {
+                command(app, id);
+            }
+        })
+        .on_tray_icon_event(|tray, event| match event {
+            TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Down,
+                ..
+            } => gestures::click(tray.app_handle(), 0, false),
+            TrayIconEvent::DoubleClick {
+                button: MouseButton::Left,
+                ..
+            } => gestures::click(tray.app_handle(), 0, true),
+            _ => {}
+        })
+        .build(app)
+        .map_err(err)?;
+    // A conflicting hotkey should leave the settings UI available.
+    if let Err(e) = configure(app, &s) {
+        eprintln!("Shell configuration: {e}");
+        let _ = app.emit("shell-error", e);
+    }
+    let args: Vec<_> = std::env::args_os()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    if args
+        .get(1)
+        .is_some_and(|a| a == "--tray" || a.starts_with("--ogc-"))
+    {
+        for label in LABELS {
+            if let Some(w) = app.get_window(label) {
+                let _ = w.hide();
+            }
+        }
+        launch(app, args);
+    } else {
+        toggle(
+            app,
+            if s["clickMain"] == true {
+                "main"
+            } else {
+                "first"
+            },
+            true,
+        );
+    }
+    Ok(())
+}

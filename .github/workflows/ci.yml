@@ -1,0 +1,63 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+    inputs:
+      package_windows:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Set up stable Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup override set stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - run: npm ci
+      - run: npm run check
+      - run: npm test -- --passWithNoTests
+      - run: npm run build
+      - run: node --test docs/tests/package.checks.mjs
+      - name: Test Windows backend
+        run: |
+          $flags = @()
+          if (Test-Path src-tauri/Cargo.lock) { $flags += '--locked' }
+          cargo test --manifest-path src-tauri/Cargo.toml -p open-gpt-companion --all-targets @flags
+      - name: Build x64 NSIS installer
+        if: inputs.package_windows
+        run: npm run tauri build -- --bundles nsis
+      - name: Stage installer and SHA-256
+        if: inputs.package_windows
+        run: node docs/tests/package.mjs
+      - uses: actions/upload-artifact@v4
+        if: inputs.package_windows
+        with:
+          name: windows-x64
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 14
+
+

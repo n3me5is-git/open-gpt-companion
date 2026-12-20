@@ -1,0 +1,84 @@
+name: Publish approved Windows release
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Windows build run ID for this exact commit
+        required: true
+        type: string
+      tag:
+        description: Approved version (vX.Y.Z)
+        required: true
+        type: string
+      changelog:
+        description: Short public changelog in English
+        required: true
+        type: string
+      approved:
+        description: I have explicit owner approval for this release
+        type: boolean
+        required: true
+        default: false
+
+permissions: {}
+concurrency:
+  group: publish-windows
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: inputs.approved && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Verify source and requested version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          TAG: ${{ inputs.tag }}
+          NOTES: ${{ inputs.changelog }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$NOTES" =~ [^[:space:]] && ${#NOTES} -le 500 ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" |
+            jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              .path == ".github/workflows/windows-build.yml" and
+              .head_repository.full_name == $repo and
+              .head_branch == "main" and .head_sha == $sha and
+              (.event == "push" or .event == "workflow_dispatch") and
+              .status == "completed" and .conclusion == "success"'
+  publish:
+    needs: validate
+    environment: release
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: assets
+      - name: Verify checksum and publish tested files
+        working-directory: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          NOTES: ${{ inputs.changelog }}
+        run: |
+          set -euo pipefail
+          installer="Open-GPT-Companion-${TAG}-x64-setup.exe"
+          [[ -f "$installer" && -f SHA256SUMS.txt ]]
+          sha256sum "$installer" | cmp - SHA256SUMS.txt
+          printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" |
+            jq -e --arg ref "refs/tags/$TAG" 'all(.[]; .ref != $ref)'
+          gh release create "$TAG" "$installer" SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Open GPT Companion $TAG" --notes-file "$RUNNER_TEMP/notes.md"
+

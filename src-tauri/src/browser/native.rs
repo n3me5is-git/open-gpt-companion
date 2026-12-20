@@ -1,0 +1,246 @@
+use super::*;
+use std::sync::{mpsc, Arc, Weak};
+use webview2_com::{
+    AcceleratorKeyPressedEventHandler, ClearBrowsingDataCompletedHandler,
+    Microsoft::Web::WebView2::Win32::*, PermissionRequestedEventHandler,
+};
+use windows_core::Interface;
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyState;
+
+type Bindings = Mutex<Vec<(String, String)>>;
+static MAP: LazyLock<Mutex<HashMap<String, Weak<Bindings>>>> = LazyLock::new(Default::default);
+
+fn normalize(key: &str) -> String {
+    let key = key
+        .to_ascii_lowercase()
+        .replace("commandorcontrol", "ctrl")
+        .replace("cmdorctrl", "ctrl")
+        .replace("control", "ctrl")
+        .replace("meta", "super")
+        .replace("windows", "super");
+    let mut parts: Vec<_> = key
+        .split('+')
+        .map(str::trim)
+        .map(|p| {
+            if p.len() == 4 && p.starts_with("key") {
+                &p[3..]
+            } else {
+                p
+            }
+        })
+        .collect();
+    parts.sort_unstable();
+    parts.join("+")
+}
+pub(super) fn configure(v: &Webview, s: &Value) {
+    let Some(bindings) = MAP.lock().unwrap().get(v.label()).and_then(Weak::upgrade) else {
+        return;
+    };
+    *bindings.lock().unwrap() = [
+        "new",
+        "temp",
+        "close",
+        "next",
+        "previous",
+        "delete",
+        "reload",
+        "settings",
+        "pin",
+        "hide",
+        "maximize",
+        "codex",
+        "reference",
+        "main",
+        "first",
+        "second",
+    ]
+    .into_iter()
+    .filter_map(|a| {
+        s["shortcuts"][a]
+            .as_str()
+            .filter(|k| !k.is_empty())
+            .map(|k| (normalize(k), a.to_owned()))
+    })
+    .collect();
+}
+pub(super) fn dispatch(app: &AppHandle, id: &str, action: &str) {
+    let (a, key, cmd) = (app.clone(), id.to_owned(), action.to_owned());
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(v) = a.get_webview(&key) else { return };
+        let w = v.window();
+        if !w.is_focused().unwrap_or(false) {
+            return;
+        }
+        let win = w.label();
+        let Ok(state) = crate::run(&a, win, "state", json!({})) else {
+            return;
+        };
+        if state["active"].as_str() != Some(key.as_str()) {
+            return;
+        }
+        if cmd == "settings" {
+            let _ = a.emit_to(win, "open-settings", "general");
+            return;
+        }
+        if let Err(e) = crate::run(&a, win, &cmd, json!({"id":key})) {
+            let _ = a.emit_to(win, "shell-error", e);
+        }
+    });
+}
+fn chord(key: u32) -> String {
+    let name = match key {
+        48..=57 | 65..=90 => (key as u8 as char).to_string(),
+        112..=135 => format!("F{}", key - 111),
+        n => match n {
+            8 => "Backspace",
+            9 => "Tab",
+            13 => "Enter",
+            27 => "Escape",
+            32 => "Space",
+            33 => "PageUp",
+            34 => "PageDown",
+            35 => "End",
+            36 => "Home",
+            37 => "ArrowLeft",
+            38 => "ArrowUp",
+            39 => "ArrowRight",
+            40 => "ArrowDown",
+            45 => "Insert",
+            46 => "Delete",
+            186 => ";",
+            187 => "=",
+            188 => ",",
+            189 => "-",
+            190 => ".",
+            191 => "/",
+            192 => "`",
+            219 => "[",
+            220 => "\\",
+            221 => "]",
+            222 => "'",
+            _ => return String::new(),
+        }
+        .to_owned(),
+    };
+    let down = |n| unsafe { GetKeyState(n) < 0 };
+    if down(165) && down(17) {
+        return String::new();
+    } // AltGr
+    let mut keys = vec![name.as_str()];
+    if down(17) {
+        keys.push("Ctrl")
+    }
+    if down(16) {
+        keys.push("Shift")
+    }
+    if down(18) {
+        keys.push("Alt")
+    }
+    if down(91) || down(92) {
+        keys.push("Super")
+    }
+    normalize(&keys.join("+"))
+}
+// The controller owns the handlers. Never hold a reference to the controller in a handler.
+pub(super) fn attach(v: &Webview) -> Result {
+    let app = v.app_handle().clone();
+    let id = v.label().to_owned();
+    let bindings = Arc::new(Bindings::default());
+    {
+        let mut map = MAP.lock().unwrap();
+        map.retain(|_, b| b.strong_count() > 0);
+        map.insert(id.clone(), Arc::downgrade(&bindings));
+    }
+    let (tx, rx) = mpsc::channel();
+    v.with_webview(move |platform| unsafe {
+        let controller = platform.controller();
+        let install = || -> windows_core::Result<()> {
+            let mut token = 0;
+            controller.add_AcceleratorKeyPressed(
+                &AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
+                    let Some(args) = args else { return Ok(()) };
+                    let mut status = COREWEBVIEW2_PHYSICAL_KEY_STATUS::default();
+                    args.PhysicalKeyStatus(&mut status)?;
+                    if status.IsKeyReleased.as_bool() {
+                        return Ok(());
+                    }
+                    let mut key = 0;
+                    args.VirtualKey(&mut key)?;
+                    let k = chord(key);
+                    let action = bindings
+                        .lock()
+                        .unwrap()
+                        .iter()
+                        .find(|(b, _)| b == &k)
+                        .map(|(_, a)| a.clone());
+                    if let Some(cmd) = action {
+                        args.SetHandled(true)?;
+                        if !status.WasKeyDown.as_bool() {
+                            dispatch(&app, &id, &cmd)
+                        }
+                    }
+                    Ok(())
+                })),
+                &mut token,
+            )?;
+            // Retain WebView2's native consent prompt on ChatGPT only.
+            controller.CoreWebView2()?.add_PermissionRequested(
+                &PermissionRequestedEventHandler::create(Box::new(|_, args| {
+                    if let Some(args) = args {
+                        let mut kind = COREWEBVIEW2_PERMISSION_KIND::default();
+                        args.PermissionKind(&mut kind)?;
+                        if kind == COREWEBVIEW2_PERMISSION_KIND_CAMERA
+                            || kind == COREWEBVIEW2_PERMISSION_KIND_MICROPHONE
+                        {
+                            let mut raw = windows_core::PWSTR::null();
+                            args.Uri(&mut raw)?;
+                            let source = webview2_com::take_pwstr(raw);
+                            if !Url::parse(&source).is_ok_and(|u| chat(&u)) {
+                                args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)?;
+                            }
+                        }
+                    }
+                    Ok(())
+                })),
+                &mut token,
+            )?;
+            Ok(())
+        };
+        let _ = tx.send(install().map_err(err));
+    })
+    .map_err(err)?;
+    rx.recv_timeout(std::time::Duration::from_secs(8))
+        .map_err(err)?
+}
+pub(super) fn clear(v: &Webview, cookies: bool) -> Result {
+    let (tx, rx) = mpsc::channel();
+    v.with_webview(move |platform| unsafe {
+        let kind = if cookies {
+            COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES
+        } else {
+            COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE
+        };
+        let done = tx.clone();
+        let op = || -> windows_core::Result<()> {
+            platform
+                .controller()
+                .CoreWebView2()?
+                .cast::<ICoreWebView2_13>()?
+                .Profile()?
+                .cast::<ICoreWebView2Profile2>()?
+                .ClearBrowsingData(
+                    kind,
+                    &ClearBrowsingDataCompletedHandler::create(Box::new(move |result| {
+                        let _ = done.send(result.map_err(err));
+                        Ok(())
+                    })),
+                )
+        };
+        if let Err(e) = op() {
+            let _ = tx.send(Err(err(e)));
+        }
+    })
+    .map_err(err)?;
+    rx.recv_timeout(std::time::Duration::from_secs(30))
+        .map_err(err)?
+}

@@ -1,0 +1,263 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod shell;
+mod browser;
+
+use serde_json::{json, Value};
+use std::sync::Mutex;
+use tauri::{Manager, Emitter, AppHandle};
+const NAMES:[&str;3]=["main","first","second"];
+type Outcome=Result<Value,String>;
+
+#[derive(Clone)]
+struct Tab {
+    id:String,
+    account:String,
+    temporary:bool,
+    companion:bool,
+    initial:Option<String>,
+}
+#[derive(Clone,Default)]
+struct Session {
+    tabs:Vec<Tab>,
+    selected:[String;3],
+    panels:[bool;3],
+    prefs:Value,
+}
+impl Session {
+    fn group(&self,i:usize)->impl Iterator<Item=&Tab>{
+        self.tabs.iter().filter(move |t|t.companion==(i!=0))
+    }
+    fn add(&mut self,i:usize,temporary:bool,copy:Option<(String,String)>){
+        let (account,initial)=match copy{
+            Some((account,url))=>(account,Some(url)),
+            None=>(self.prefs["account"].as_str().unwrap_or("Default").to_owned(),None)
+        };
+        let id=format!("chat-{}",uuid::Uuid::new_v4());
+        self.selected[i]=id.clone();
+        self.tabs.push(Tab{id,account,initial,temporary,companion:i!=0});
+    }
+    fn ensure(&mut self,i:usize){
+        if self.group(i).any(|t|t.id==self.selected[i]) {return}
+        let available=self.group(i).find(|t|i==0||self.selected[3-i]!=t.id).map(|t|t.id.clone());
+        if let Some(id)=available{ self.selected[i]=id }
+        else { self.add(i,self.prefs["temporary"]==true,None) }
+    }
+    fn select(&mut self,i:usize,id:String){
+        if i!=0 && self.selected[3-i]==id { self.selected.swap(i,3-i) }
+        self.selected[i]=id;
+    }
+}
+struct State(Mutex<Session>,Mutex<()>);
+pub fn settings(a:&AppHandle)->Value{a.state::<State>().0.lock().unwrap().prefs.clone()}
+
+fn private_url(mut url:url::Url)->Option<String>{
+    if url.origin().ascii_serialization()!="https://chatgpt.com" || !url.username().is_empty() || url.password().is_some() || url.query_pairs().any(|(k,_)|k=="temporary-chat"){return None}
+    let path=url.path().trim_matches('/').split('/').collect::<Vec<_>>();
+    let id=match path.as_slice(){["c",id]|["g",_,"c",id]=>*id,_=>return None};
+    if id.is_empty() || !id.bytes().all(|b|b.is_ascii_alphanumeric()||b==b'-'){return None}
+    url.set_query(None);url.set_fragment(None);Some(url.into())
+}
+fn link(a:&AppHandle,id:&str)->Option<String>{
+    private_url(a.get_webview(id)?.url().ok()?)
+}
+fn snapshot(a:&AppHandle,s:&Session,i:usize)->Value{
+    let tabs=s.group(i).map(|t|{
+        let saved=!t.temporary&&link(a,&t.id).is_some();
+        let it=s.prefs["language"]=="it";
+        let title=match (t.temporary,saved,it){
+          (true,_,true)=>"Temporanea",(true,_,false)=>"Temporary",
+          (_,true,_)=>"Chat",(_,_,true)=>"Nuova chat",_=>"New chat"
+        };
+        json!({"id":t.id,"account":t.account,"title":title,"temporary":t.temporary,"saved":saved})
+    }).collect::<Vec<_>>();
+    json!({"win":NAMES[i],"active":s.selected[i],"tabs":tabs,"settings":s.prefs})
+}
+
+fn persist(a:&AppHandle,p:&Value)->Result<(),String>{
+    let dir=a.path().app_config_dir().map_err(|e|e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e|e.to_string())?;
+    let tmp=dir.join("settings.tmp");
+    std::fs::write(&tmp,p.to_string()).and_then(|_|std::fs::rename(tmp,dir.join("settings.json"))).map_err(|e|e.to_string())
+}
+fn render(a:&AppHandle,s:&Session,old:&Session,focus:usize)->Result<(),String>{
+    for id in &old.selected {
+        if let Some(v)=a.get_webview(id){
+            if !(0..3).any(|i|!s.panels[i]&&s.selected[i]==*id){let _=v.hide();}
+        }
+    }
+    for i in (0..3).filter(|i|*i!=focus).chain([focus]){
+        if s.panels[i] || (i!=focus&&s.selected[i]==old.selected[i]&&!old.panels[i]){continue}
+        let Some(t)=s.group(i).find(|t|t.id==s.selected[i])else{continue};
+        if a.get_webview(&t.id).is_none(){
+            browser::create(a,NAMES[i],&t.id,&t.account,t.temporary,t.initial.clone(),&s.prefs)?;
+        }
+        browser::display(a,NAMES[i],&t.id)?;
+    }
+    Ok(())
+}
+fn confirm(it:bool)->bool{
+    use windows_sys::Win32::UI::WindowsAndMessaging::*;
+    let text=if it{"Le chat temporanee e le bozze potrebbero andare perse. Continuare?"}else{"Temporary chats and unsent drafts may be lost. Continue?"};
+    let msg:Vec<_>=text.encode_utf16().chain([0]).collect();
+    unsafe{MessageBoxW(std::ptr::null_mut(),msg.as_ptr(),windows_sys::w!("Open GPT Companion"),MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)==IDYES}
+}
+pub fn run(a:&AppHandle,win:&str,action:&str,data:Value)->Outcome{
+    let i=NAMES.iter().position(|w|*w==win).ok_or("Unknown window")?;
+    let state=a.state::<State>();
+    if action=="state"{let s=state.0.lock().unwrap().clone();return Ok(snapshot(a,&s,i))}
+    if NAMES.contains(&action){
+        shell::toggle(a,action,true);
+        return run(a,win,"state",json!({}))
+    }
+    let guard=state.1.lock().unwrap();
+    let old=state.0.lock().unwrap().clone();
+    let mut s=old.clone();
+    let window=a.get_window(win).ok_or("Window unavailable")?;
+    let mut focus=i;
+    let active=s.selected[i].clone();
+    let id=data["id"].as_str().unwrap_or(&active).to_owned();
+    let it=s.prefs["language"]=="it";
+    let saved=||old.group(i).find(|t|t.id==id&&!t.temporary).and_then(|_|link(a,&id));
+    let mut draw=false;
+    match action{
+        "shown"=>{s.ensure(i);draw=true;}
+        "settings"=>{s.panels[i]=data["open"].as_bool().unwrap_or(!s.panels[i]);draw=true;}
+        "new"|"temp"=>{s.add(i,action=="temp"||s.prefs["temporary"]==true,None);draw=true;}
+        "select"|"previous"|"next"=>{
+            let ids:Vec<_>=s.group(i).map(|t|t.id.clone()).collect();
+            let n=ids.len();
+            if n==0{return Err("No tabs".into())}
+            let pos=ids.iter().position(|k|k==&active).unwrap_or(0);
+            let key=match action{
+                "previous"=>ids[(pos+n-1)%n].clone(),"next"=>ids[(pos+1)%n].clone(),
+                _ if ids.contains(&id)=>id.clone(),_=>return Err("Unknown tab".into())
+            };
+            if i>0 && s.selected[3-i]==key && s.prefs["duplicateSaved"]==true{
+                let t=s.tabs.iter().find(|t|t.id==key).unwrap();
+                if let Some(url)=link(a,&key).filter(|_|!t.temporary){
+                    s.add(i,false,Some((t.account.clone(),url)))
+                }else{s.select(i,key)}
+            }else{s.select(i,key)}
+            draw=true;
+        }
+        "move"|"copy"|"close"=>{
+            let index=s.tabs.iter().position(|t|t.id==id&&t.companion==(i!=0)).ok_or("Unknown tab")?;
+            if action=="close"{s.tabs.remove(index);}
+            else{
+                focus=NAMES.iter().position(|name|Some(*name)==data["target"].as_str()).ok_or("Invalid target")?;
+                if (focus==0)==(i==0){return Err("Choose another tab group".into())}
+                if action=="move"{s.tabs[index].companion=focus!=0;s.selected[focus]=id.clone();}
+                else{s.add(focus,false,Some((s.tabs[index].account.clone(),saved().ok_or("Save this conversation first")?)))}
+            }
+            for j in 0..3{if old.selected[j]==id&&action!="copy"{s.ensure(j)}}
+            draw=true;
+        }
+
+        "save"=>{
+            let p=&data["settings"];
+            if !p["accounts"].as_array().is_some_and(|v|v.contains(&p["account"]))||!p["account"].is_string(){return Err("Invalid account".into())}
+            if let Err(e)=shell::configure(a,p).and_then(|_|persist(a,p)){let _=shell::configure(a,&old.prefs);return Err(e)}
+            s.prefs=p.clone();
+            for t in &s.tabs {browser::apply(a,&t.id,p);}
+            if p["account"]!=old.prefs["account"]{
+                let existing=s.group(i).find(|t|t.account==p["account"].as_str().unwrap()).map(|t|t.id.clone());
+                if let Some(key)=existing{s.select(i,key)}else{s.add(i,p["temporary"]==true,None)}
+                draw=true;
+            }
+        }
+        "pin" if i>0=>{
+            let on=s.prefs["pins"][i-1]!=true;
+            s.prefs["pins"][i-1]=json!(on);
+            persist(a,&s.prefs)?;
+            shell::pin(a,win,on)
+        }
+        "hide"=>window.hide().map_err(|e|e.to_string())?,
+        "maximize"=>if window.is_maximized().unwrap_or(false){window.unmaximize()}else{window.maximize()}.map_err(|e|e.to_string())?,
+        "cache"=>{
+            for name in s.prefs["accounts"].as_array().unwrap().iter().filter_map(Value::as_str){browser::clear(a,name,false)?;}
+        }
+        "cookies"=>browser::clear(a,s.prefs["account"].as_str().unwrap(),true)?,
+        "delete"=>{if saved().is_some(){browser::delete(a,&id)}}
+        "codex"|"reference"=>{
+            let url=saved().ok_or(if it{"Salva prima la conversazione"}else{"Save the conversation first"})?;
+            if action=="reference"{
+                arboard::Clipboard::new().and_then(|mut c|c.set_text(url)).map_err(|e|e.to_string())?;
+            }else{
+                let msg=if it{"Usa come riferimento questa conversazione ChatGPT"}else{"Use this ChatGPT conversation as a reference"};
+                let mut uri=url::Url::parse("codex://new").unwrap();
+                uri.query_pairs_mut().append_pair("prompt",&format!("{msg}: {url}"));
+                open::that_detached(uri.as_str()).map_err(|_|if it{"Apri Codex e copia il riferimento"}else{"Open Codex and copy the reference"})?;
+            }
+        }
+        "reload"|"quit"=>{
+            if confirm(it){
+                if action=="quit"{a.exit(0)}
+                else if data["all"]==true{drop(guard);a.restart()}
+                else if let Some(v)=a.get_webview(&active){v.reload().map_err(|e|e.to_string())?}
+            }
+        }
+        _=>return Err("Unavailable command".into())
+    }
+    if draw{
+        if let Err(e)=render(a,&s,&old,focus){
+            for t in &s.tabs{if !old.tabs.iter().any(|o|o.id==t.id){if let Some(v)=a.get_webview(&t.id){let _=v.close();}}}
+            let _=render(a,&old,&s,i);
+            return Err(e)
+        }
+    }
+    if action=="close"{if let Some(v)=a.get_webview(&id){let _=v.close();}}
+    *state.0.lock().unwrap()=s.clone();
+    drop(guard);
+    if action=="shown"{browser::shown(a,&s.selected[i]);}
+    if focus!=i{shell::toggle(a,NAMES[focus],true);}
+    let _=a.emit("refresh",());
+    Ok(snapshot(a,&s,i))
+}
+
+#[tauri::command]
+async fn dispatch(webview:tauri::Webview, action:String,data:Value)->Outcome{
+    let win=webview.label().to_string();
+    if !NAMES.contains(&win.as_str()) || webview.window().label()!=win{return Err("Unauthorized".into())}
+    let app=webview.app_handle().clone();
+    tauri::async_runtime::spawn_blocking(move||run(&app,&win,&action,data)).await.map_err(|e|e.to_string())?
+}
+fn main(){
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app,args,_|shell::launch(app,args)))
+        .plugin(tauri_plugin_autostart::Builder::new().arg("--tray").build())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![dispatch])
+        .setup(|app|{
+            let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":true,"temporary":false,
+              "pins":[true,true],"nn":true,"hotkey":"Alt+Space","autostart":false,"clickMain":false,
+              "css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
+              "shortcuts":{"new":"Ctrl+T","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
+              "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",
+              "hide":"","maximize":"","pin":"","codex":"","reference":""}});
+            if let Ok(bytes)=std::fs::read(app.path().app_config_dir()?.join("settings.json")){
+                if let Ok(Value::Object(map))=serde_json::from_slice(&bytes){
+                    prefs.as_object_mut().unwrap().extend(map);
+                }
+            }
+            if std::env::args_os().any(|v|v=="--safe-mode"){prefs["css"]=json!("");prefs["js"]=json!("")}
+            app.manage(State(Mutex::new(Session{prefs,..Default::default()}),Mutex::new(())));
+            shell::setup(app.handle()).map_err(std::io::Error::other)?;
+            Ok(())
+        })
+        .run(tauri::generate_context!()).expect("Desktop runtime failed")
+}
+#[cfg(test)]
+mod tests{
+    use super::*;
+    #[test] fn selection_swaps_without_duplication(){
+        let mut s=Session::default();
+        s.add(1,true,None);let a=s.selected[1].clone();s.ensure(2);
+        let b=s.selected[2].clone();assert_ne!(a,b);
+        s.select(2,a.clone());assert_eq!(s.selected[1],b);assert_eq!(s.selected[2],a);
+        assert_eq!(s.group(2).count(),2);assert_eq!(s.group(0).count(),0);
+    }
+    #[test] fn only_private_links(){
+        for u in ["https://chatgpt.com/share/example","https://chatgpt.com.example.org/c/example","https://chatgpt.com/c/example?temporary-chat=true"]{assert_eq!(private_url(u.parse().unwrap()),None)}
+        assert_eq!(private_url("https://chatgpt.com/c/example?test#hash".parse().unwrap()).unwrap(),"https://chatgpt.com/c/example")
+    }
+}

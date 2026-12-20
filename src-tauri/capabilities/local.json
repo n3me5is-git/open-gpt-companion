@@ -1,0 +1,13 @@
+{
+  "identifier": "local-shell",
+  "webviews": [
+    "main",
+    "first",
+    "second"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-toggle-maximize"
+  ]
+}

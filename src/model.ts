@@ -1,0 +1,39 @@
+export type Win = 'main'|'first'|'second'
+export type Settings = {
+ language:'en'|'it'; webLanguage:string; dark:boolean; temporary:boolean; pins:boolean[]
+ duplicateSaved?:boolean; nn:boolean; hotkey:string; autostart:boolean; clickMain:boolean; css:string; js:string
+ accounts:string[]; account:string; shortcuts:Record<string,string>
+}
+export type Snapshot = {win:Win; tabs:{id:string;title:string;account:string;temporary:boolean;saved:boolean}[];active:string;settings:Settings}
+export const windows:Win[]=['main','first','second']
+export function chord(e: KeyboardEvent) {
+ const key=e.key
+ if(['Meta','Alt','Shift','Control','Dead','Process','Unidentified'].includes(key)||e.isComposing)return ''
+ return [e.ctrlKey&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&'Shift',e.metaKey&&'Super',key===' '?'Space':key.length===1?key.toUpperCase():key].filter(Boolean).join('+')
+}
+export function normalized(key:string){
+ return key.toLowerCase().replace(/control|cmdorctrl|commandorcontrol/g,'ctrl').replace(/meta|win(dows)?/g,'super').replace(/key([a-z])\b/g,'$1').split('+').map(k=>k.trim()).sort().join('+')
+}
+export function duplicate(s:Pick<Settings,'hotkey'|'shortcuts'>){
+ const seen=new Set<string>()
+ for(const key of [s.hotkey,...Object.values(s.shortcuts)]){
+  if(!key)continue
+  if(seen.has(normalized(key)))return key
+  seen.add(normalized(key))
+ }
+ return ''
+}
+export const names:Record<string,[string,string]>={
+ main:['Main window','Finestra principale'],first:['Companion Main','Companion Main'],second:['Companion Twice','Companion Twice'],
+ new:['New chat','Nuova chat'],temp:['New temporary chat','Nuova chat temporanea'],close:['Close tab','Chiudi scheda'],
+ previous:['Previous tab','Scheda precedente'],next:['Next tab','Scheda successiva'],delete:['Delete chat','Elimina chat'],
+ reload:['Reload','Ricarica'],settings:['Settings','Impostazioni'],pin:['Always on top','Sempre in primo piano'],
+ hide:['Hide window','Nascondi finestra'],maximize:['Maximize or restore','Ingrandisci o ripristina'],
+ codex:['Draft in Codex','Prepara bozza in Codex'],reference:['Copy chat reference','Copia riferimento chat'],
+ quit:['Quit','Esci'],cache:['Clear app cache','Svuota cache app'],cookies:['Clear cookies','Cancella cookie'],
+ general:['General','Generali'],accounts:['Accounts','Account'],shortcuts:['Shortcuts','Scorciatoie'],advanced:['Advanced','Avanzate'],
+ actions:['Tab actions','Azioni scheda'],windows:['Windows','Finestre'],tabs:['Tabs','Schede'],save:['Save changes','Salva modifiche'],
+ cancel:['Cancel','Annulla'],move:['Move to','Sposta in'],copy:['Copy to','Copia in']
+}
+
+

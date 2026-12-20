@@ -1,0 +1,43 @@
+# Test plan
+
+Run from the repository root on x64 Windows with Node 22, npm, stable MSVC Rust, Visual Studio C++ build tools, Windows SDK and WebView2 Runtime. Use the committed npm lockfile. Keep test accounts out of Actions.
+
+```powershell
+npm ci
+npm run check
+npm test -- --passWithNoTests
+npm run build
+node --test docs/tests/package.checks.mjs
+cargo test --manifest-path src-tauri/Cargo.toml -p open-gpt-companion --all-targets
+npm run tauri build -- --bundles nsis
+```
+
+The standalone Node suite needs no dependencies. It creates temporary synthetic files under docs/tests, checks version selection, header rejection, allowlisted output, checksum formatting and cleanup, then removes its fixtures. It does not launch a browser or execute the fake installer. A Vitest run with zero discovered tests gives no UI coverage.
+
+## Windows acceptance checklist
+
+Record the build SHA, Windows version, WebView2 version, display scales, pass or fail and minimal reproduction. Mark untested cases explicitly. Use [privacy-safe fixtures](privacy.md).
+
+| Scenario | Expected result |
+| --- | --- |
+| Clean install, upgrade, quit and relaunch | Single process owner, one tray icon, no orphaned global shortcut. Autostart off initially. Enable, sign in again and check tray-only startup. |
+| Alt+Space, then held Alt with two Space taps | Single toggles first. Double toggles only second. Try key repeat, modifier release, slow taps and registration conflict. Remap and restart. |
+| Tray and pinned taskbar | Check single and double separately, including startup, hidden and visible states. Check main preference, Jump List targets, reload and quit. Report OS activation differences. |
+| Independent pinning | Unpin one, obscure it, invoke its hotkey twice. First restores focus, next hides. Check taskbar visibility and the other pin. |
+| Two monitors at 100% and 150% | First placements avoid overlap where space permits. Reopen at remembered positions. Disconnect one monitor and verify reachability. Toolbar stays 44 logical pixels. |
+| Shared tabs | With one temporary tab A open second, expect new B. Select A in second, expect first to show B. Hide and restore both. Close A, check both lists and independent main list. Close last, check replacement and +. |
+| Move and copy | Move a temporary chat during streaming with a draft, scroll and attachment. Check no reload. Test saved copies for independent navigation. Check the [dual-view gate](#dual-view-gate). |
+| Composer | Try NN immediately, disabled, after timeout, a single n, normal words, IME and dictation. Verify no lost text. Check local remaps, disabled bindings and delete confirmation with disposable data. |
+| Settings | Open and dismiss over a live tab. Switch English and Italian independently from web language. Test both themes, temporary default, restart, CSS removal and script removal. |
+| Accounts | Sign into two test profiles, including external login where supported. Switch tabs. Clear cache, then one profile's cookies. Confirm the other stays signed in. |
+| Media and files | Grant, deny and revoke camera and microphone. Test file chooser, canceled transfer, download destination and interrupted connection. Check permission origin. |
+| Official app | Try saved, unsaved and temporary chats. Verify saved private URL, cold and warm Codex startup, unsent draft and missing handler. Verify actual destination before claiming direct ChatGPT support. |
+| Recovery | Go offline, reconnect and reload. Test renderer loss. Check settings remain reachable and failures do not silently delete live tabs. |
+
+## Dual-view gate
+
+Open the same temporary session in a wide main window and a narrow companion. Verify independent responsive layout during simultaneous resizing. Alternate typing, focus, selection, scrolling and file interaction while a reply streams. Check for duplicate requests, stale pixels and input offset. Close each side first in separate trials. The other group must retain the conversation. If this fails, require Move only for temporary chats and swaps between companions.
+
+## Performance
+
+Measure cold launch to usable composer and warm toggle to focused input over ten runs. Report median and worst latency. Record aggregate working set and CPU for the app and its WebView2 processes after 60 seconds idle with 1, 5 and 10 tabs. Compare visible and hidden windows, then repeat while streaming. Check memory after 30 open/close cycles. Compare against the previous build on the same machine.

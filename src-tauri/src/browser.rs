@@ -1,0 +1,362 @@
+//! Windows browser host. All parent commands are deferred off WebView2 callbacks.
+use serde_json::{json, Value};
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::{LazyLock, Mutex},
+};
+use tauri::{
+    webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder},
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Webview, WebviewUrl, Window,
+};
+use url::Url;
+mod native;
+
+type Result<T = ()> = std::result::Result<T, String>;
+fn err(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+static PROFILES: LazyLock<Mutex<HashMap<String, String>>> = LazyLock::new(Default::default);
+fn directory(app: &AppHandle, account: &str) -> Result<PathBuf> {
+    // Hex is injective even on case-insensitive file systems.
+    let key = account
+        .bytes()
+        .map(|b| format!("{b:02x}"))
+        .collect::<String>();
+    if key.len() > 240 || key.is_empty() {
+        return Err("Invalid account name length".into());
+    }
+    Ok(app
+        .path()
+        .app_local_data_dir()
+        .map_err(err)?
+        .join("profiles")
+        .join(key))
+}
+fn chat(u: &Url) -> bool {
+    u.scheme() == "https"
+        && u.host_str() == Some("chatgpt.com")
+        && u.port().is_none()
+        && u.username().is_empty()
+        && u.password().is_none()
+}
+pub fn saved(u: &Url) -> bool {
+    if !chat(u) {
+        return false;
+    }
+    let path = u
+        .path()
+        .trim_end_matches('/')
+        .split('/')
+        .skip(1)
+        .collect::<Vec<_>>();
+    matches!(path.as_slice(),["c",id]|["g",_,"c",id] if !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric() || b==b'-' || b==b'_'))
+        && !u
+            .query_pairs()
+            .any(|(k, v)| k == "temporary-chat" && v == "true")
+}
+fn allowed(u: &Url) -> bool {
+    u.scheme() == "https"
+        && u.port().is_none()
+        && u.host_str().is_some_and(|h| {
+            [
+                "chatgpt.com",
+                "openai.com",
+                "oaiusercontent.com",
+                "oaistatic.com",
+            ]
+            .iter()
+            .any(|d| h == *d || h.ends_with(&format!(".{d}")))
+                || matches!(
+                    h,
+                    "accounts.google.com"
+                        | "login.live.com"
+                        | "login.microsoftonline.com"
+                        | "appleid.apple.com"
+                        | "account.apple.com"
+                        | "auth0.openai.com"
+                )
+        })
+}
+fn bounds(w: &Window) -> Result<(PhysicalPosition<i32>, PhysicalSize<u32>)> {
+    let sz = w.inner_size().map_err(err)?;
+    let y = (44.0 * w.scale_factor().map_err(err)?).round() as u32;
+    Ok((
+        PhysicalPosition::new(0, y as i32),
+        PhysicalSize::new(sz.width.max(1), sz.height.saturating_sub(y).max(1)),
+    ))
+}
+fn watch(w: &Window) {
+    static WATCH: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    let mut list = WATCH.lock().unwrap();
+    if list.iter().any(|s| s == w.label()) {
+        return;
+    }
+    list.push(w.label().into());
+    drop(list);
+    let window = w.clone();
+    w.on_window_event(move |e| {
+        if matches!(e, tauri::WindowEvent::Destroyed) {
+            WATCH.lock().unwrap().retain(|s| s != window.label());
+        }
+        if matches!(
+            e,
+            tauri::WindowEvent::Resized(_) | tauri::WindowEvent::ScaleFactorChanged { .. }
+        ) {
+            if let Ok((pos, size)) = bounds(&window) {
+                for v in window.webviews() {
+                    if PROFILES.lock().unwrap().contains_key(v.label()) {
+                        let _ = v.set_bounds(tauri::Rect {
+                            position: pos.into(),
+                            size: size.into(),
+                        });
+                    }
+                }
+            }
+        }
+    });
+}
+fn host(app: &AppHandle, win: &str) -> Result<Window> {
+    let w = app.get_window(win).ok_or("Unknown window")?;
+    watch(&w);
+    Ok(w)
+}
+fn refresh(app: &AppHandle) {
+    let _ = app.emit("refresh", ());
+}
+fn ready(v: Webview) {
+    tauri::async_runtime::spawn_blocking(move || {
+        let app = v.app_handle();
+        apply(app, v.label(), &crate::settings(app));
+        refresh(app);
+    });
+}
+pub fn create(
+    app: &AppHandle,
+    win: &str,
+    id: &str,
+    account: &str,
+    temporary: bool,
+    url: Option<String>,
+    s: &Value,
+) -> Result {
+    let w = host(app, win)?;
+    let start = if temporary {
+        "https://chatgpt.com/?temporary-chat=true"
+    } else {
+        url.as_deref().unwrap_or("https://chatgpt.com/")
+    };
+    let u = Url::parse(start).map_err(err)?;
+    if !chat(&u) {
+        return Err("Expected a ChatGPT URL".into());
+    }
+    let language = s["webLanguage"].as_str().unwrap_or("en-US");
+    let language = if language.len() <= 35
+        && language
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    {
+        language
+    } else {
+        "en-US"
+    };
+    let handle = app.clone();
+    let label = id.to_owned();
+    let builder = WebviewBuilder::new(id, WebviewUrl::External(u))
+        .data_directory(directory(app, account)?)
+        .additional_browser_args(&format!(
+            "--disable-features=msWebOOUI,msPdfOOUI --lang={language}"
+        ))
+        .disable_drag_drop_handler()
+        .on_navigation(|u| allowed(u) || u.as_str().starts_with("blob:https://chatgpt.com/"))
+        .on_new_window(move |u, _| {
+            if chat(&u) {
+                let a = handle.clone();
+                let key = label.clone();
+                tauri::async_runtime::spawn_blocking(move || {
+                    if let Some(v) = a.get_webview(&key) {
+                        let _ = v.navigate(u);
+                    }
+                });
+            } else if u.scheme() == "https" && !allowed(&u) {
+                let _ = open::that_detached(u.as_str());
+            }
+            NewWindowResponse::Deny
+        })
+        .on_document_title_changed(|v, _| refresh(v.app_handle()))
+        .on_page_load(|v, p| {
+            if p.event() == PageLoadEvent::Finished {
+                ready(v)
+            }
+        });
+    let (pos, size) = bounds(&w)?;
+    let v = w.add_child(builder, pos, size).map_err(err)?;
+    let live = app.webviews();
+    {
+        let mut profiles = PROFILES.lock().unwrap();
+        profiles.retain(|key, _| live.contains_key(key));
+        profiles.insert(id.into(), account.into());
+    }
+    if let Err(e) = native::attach(&v) {
+        let _ = v.close();
+        return Err(e);
+    }
+    apply(app, id, s);
+    Ok(())
+}
+pub fn display(app: &AppHandle, win: &str, id: &str) -> Result {
+    let w = host(app, win)?;
+    let v = app.get_webview(id).ok_or("Missing tab")?;
+    let (pos, size) = bounds(&w)?;
+    let old = v.window();
+    let transfer = old.label() != win;
+    if transfer {
+        v.hide().map_err(err)?;
+        if let Err(e) = v.reparent(&w) {
+            let _ = v.reparent(&old);
+            let _ = v.show();
+            return Err(err(e));
+        }
+    }
+    let result = v
+        .set_bounds(tauri::Rect {
+            position: pos.into(),
+            size: size.into(),
+        })
+        .and_then(|_| v.show())
+        .and_then(|_| v.set_focus());
+    if transfer && result.is_err() {
+        let _ = v.reparent(&old);
+        let _ = v.show();
+    }
+    result.map_err(err)
+}
+pub fn clear(app: &AppHandle, account: &str, cookies: bool) -> Result {
+    let views = app.webviews();
+    let id = PROFILES
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|(k, a)| a.as_str() == account && views.contains_key(*k))
+        .map(|(k, _)| k.clone());
+    if let Some(v) = id.and_then(|k| views.get(&k)) {
+        return native::clear(v, cookies);
+    }
+    let dir = directory(app, account)?;
+    if !dir.exists() {
+        return Ok(());
+    }
+    let w = app.get_window("main").ok_or("Missing main window")?;
+    let builder = WebviewBuilder::new(
+        uuid::Uuid::new_v4().to_string(),
+        WebviewUrl::External(Url::parse("about:blank").unwrap()),
+    )
+    .data_directory(dir);
+    let v = w
+        .add_child(
+            builder,
+            PhysicalPosition::new(-10, -10),
+            PhysicalSize::new(1u32, 1u32),
+        )
+        .map_err(err)?;
+    let result = native::clear(&v, cookies);
+    let _ = v.close();
+    result
+}
+fn scoped(v: &Webview, body: &str) {
+    let _ = v.eval(format!(
+        "(()=>{{if(self!==top||location.origin!=='https://chatgpt.com')return;{body}\n}})()"
+    ));
+}
+pub fn apply(app: &AppHandle, id: &str, s: &Value) {
+    let Some(v) = app.get_webview(id) else { return };
+    native::configure(&v, s);
+    let options =
+        json!({"dark":s["dark"],"css":s["css"],"lang":s["webLanguage"],"shortcuts":s["shortcuts"]});
+    scoped(
+        &v,
+        &format!("const prefs={options};{}", include_str!("browser/theme.js")),
+    );
+    if let Some(js) = s["js"].as_str().filter(|j| !j.trim().is_empty()) {
+        scoped(
+            &v,
+            &format!(
+                "if(window.__ogcCustom!=={}){{window.__ogcCustom={};(()=>{{\n{js}\n}})()}}",
+                json!(js),
+                json!(js)
+            ),
+        );
+    } else {
+        scoped(&v, "delete window.__ogcCustom")
+    }
+}
+pub fn delete(app: &AppHandle, id: &str) {
+    if let Some(v) = app.get_webview(id) {
+        if v.url().is_ok_and(|u| saved(&u)) {
+            scoped(&v, include_str!("browser/delete.js"))
+        }
+    }
+}
+pub fn shown(app: &AppHandle, id: &str) {
+    let Some(v) = app.get_webview(id) else { return };
+    let win = v.window().label().to_string();
+    if win == "main" || crate::settings(app)["nn"] != true {
+        return;
+    }
+    let nonce = uuid::Uuid::new_v4().simple().to_string();
+    scoped(
+        &v,
+        &format!(
+            "const nonce='{nonce}';{}",
+            include_str!("browser/gesture.js")
+        ),
+    );
+    let key = id.to_owned();
+    tauri::async_runtime::spawn_blocking(move || {
+        let start = std::time::Instant::now();
+        while start.elapsed().as_millis() < 3200 {
+            std::thread::sleep(std::time::Duration::from_millis(75));
+            if v.window().label() != win || !v.window().is_focused().unwrap_or(false) {
+                break;
+            }
+            let (tx, rx) = std::sync::mpsc::channel();
+            let script=format!("location.origin==='https://chatgpt.com' && document.hasFocus() && window.__ogcGesture?.('{}')",nonce);
+            if v.eval_with_callback(script, move |r| {
+                let _ = tx.send(r);
+            })
+            .is_err()
+            {
+                break;
+            }
+            match rx
+                .recv_timeout(std::time::Duration::from_millis(300))
+                .as_deref()
+            {
+                Ok("true") => {
+                    native::dispatch(v.app_handle(), &key, "new");
+                    break;
+                }
+                Ok("false") => continue,
+                _ => break,
+            }
+        }
+    });
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn routes() {
+        for (u, expected) in [
+            ("https://chatgpt.com/c/abc-123", true),
+            ("https://chatgpt.com/g/g-a/c/abc", true),
+            ("https://chatgpt.com/?temporary-chat=true", false),
+            ("https://chatgpt.com/c/a?temporary-chat=true", false),
+            ("https://chatgpt.com/share/a", false),
+            ("https://chatgpt.com.example.org/c/a", false),
+            ("https://chatgpt.com/c/a%2Fb", false),
+        ] {
+            assert_eq!(saved(&Url::parse(u).unwrap()), expected);
+        }
+    }
+}

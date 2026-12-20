@@ -1,0 +1,244 @@
+<script lang='ts'>
+ import Keyboard from '@lucide/svelte/icons/keyboard'
+ import {onMount,tick} from 'svelte'
+ import {invoke} from '@tauri-apps/api/core'
+ import {listen} from '@tauri-apps/api/event'
+ import ChevronDown from '@lucide/svelte/icons/chevron-down'
+ import Plus from '@lucide/svelte/icons/plus'
+ import Pin from '@lucide/svelte/icons/pin'
+ import PinOff from '@lucide/svelte/icons/pin-off'
+ import X from '@lucide/svelte/icons/x'
+ import Square from '@lucide/svelte/icons/square'
+ import Ellipsis from '@lucide/svelte/icons/ellipsis'
+ import MessageCircleDashed from '@lucide/svelte/icons/message-circle-dashed'
+ import Settings2 from '@lucide/svelte/icons/settings-2'
+ import ArrowLeft from '@lucide/svelte/icons/arrow-left'
+ import Check from '@lucide/svelte/icons/check'
+ import Sun from '@lucide/svelte/icons/sun'
+ import Moon from '@lucide/svelte/icons/moon'
+ import PanelTop from '@lucide/svelte/icons/panel-top'
+ import Layers from '@lucide/svelte/icons/layers'
+ import Users from '@lucide/svelte/icons/users'
+ import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal'
+ import CodeXml from '@lucide/svelte/icons/code-xml'
+ import {windows,names,chord,normalized,duplicate,type Snapshot,type Settings} from './model'
+ let snapshot:Snapshot|undefined=$state(), draft:Settings|undefined=$state()
+ let panel=$state(''), error=$state(''), account=$state(''), recording=$state(''), pending=$state('')
+ let busy=$state(false),original='', returnFocus:HTMLElement|null=null
+ const groups=['general','accounts','shortcuts','advanced']
+ const icons=[SlidersHorizontal,Users,Keyboard,CodeXml]
+ const local=['new','temp','close','previous','next','delete','reload','settings','hide','maximize','pin','codex','reference']
+ const active=$derived(snapshot?.tabs.find(t=>t.id===snapshot?.active))
+ const it=$derived((draft??snapshot?.settings)?.language==='it')
+ const t=(en:string,italian:string)=>it?italian:en
+ const label=(k:string)=>names[k]?.[it?1:0]??k
+ const companion=$derived(snapshot?.win!=='main')
+ const pinned=$derived(snapshot?.settings.pins[snapshot.win==='first'?0:1])
+ const targets=$derived(companion?windows.slice(0,1):windows.slice(1))
+ const dirty=$derived(draft&&JSON.stringify(draft)!==original)
+ $effect(()=>{document.documentElement.lang=it?'it':'en'})
+ $effect(()=>{if(snapshot?.active)tick().then(()=>document.querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'}))})
+ let queue=Promise.resolve()
+ function send(action:string,data:object={}){
+  const task=queue.then(async()=>{
+   snapshot=await invoke<Snapshot>('dispatch',{action,data})
+   return true
+  }).catch(e=>{error=String(e);return false})
+  queue=task.then(()=>{})
+  return task
+ }
+ onMount(()=>{
+  let stopped=false
+  const stop=listen('refresh',()=>{if(!stopped)void send('state')}).catch(e=>{error=String(e)})
+  void send('state')
+  const open=listen<string>('open-settings',e=>{void show(e.payload==='accounts'?'accounts':'general')})
+  const notice=listen<string>('shell-error',e=>error=e.payload)
+  return ()=>{stopped=true;for(const listener of [stop,open,notice])void listener.then(fn=>fn?.())}
+ })
+ async function show(next:string){
+  if(busy||!snapshot)return
+  error='';recording='';pending=''
+  if(!panel&&next){
+   returnFocus=document.activeElement as HTMLElement
+   busy=true
+   const ok=await send('settings',{open:true})
+   busy=false
+   if(!ok)return
+  }
+  if(panel&&!next){
+   busy=true
+   const ok=await send('settings',{open:false})
+   busy=false
+   if(!ok)return
+  }
+  if(groups.includes(next)&&!draft){
+   original=JSON.stringify(snapshot.settings)
+   draft=JSON.parse(original)
+   account=''
+  }
+  panel=next
+  if(!next){draft=undefined;returnFocus?.focus()}
+  else {await tick();document.querySelector<HTMLElement>('section h1')?.focus()}
+ }
+ async function act(action:string,data:object={}){
+  if(busy)return
+  if(action==='settings'){await show('general');return}
+  if(['delete','cache','cookies','quit'].includes(action)&&pending!==action){if(!panel)await show('actions');pending=action;return}
+  pending='';error=''
+  if(action==='save'&&draft){
+   const conflict=duplicate(draft)
+   if(conflict){error=t('Shortcut in use','Scorciatoia in uso')+' · '+conflict;return}
+   try{Intl.getCanonicalLocales(draft.webLanguage);if(!draft.webLanguage)throw Error()}catch{error=t('Enter a language tag such as en-US.','Inserisci un codice lingua come it-IT.');return}
+   if(JSON.stringify(snapshot?.settings)!==original){error=t('Settings changed elsewhere. Cancel and reopen.','Impostazioni cambiate altrove. Annulla e riapri.');return}
+   data={settings:$state.snapshot(draft)}
+  }
+  if(panel&&!['save','cache','cookies'].includes(action)){await show('');if(panel)return}
+  busy=true
+  const ok=await send(action,data)
+  busy=false
+  if(ok&&action==='save')await show('')
+ }
+ function key(e:KeyboardEvent){
+  if(recording&&draft){
+   e.preventDefault()
+   if(e.key==='Escape'){recording='';return}
+   const value=chord(e)
+   if(!value||e.repeat)return
+   if(recording==='global'){
+    if(!e.altKey&&!e.ctrlKey&&!e.metaKey){error=t('Include Alt, Ctrl or Windows.','Includi Alt, Ctrl o Windows.');return}
+    draft.hotkey=value
+   }else draft.shortcuts[recording]=value
+   recording='';error='';return
+  }
+  if(panel){
+   if(e.key==='Escape'){if(pending)pending='';else void show('')}
+   return
+  }
+  if(!snapshot||e.defaultPrevented||e.isComposing)return
+  const match=Object.entries(snapshot.settings.shortcuts).find(([,v])=>v&&normalized(v)===normalized(chord(e)))
+  if(match){e.preventDefault();if(!e.repeat)void act(match[0])}
+ }
+ function add(){
+  if(!draft||!account.trim())return
+  const value=account.trim()
+  if(draft.accounts.some(a=>a.toLowerCase()===value.toLowerCase())){error=t('Account already exists.','Account già presente.');return}
+  draft.accounts.push(value);draft.account=value;account='';error=''
+ }
+</script>
+<svelte:window onkeydown={key}/>
+<div class={['shell',{light:(draft??snapshot?.settings)?.dark===false}]}>
+{#if snapshot}
+<header data-tauri-drag-region>
+ {#if panel}
+  <button title={label('cancel')} onclick={()=>show('')}><ArrowLeft/></button>
+  <strong data-tauri-drag-region>{draft?label('settings'):label(snapshot.win)}</strong>
+ {:else}
+  <button title={label('tabs')} onclick={()=>show('tabs')}><ChevronDown/></button>
+  <div class="strip" data-tauri-drag-region onwheel={e=>{e.currentTarget.scrollLeft+=e.deltaY}}>
+  {#each snapshot.tabs as tab(tab.id)}
+   <div class={['tab',{selected:tab.id===snapshot.active}]}>
+    <button class="title" aria-pressed={tab.id===snapshot.active} title={tab.account+' · '+tab.title} onclick={()=>act('select',{id:tab.id})} onauxclick={e=>{if(e.button===1)act('close',{id:tab.id})}} oncontextmenu={async e=>{e.preventDefault();await act('select',{id:tab.id});if(snapshot?.active===tab.id)await show('actions')}}>
+     {#if tab.temporary}<MessageCircleDashed aria-label={label('temp')}/>{/if}<span>{tab.title||label(tab.temporary?'temp':'new')}</span>
+    </button>
+    <button class="close" title={label('close')} onclick={()=>act('close',{id:tab.id})}><X/></button>
+   </div>
+  {/each}
+  </div>
+  <button title={label('new')} onclick={()=>act('new')}><Plus/></button>
+  <div class="drag" data-tauri-drag-region></div>
+  {#if companion}<button title={label('pin')} aria-pressed={pinned} onclick={()=>act('pin')}>{#if pinned}<Pin/>{:else}<PinOff/>{/if}</button>{/if}
+  <button title={label('actions')} onclick={()=>show('actions')}><Ellipsis/></button>
+  <button class="wide" title={label('settings')} onclick={()=>show('general')}><Settings2/></button>
+  <button class="wide" title={label('maximize')} onclick={()=>act('maximize')}><Square/></button>
+  <button class="exit" title={label('hide')} onclick={()=>act('hide')}><X/></button>
+ {/if}
+</header>
+
+{#if panel}
+<section>
+ {#if pending}
+  <h1 tabindex="-1">{label(pending)}?</h1>
+  <p>{pending==='cookies'?t('This signs out every tab using','Disconnette tutte le schede di')+' '+snapshot.settings.account:pending==='delete'?active?.title:pending==='quit'?t('Temporary chats and unsent drafts may be lost.','Le chat temporanee e le bozze potrebbero andare perse.'):t('Cached files will be removed for all profiles.','Verranno rimossi i file in cache di tutti i profili.')}</p>
+  <div class="row"><button onclick={()=>pending=''}>{label('cancel')}</button><button class="danger" onclick={()=>act(pending)}>{label(pending)}</button></div>
+ {:else if draft}
+  <nav>
+   {#each groups as group,i}
+    
+    <button aria-pressed={group===panel} onclick={()=>show(group)}>{#each [icons[i]] as Icon}<Icon/>{/each}{label(group)}</button>
+   {/each}
+  </nav>
+  <article>
+  <h1 tabindex="-1">{label(panel)}</h1>
+  {#if panel==='general'}
+    <label>{t('App language','Lingua app')}<select bind:value={draft.language}><option value="en">English</option><option value="it">Italiano</option></select></label>
+    <label>{t('Web language','Lingua web')}<input list="languages" bind:value={draft.webLanguage}/></label>
+    <datalist id="languages">{#each ['en-US','it-IT','fr-FR','de-DE','es-ES','pt-BR','ja-JP'] as lang}<option value={lang}></option>{/each}</datalist>
+    <p>{t('ChatGPT may use your account language instead.','ChatGPT può dare priorità alla lingua del tuo account.')}</p>
+    <div class="row">{t('Theme','Tema')}<div><button aria-pressed={!draft.dark} onclick={()=>draft!.dark=false}><Sun/>{t('Light','Chiaro')}</button><button aria-pressed={draft.dark} onclick={()=>draft!.dark=true}><Moon/>{t('Dark','Scuro')}</button></div></div>
+    <label>{t('Allow independent views of saved chats in both companions','Consenti viste indipendenti delle chat salvate nelle due Companion')}<input type="checkbox" bind:checked={draft.duplicateSaved}/></label>
+    <label>{t('New chats are temporary by default','Nuove chat temporanee per impostazione predefinita')}<input type="checkbox" bind:checked={draft.temporary}/></label>
+    <label>{t('Start with Windows in the tray','Avvia con Windows nell’area di notifica')}<input type="checkbox" bind:checked={draft.autostart}/></label>
+    <label>{t('Icon click','Clic sull’icona')}<select bind:value={draft.clickMain}><option value={false}>Companion</option><option value={true}>{label('main')}</option></select></label>
+    <h2>{label('pin')}</h2>
+    {#each ['first','second'] as w,i}<label>{label(w)}<input type="checkbox" bind:checked={draft.pins[i]}/></label>{/each}
+  {:else if panel==='accounts'}
+    <p>{t('Select a profile for new chats. Sign in separately in each profile.','Scegli un profilo per le nuove chat. Accedi separatamente in ogni profilo.')}</p>
+    {#each draft.accounts as a}<button class="line" aria-pressed={a===draft.account} onclick={()=>draft!.account=a}><Users/>{a}{#if a===draft.account}<Check/>{/if}</button>{/each}
+    <form onsubmit={e=>{e.preventDefault();add()}}><input aria-label={t('Profile name','Nome profilo')} placeholder={t('Profile name','Nome profilo')} maxlength="40" bind:value={account}/><button disabled={!account.trim()}><Plus/>{t('Add','Aggiungi')}</button></form>
+    <h2>{t('Browsing data','Dati di navigazione')}</h2>
+    <button class="line" onclick={()=>act('cache')}>{label('cache')}</button>
+    <button class="line danger" onclick={()=>act('cookies')}>{label('cookies')} · {snapshot.settings.account}</button>
+  {:else if panel==='shortcuts'}
+    <label>{t('Open a new tab with NN within 3 seconds of showing a Companion','Apri una scheda con NN entro 3 secondi dalla comparsa di una Companion')}<input type="checkbox" bind:checked={draft.nn}/></label>
+    <p>{t('Select a key binding and press the new combination. Escape cancels. Tap the final key twice for Companion Twice.','Seleziona un comando e premi la nuova combinazione. Esc annulla. Premi due volte il tasto finale per Companion Twice.')}</p>
+    {#each ['global',...new Set([...local,...Object.keys(draft.shortcuts)])] as k}
+     
+     <div class="row">{k==='global'?t('Global shortcut','Scorciatoia globale'):label(k)}
+      <div><button class="key" onclick={()=>recording=k}>{recording===k?t('Press keys…','Premi i tasti…'):(k==='global'?draft.hotkey:draft.shortcuts[k])||t('Off','No')}</button>
+      {#if k!=='global'}<button title={t('Disable','Disattiva')+' '+label(k)} onclick={()=>{draft!.shortcuts[k]='';recording=''}}><X/></button>{/if}</div>
+     </div>
+    {/each}
+  {:else}
+    <p>{t('Custom scripts can read conversations and act as you. Only use code you trust. Clear the fields to disable it.','Gli script possono leggere le conversazioni e agire per tuo conto. Usa solo codice affidabile. Svuota i campi per disattivarlo.')}</p>
+    <label class="code">CSS<textarea spellcheck="false" bind:value={draft.css}></textarea></label>
+    <label class="code">JavaScript<textarea spellcheck="false" bind:value={draft.js}></textarea></label>
+  {/if}
+  </article>
+ {:else if panel==='tabs'}
+  <h1 tabindex="-1">{label('tabs')}</h1>
+  {#each snapshot.tabs as tab}
+   <div class="row"><button class="line" aria-pressed={snapshot.active===tab.id} onclick={()=>act('select',{id:tab.id})}>{tab.account} · {tab.title||label(tab.temporary?'temp':'new')}</button><button title={label('close')} onclick={()=>act('close',{id:tab.id})}><X/></button></div>
+  {/each}
+  <button class="line" onclick={()=>act('new')}><Plus/>{label('new')}</button>
+  <button class="line" onclick={()=>act('temp')}><MessageCircleDashed/>{label('temp')}</button>
+ {:else}
+  <h1 tabindex="-1">{active?.title||label('actions')}</h1>
+  <p>{active?.account} · {label(snapshot.win)}</p>
+  <div class="grid">
+   <button onclick={()=>act('settings')}><Settings2/>{label('settings')}</button>
+   <button onclick={()=>show('accounts')}><Users/>{label('accounts')}</button>
+   {#each ['new','temp','previous','next','reload','close'] as a}<button onclick={()=>act(a)}>{label(a)}</button>{/each}
+  </div>
+  {#each ['move','copy'] as a}
+   {#if a==='move'||active?.saved&&!active.temporary}
+    <h2>{label(a)}</h2>
+    {#each targets as w}<button onclick={()=>act(a,{target:w})}><Layers/>{label(w)}</button>{/each}
+   {/if}
+  {/each}
+  {#if active?.saved&&!active.temporary}
+   <h2>ChatGPT</h2>
+   <p>{t('Codex opens a draft with the private link. You decide when to send it.','Codex apre una bozza con il link privato. Decidi tu quando inviarla.')}</p>
+   {#each ['codex','reference','delete'] as a}<button class={{danger:a==='delete'}} onclick={()=>act(a)}>{label(a)}</button>{/each}
+  {/if}
+  <h2>{label('windows')}</h2>
+  {#each windows as w}{#if w!==snapshot.win}<button onclick={()=>act(w)}><PanelTop/>{label(w)}</button>{/if}{/each}
+  <div class="grid">{#each ['maximize','hide','quit'] as a}<button onclick={()=>act(a)}>{label(a)}</button>{/each}</div>
+ {/if}
+</section>
+{#if draft&&!pending}<footer><button onclick={()=>show('')}>{label('cancel')}</button><button class="primary" disabled={!dirty||busy||!!recording} onclick={()=>act('save')}>{label('save')}</button></footer>{/if}
+{/if}
+{/if}
+{#if error}<div class="error" role="alert" title={error}><span>{error}</span><button title="OK" onclick={()=>{error='';if(!snapshot)send('state')}}><X/></button></div>{/if}
+</div>
+
+
