@@ -4,6 +4,10 @@ For every change, review the implementation first, then re-read the final diff f
 
 ## 0.1.2 development
 
+[Windows build e8431c9](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50696127149) passed 12 Rust tests, two model tests, three packaging tests and the Edge suite at both widths. Svelte reported zero errors and warnings.
+
+The installed build passed the following Windows VM scenario with the companion on each side. On a 1215 × 608 work area, show the 380-pixel companion over an 810 × 470 window. Check that the peer fills the remaining 835 × 608 space. Minimize it, maximize a second window, and verify that the latter fills the same space. Hide the companion and verify that the second window returns to maximized while the first stays minimized. Restore the first window and check its original position and dimensions. In offline demo, WebView2 accepted both the low and normal memory targets while switching tabs. This verifies API calls only, not a particular memory reduction.
+
 | Feature | First review | Second review | Automated coverage | Remaining checks |
 | --- | --- | --- | --- | --- |
 | Side pairing | Monitor work area and width cap | Preserve minimized state and manual changes | Rust split tests, Edge settings | Physical mixed-DPI monitors, elevated windows and monitor removal |
