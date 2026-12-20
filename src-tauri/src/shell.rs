@@ -191,7 +191,7 @@ fn menu(app: &AppHandle, it: bool, auto: bool) -> tauri::Result<Menu<tauri::Wry>
         } else {
             "Start with Windows"
         },
-        true,
+        !*crate::diagnostics::DEMO,
         auto,
         None::<&str>,
     )?)?;
@@ -209,7 +209,7 @@ pub fn configure(app: &AppHandle, s: &Value) -> Result<(), String> {
     }
     let it = s["language"] == "it";
     let language = if it { 2 } else { 1 };
-    if state.language.swap(language, SeqCst) != language {
+    if !*crate::diagnostics::DEMO && state.language.swap(language, SeqCst) != language {
         jump::publish(app.config().identifier.clone(), it);
     }
     let auto = app.autolaunch();
@@ -229,7 +229,13 @@ pub fn configure(app: &AppHandle, s: &Value) -> Result<(), String> {
         ))
         .map_err(err)?;
     }
-    gestures::register(app, s["hotkey"].as_str().unwrap_or("Alt+Space"))?;
+    if let Err(error) = gestures::register(app, s["hotkey"].as_str().unwrap_or("Alt+Space")) {
+        // An unavailable startup binding must not block unrelated preferences.
+        // Changes to the binding still fail atomically and retain the working key.
+        if registered(app) || crate::settings(app)["hotkey"] != s["hotkey"] {
+            return Err(error);
+        }
+    }
     result.map_err(err)
 }
 

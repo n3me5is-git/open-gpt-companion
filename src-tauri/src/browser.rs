@@ -299,11 +299,25 @@ fn scoped(v: &Webview, body: &str) {
         "(()=>{{if(self!==top||location.origin!=='https://chatgpt.com'||/^\\/(auth|login|signup|oauth)(\\/|$)/i.test(location.pathname))return;{body}\n}})()"
     ));
 }
+fn custom_allowed(settings: &Value, safe: bool) -> bool {
+    !safe && settings["customEnabled"] != false
+}
+
+#[test]
+fn custom_code_policy_preserves_legacy_preferences() {
+    let mut prefs = json!({"css":"sample", "js":"example"});
+    assert!(custom_allowed(&prefs, false));
+    assert!(!custom_allowed(&prefs, true));
+    prefs["customEnabled"] = json!(false);
+    assert!(!custom_allowed(&prefs, false));
+    assert_eq!(prefs["js"], "example");
+}
+
 pub fn apply(app: &AppHandle, id: &str, s: &Value) {
     let Some(v) = app.get_webview(id) else { return };
-    if *crate::diagnostics::DEMO {return}
     native::configure(&v, s);
-    let custom = !*crate::diagnostics::SAFE && s["customEnabled"]!=false;
+    if *crate::diagnostics::DEMO {return}
+    let custom = custom_allowed(s, *crate::diagnostics::SAFE);
     let css=if custom{s["css"].as_str().unwrap_or("")}else{""};
     let options =
         json!({"dark":s["dark"],"css":css,"lang":s["webLanguage"],"shortcuts":s["shortcuts"]});

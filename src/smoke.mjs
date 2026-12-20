@@ -10,7 +10,7 @@ try {
   page.on('pageerror',console.error)
   await page.route('http://localhost/**',route=>route.fulfill({path:resolve('dist','.'+(new URL(route.request().url()).pathname.replace(/^\/$/,'/index.html')))}))
   await page.addInitScript(()=>{
-   const state={hotkeyReady:false,custom:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',settings:{language:'en',webLanguage:'en-US',dark:true,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,css:'',js:'',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
+   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',settings:{language:'en',webLanguage:'en-US',dark:true,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,data})=>{
     if(cmd!=='dispatch')return 1
     if(action==='trace')state.diagnostics=data.enabled
@@ -30,6 +30,13 @@ try {
   await expect(page.getByLabel('JSON')).toHaveValue(/events/)
   await page.getByText('Stop and clear').click()
   await expect(page.getByLabel('JSON')).toHaveCount(0)
+  await page.getByLabel('Enable custom code').uncheck()
+  await page.getByRole('button',{name:'Save changes'}).click()
+  await page.getByTitle('Global shortcut unavailable').click()
+  await page.getByRole('button',{name:'Advanced',exact:true}).click()
+  await expect(page.getByLabel('Enable custom code')).not.toBeChecked()
+  await expect(page.getByLabel('JavaScript')).toHaveValue('void 0')
+  await expect(page.getByLabel('CSS',{exact:true})).toHaveValue('body{}')
   await page.keyboard.press('Escape')
   await page.getByTitle('Tab actions').click()
   await expect(page.getByText('Copy to')).toHaveCount(0)

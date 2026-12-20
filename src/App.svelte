@@ -83,7 +83,7 @@
    account=''
   }
   panel=next
-  if(!next){draft=undefined;returnFocus?.focus()}
+  if(!next){report='';draft=undefined;returnFocus?.focus()}
   else {await tick();document.querySelector<HTMLElement>('section h1')?.focus()}
  }
  async function act(action:string,data:object={}){
