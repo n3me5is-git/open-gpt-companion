@@ -38,6 +38,7 @@ pub(super) fn configure(v: &Webview, s: &Value) {
     };
     *bindings.lock().unwrap() = [
         "new",
+        "chat",
         "temp",
         "close",
         "next",

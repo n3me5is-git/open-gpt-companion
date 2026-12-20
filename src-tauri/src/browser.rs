@@ -17,6 +17,16 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 static PROFILES: LazyLock<Mutex<HashMap<String, String>>> = LazyLock::new(Default::default);
+static TITLES: LazyLock<Mutex<HashMap<String, String>>> = LazyLock::new(Default::default);
+
+pub fn title(id: &str) -> Option<String> {
+    TITLES.lock().unwrap().get(id).cloned()
+}
+
+pub fn forget(id: &str) {
+    TITLES.lock().unwrap().remove(id);
+    PROFILES.lock().unwrap().remove(id);
+}
 fn directory(app: &AppHandle, account: &str) -> Result<PathBuf> {
     // Hex is injective even on case-insensitive file systems.
     let key = account
@@ -183,7 +193,18 @@ pub fn create(
             }
             NewWindowResponse::Deny
         })
-        .on_document_title_changed(|v, _| refresh(v.app_handle()))
+        .on_document_title_changed(|v, text| {
+            // Window captions live only in memory. Never include these in diagnostics.
+            let caption = text.trim().trim_end_matches(" - ChatGPT").trim_start_matches("ChatGPT - ");
+            let mut labels = TITLES.lock().unwrap();
+            if caption.is_empty() || caption == "ChatGPT" {
+                labels.remove(v.label());
+            } else {
+                labels.insert(v.label().into(), caption.chars().take(100).collect());
+            }
+            drop(labels);
+            refresh(v.app_handle());
+        })
         .on_page_load(|v, p| {
             if p.event() == PageLoadEvent::Finished {
                 ready(v)
@@ -265,7 +286,7 @@ pub fn clear(app: &AppHandle, account: &str, cookies: bool) -> Result {
 }
 fn scoped(v: &Webview, body: &str) {
     let _ = v.eval(format!(
-        "(()=>{{if(self!==top||location.origin!=='https://chatgpt.com')return;{body}\n}})()"
+        "(()=>{{if(self!==top||location.origin!=='https://chatgpt.com'||/^\\/(auth|login|signup|oauth)(\\/|$)/i.test(location.pathname))return;{body}\n}})()"
     ));
 }
 pub fn apply(app: &AppHandle, id: &str, s: &Value) {

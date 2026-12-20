@@ -16,7 +16,7 @@ window.__ogcKeys?.abort()
 const control = window.__ogcKeys = new AbortController()
 window.addEventListener('keydown', e => {
   if (!e.isTrusted || e.isComposing || !e.ctrlKey || !e.shiftKey || e.altKey || e.metaKey) return
-  const action = ({KeyO:'new', Backspace:'delete'})[e.code]
+  const action = ({KeyO:'chat', Backspace:'delete'})[e.code]
   if (action && Object.hasOwn(prefs.shortcuts || {}, action)) {
     e.stopImmediatePropagation()
     e.preventDefault()

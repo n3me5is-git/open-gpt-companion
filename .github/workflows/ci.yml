@@ -20,10 +20,10 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -38,9 +38,11 @@ jobs:
           cache-on-failure: true
       - run: npm ci
       - run: npm run check
-      - run: npm test -- --passWithNoTests
+      - run: npm test
       - run: npm run build
       - run: node --test docs/tests/package.checks.mjs
+      - name: Check compact and desktop controls with synthetic data
+        run: node src/smoke.mjs
       - name: Test Windows backend
         run: |
           $flags = @()

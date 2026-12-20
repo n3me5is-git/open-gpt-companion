@@ -1,9 +1,4 @@
-//! Parent integration: install single_instance::init(|app,args,_| shell::launch(app,args)),
-//! autostart::Builder::new().arg("--tray").build() and global_shortcut::Builder::new().build().
-//! Call setup once after creating the three hidden windows. It handles cold launches.
-//! Requires arboard and windows 0.61 with Win32_Foundation, Win32_System_Com,
-//! Win32_System_Com_StructuredStorage, Win32_System_Variant, Win32_UI_Shell,
-//! Win32_UI_Shell_Common, Win32_UI_Shell_PropertiesSystem.
+//! Window activation, notification area and native Windows shell integration.
 mod geometry;
 mod gestures;
 mod jump;
@@ -137,7 +132,7 @@ fn command(app: &AppHandle, id: &str) {
                 }
             });
         }
-        "settings" | "accounts" => {
+        "settings" | "accounts" | "logout" => {
             toggle(app, "main", true);
             dispatch(app, "main", "settings", json!({"open":true,"section":id}));
             let _ = app.emit_to("main", "open-settings", id);
@@ -200,6 +195,7 @@ fn menu(app: &AppHandle, it: bool, auto: bool) -> tauri::Result<Menu<tauri::Wry>
         None::<&str>,
     )?)?;
     sep()?;
+    add("logout", "Log out…", "Disconnetti…")?;
     add("quit", "Quit", "Esci")?;
     Ok(m)
 }
@@ -260,6 +256,10 @@ pub fn launch(app: &AppHandle, args: Vec<String>) {
             _ => gestures::click(&app, 1, false),
         }
     });
+}
+
+pub fn ready(app: &AppHandle) -> bool {
+    app.try_state::<Shell>().is_some()
 }
 
 pub fn setup(app: &AppHandle) -> Result<(), String> {

@@ -24,6 +24,7 @@ export function duplicate(s:Pick<Settings,'hotkey'|'shortcuts'>){
  return ''
 }
 export const names:Record<string,[string,string]>={
+ chat:['ChatGPT new chat','Nuova chat ChatGPT'],
  main:['Main window','Finestra principale'],first:['Companion Main','Companion Main'],second:['Companion Twice','Companion Twice'],
  new:['New chat','Nuova chat'],temp:['New temporary chat','Nuova chat temporanea'],close:['Close tab','Chiudi scheda'],
  previous:['Previous tab','Scheda precedente'],next:['Next tab','Scheda successiva'],delete:['Delete chat','Elimina chat'],

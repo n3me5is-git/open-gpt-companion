@@ -1,2 +1,65 @@
-# open-gpt-companion
-Unofficial Windows desktop companion for ChatGPT Web with two floating windows, shared tabs and isolated accounts. Built with Rust, Tauri and Svelte.
+<img src="src-tauri/icons/128x128.png" width="72" alt="Open GPT Companion icon">
+
+# Open GPT Companion
+
+[![Windows build](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml/badge.svg)](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml) · [MIT](LICENSE) · Windows x64 · English and Italian
+
+Keep ChatGPT Web nearby while you work. Bring up a floating window, ask a quick question and hide it without closing the page. A second companion can keep another conversation in view.
+
+This independent desktop client uses the ChatGPT website. It is not affiliated with or endorsed by OpenAI. You sign in on the website. No API key is required. Feature availability depends on your account and the web service.
+
+## Install a development build
+
+1. On Windows x64 with the Edge WebView2 Runtime, open the [Windows build history](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml). Choose a successful run on `main` and download **windows-x64** while signed into GitHub.
+2. Extract the archive. In PowerShell, run `Get-FileHash .\*.exe -Algorithm SHA256` in the extracted folder and compare it with `SHA256SUMS.txt`.
+3. Run the installer only if you trust the source. Development installers are unsigned. Windows may show a publisher warning.
+
+Stable installers will appear under [Releases](https://github.com/n3me5is-git/open-gpt-companion/releases) after testing and approval.
+
+## Work with windows
+
+| Action | Result |
+| --- | --- |
+| Press Alt + Space | Show or hide Companion Main. An unpinned window in the background comes forward. |
+| Hold Alt and tap Space twice quickly | Toggle Companion Twice without toggling the first window. |
+| Press N twice just after opening a companion | Create a fresh tab when the composer has focus. Disable this gesture in settings if it interferes with typing. |
+| Select a tab already visible in the other companion | Swap selections. For saved chats you can enable independent views. |
+| Use the tab menu to move a chat | Transfer the live page between the main window and a companion. |
+| Copy a saved chat | Open its private URL in the same profile. Drafts and scroll positions are independent. |
+| Close a companion tab | Remove it from both companion tab strips. A separate copy in the main window stays open. |
+
+Use **+** for a new conversation. The last tab is replaced automatically. The main window has its own tabs. Each companion remembers its position and pin state. Inside the app, key assignments are listed under **Settings → Shortcuts**. Choose another global binding if Windows or another app has already registered it.
+
+Use the tray menu to access windows, profiles and settings. Enable **Start with Windows** to start in the tray. Closing a window hides it. Quit ends the process. Save important work before reloading or quitting.
+
+## Accounts and privacy
+
+Create an account profile, select it, save and sign in. Tabs in one profile share browser data. Clearing cookies affects the entire selected profile. Clearing the app cache targets all configured profiles. The web language preference and app language are independent. ChatGPT may override the browser preference.
+
+Custom CSS and JavaScript run in the context of your ChatGPT page. Only use code you trust. To recover, fully quit and launch with `--safe-mode`. See [privacy](docs/privacy.md) and [security](SECURITY.md).
+
+## Limits of this preview
+
+- Temporary chats can be moved. Copy is unavailable because a second document cannot reliably retain a temporary conversation with a separate responsive layout.
+- **Draft in Codex** asks the installed official app to open a draft containing a private conversation URL. You decide whether to send it. Access to the conversation is not guaranteed. Direct navigation into the official ChatGPT history is unverified.
+- Taskbar activation depends on Windows shell behavior. Use the tray or Jump List for explicit window selection.
+- Sign-in providers may restrict embedded browsers. Site changes can affect shortcuts, temporary mode and themes. Confirm the temporary indicator on the website before sending sensitive content.
+
+## Build from source
+
+Install the [Windows prerequisites for Tauri](https://v2.tauri.app/start/prerequisites/), stable Rust MSVC and Node.js 22 or later. From the repository root run:
+
+```powershell
+npm ci
+npm run check
+npm test
+npm run tauri dev
+```
+
+For an installer run `npm run tauri build -- --bundles nsis`. The output is under `src-tauri/target/release/bundle/nsis`.
+
+[Architecture](docs/architecture.md) · [Test checklist](docs/testing.md) · [Release process](docs/releases.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+## Inspiration
+
+[ChatGPT Desktop Client](https://github.com/try-for-lamenting/chatgpt-desktop-client), [Quick Chat](https://github.com/shuaibird/Quick-Chat) and [AI Float Browser](https://github.com/aanmolshresthaa/ai-float-browser) inspired the window, focus and presentation design.

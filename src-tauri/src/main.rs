@@ -105,7 +105,8 @@ fn snapshot(a: &AppHandle, s: &Session, i: usize) -> Value {
           (true,_,true)=>"Temporanea",(true,_,false)=>"Temporary",
           (_,true,_)=>"Chat",(_,_,true)=>"Nuova chat",_=>"New chat"
         };
-        json!({"id":t.id,"account":t.account,"title":title,"temporary":t.temporary,"saved":saved})
+        let caption = browser::title(&t.id).filter(|_| saved);
+        json!({"id":t.id,"account":t.account,"title":caption.as_deref().unwrap_or(title),"temporary":t.temporary,"saved":saved})
     }).collect::<Vec<_>>();
     json!({"win":NAMES[i],"active":s.selected[i],"tabs":tabs,"settings":s.prefs})
 }
@@ -170,7 +171,7 @@ pub fn run(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         .iter()
         .position(|w| *w == win)
         .ok_or("Unknown window")?;
-    let state = a.state::<State>();
+    let state = a.try_state::<State>().ok_or("Desktop is still starting")?;
     if action == "state" {
         let s = state.0.lock().unwrap().clone();
         return Ok(snapshot(a, &s, i));
@@ -202,7 +203,7 @@ pub fn run(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             s.panels[i] = data["open"].as_bool().unwrap_or(!s.panels[i]);
             draw = true;
         }
-        "new" | "temp" => {
+        "new" | "temp" | "chat" => {
             s.add(i, action == "temp" || s.prefs["temporary"] == true, None);
             draw = true;
         }
@@ -384,6 +385,7 @@ pub fn run(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         }
     }
     if action == "close" {
+        browser::forget(&id);
         if let Some(v) = a.get_webview(&id) {
             let _ = v.close();
         }
@@ -407,7 +409,17 @@ async fn dispatch(webview: tauri::Webview, action: String, data: Value) -> Outco
         return Err("Unauthorized".into());
     }
     let app = webview.app_handle().clone();
-    tauri::async_runtime::spawn_blocking(move || run(&app, &win, &action, data))
+    tauri::async_runtime::spawn_blocking(move || {
+        // Local pages can mount while Tauri is still creating other windows.
+        // Wait off the event loop so setup can finish even on a cold WebView2 runtime.
+        for _ in 0..600 {
+            if app.try_state::<State>().is_some() && shell::ready(&app) {
+                return run(&app, &win, &action, data);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        Err("Desktop startup timed out".into())
+    })
         .await
         .map_err(|e| e.to_string())?
 }
@@ -427,7 +439,7 @@ fn main() {
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":true,"temporary":false,
               "pins":[true,true],"nn":true,"hotkey":"Alt+Space","autostart":false,"clickMain":false,
               "css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
-              "shortcuts":{"new":"Ctrl+T","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
+              "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",
               "hide":"","maximize":"","pin":"","codex":"","reference":""}});
             if let Ok(bytes)=std::fs::read(app.path().app_config_dir()?.join("settings.json")){
@@ -458,6 +470,22 @@ mod tests {
         assert_eq!(s.selected[2], a);
         assert_eq!(s.group(2).count(), 2);
         assert_eq!(s.group(0).count(), 0);
+    }
+    #[test]
+    fn missing_selection_uses_a_free_tab_before_creating_one() {
+        let mut s = Session { prefs: json!({"temporary":true}), ..Default::default() };
+        s.ensure(1);
+        s.ensure(2);
+        s.ensure(0);
+        assert!(s.tabs.iter().all(|t| t.temporary));
+        assert_eq!(s.group(0).count(),1);
+        assert_eq!(s.group(1).count(),2);
+        let spare = s.selected[1].clone();
+        s.add(1,false,None);
+        s.tabs.retain(|t| t.id != s.selected[1]);
+        s.ensure(1);
+        assert_eq!(s.selected[1],spare);
+        assert_ne!(s.selected[1],s.selected[2]);
     }
     #[test]
     fn only_private_links() {

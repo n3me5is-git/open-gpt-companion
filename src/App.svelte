@@ -27,7 +27,7 @@
  let busy=$state(false),original='', returnFocus:HTMLElement|null=null
  const groups=['general','accounts','shortcuts','advanced']
  const icons=[SlidersHorizontal,Users,Keyboard,CodeXml]
- const local=['new','temp','close','previous','next','delete','reload','settings','hide','maximize','pin','codex','reference']
+ const local=['new','chat','temp','close','previous','next','delete','reload','settings','hide','maximize','pin','codex','reference']
  const active=$derived(snapshot?.tabs.find(t=>t.id===snapshot?.active))
  const it=$derived((draft??snapshot?.settings)?.language==='it')
  const t=(en:string,italian:string)=>it?italian:en
@@ -51,7 +51,7 @@
   let stopped=false
   const stop=listen('refresh',()=>{if(!stopped)void send('state')}).catch(e=>{error=String(e)})
   void send('state')
-  const open=listen<string>('open-settings',e=>{void show(e.payload==='accounts'?'accounts':'general')})
+  const open=listen<string>('open-settings',async e=>{await show(['accounts','logout'].includes(e.payload)?'accounts':'general');if(e.payload==='logout'&&panel==='accounts')pending='cookies'})
   const notice=listen<string>('shell-error',e=>error=e.payload)
   return ()=>{stopped=true;for(const listener of [stop,open,notice])void listener.then(fn=>fn?.())}
  })
