@@ -15,6 +15,10 @@ header button{height:32px;padding:0;width:32px;flex:none}
 .strip{overflow:auto;scrollbar-width:none;gap:3px;max-width:100%;min-width:0;padding:2px 0}
 .tab{width:182px;min-width:108px;max-width:100%;border-radius:8px;gap:0;color:var(--sub)}
 .selected{background:var(--hover);color:var(--fg);box-shadow:inset 0 -2px var(--accent)}
+[data-sort]{touch-action:none;user-select:none;cursor:grab}
+.dragging{cursor:grabbing;opacity:.55}
+.drop{outline:2px solid var(--accent);outline-offset:-2px;background:var(--hover)}
+#find-tab{width:100%;max-width:none;margin-bottom:12px}
 .title{flex:1;justify-content:start;padding-left:9px}
 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .close{width:24px;height:24px;margin-right:4px}

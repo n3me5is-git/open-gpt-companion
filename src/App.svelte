@@ -24,6 +24,52 @@
  import {windows,names,chord,normalized,duplicate,type Snapshot,type Settings} from './model'
  let snapshot:Snapshot|undefined=$state(), draft:Settings|undefined=$state()
  const active=$derived(snapshot?.tabs.find(t=>t.id===snapshot?.active))
+ let query=$state('')
+ const results=$derived(snapshot?.tabs.filter(tab=>(tab.account+' '+tab.title).toLowerCase().includes(query.trim().toLowerCase()))??[])
+ function reorder(kind:string,id:string,target:string){
+  if(!id||!target||id===target)return
+  if(kind==='tab'){void send('reorder',{id,target});return}
+  if(!draft)return
+  const a=draft.accounts.indexOf(id),b=draft.accounts.indexOf(target)
+  if(a<0||b<0)return
+  draft.accounts.splice(a,1)
+  draft.accounts.splice(b,0,id)
+ }
+ function sortable(node:HTMLButtonElement){
+  let x=0,y=0,drag=false,mark:HTMLElement|null=null
+  function reset(){
+   node.classList.remove('dragging')
+   mark?.classList.remove('drop')
+   mark=null
+  }
+  node.onpointerdown=e=>{
+   if(e.button!==0||!e.isPrimary)return
+   reset();drag=false;x=e.clientX;y=e.clientY
+   node.setPointerCapture(e.pointerId)
+  }
+  node.onpointermove=e=>{
+   if(!node.hasPointerCapture(e.pointerId)||(!drag&&Math.hypot(x-e.clientX,y-e.clientY)<6))return
+   drag=true
+   node.classList.add('dragging')
+   const strip=node.closest('.strip')
+   if(strip){
+    const r=strip.getBoundingClientRect()
+    strip.scrollLeft+=e.clientX>r.right-12?14:e.clientX<r.left+12?-14:0
+   }
+   mark?.classList.remove('drop')
+   mark=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-sort]')??null
+   if(mark===node||mark?.dataset.sort!==node.dataset.sort)mark=null
+   mark?.classList.add('drop')
+  }
+  node.onpointerup=()=>{
+   if(mark&&drag)reorder(node.dataset.sort!,node.dataset.item!,mark.dataset.item!)
+   reset()
+  }
+  node.onlostpointercapture=reset
+  const stop=(e:MouseEvent)=>{if(drag&&e.detail){e.preventDefault();e.stopImmediatePropagation();drag=false}}
+  node.addEventListener('click',stop,true)
+  return {destroy(){reset();node.removeEventListener('click',stop,true)}}
+ }
  let shared=$state(''),recipient=$state(''),sourceTab=$state('')
  const recipients=$derived(snapshot?.settings.accounts.filter(a=>a!==active?.account)??[])
  const canShare=$derived(active?.saved&&!active.temporary&&snapshot?.settings.accounts.includes(active.account)&&recipients.length>0)
@@ -94,9 +140,10 @@
    account=''
   }
   if(next!=='context')shared=''
+  query=''
   panel=next
   if(!next){report='';draft=undefined;returnFocus?.focus()}
-  else {await tick();document.querySelector<HTMLElement>('section h1')?.focus()}
+  else {await tick();document.querySelector<HTMLElement>(next==='tabs'?'#find-tab':'section h1')?.focus()}
  }
  async function act(action:string,data:object={}){
   if(busy)return
@@ -155,7 +202,7 @@
   <div class="strip" data-tauri-drag-region onwheel={e=>{e.currentTarget.scrollLeft+=e.deltaY}}>
   {#each snapshot.tabs as tab(tab.id)}
    <div class={['tab',{selected:tab.id===snapshot.active}]}>
-    <button class="title" aria-pressed={tab.id===snapshot.active} title={tab.account+' · '+tab.title} onclick={()=>act('select',{id:tab.id})} onauxclick={e=>{if(e.button===1)act('close',{id:tab.id})}} oncontextmenu={async e=>{e.preventDefault();await act('select',{id:tab.id});if(snapshot?.active===tab.id)await show('actions')}}>
+    <button use:sortable data-sort="tab" data-item={tab.id} class="title" aria-pressed={tab.id===snapshot.active} title={tab.account+' · '+tab.title} onclick={()=>act('select',{id:tab.id})} onauxclick={e=>{if(e.button===1)act('close',{id:tab.id})}} oncontextmenu={async e=>{e.preventDefault();await act('select',{id:tab.id});if(snapshot?.active===tab.id)await show('actions')}}>
      {#if tab.temporary}<MessageCircleDashed aria-label={label('temp')}/>{/if}<span>{tab.title||label(tab.temporary?'temp':'new')}</span>
     </button>
     <button class="close" title={label('close')} onclick={()=>act('close',{id:tab.id})}><X/></button>
@@ -198,13 +245,23 @@
     <div class="row">{t('Theme','Tema')}<div><button aria-pressed={!draft.dark} onclick={()=>draft!.dark=false}><Sun/>{t('Light','Chiaro')}</button><button aria-pressed={draft.dark} onclick={()=>draft!.dark=true}><Moon/>{t('Dark','Scuro')}</button></div></div>
     <label>{t('Allow independent views of saved chats in both companions','Consenti viste indipendenti delle chat salvate nelle due Companion')}<input type="checkbox" bind:checked={draft.duplicateSaved}/></label>
     <label>{t('New chats are temporary by default','Nuove chat temporanee per impostazione predefinita')}<input type="checkbox" bind:checked={draft.temporary}/></label>
+    <label>{t('Restore saved tabs on startup','Ripristina schede salvate all’avvio')}<input type="checkbox" bind:checked={draft.restore}/></label>
+    <p>{t('Stores private chat URLs and profiles locally. Turn off and save to clear this list. Temporary chats and drafts are excluded.','Salva sul dispositivo gli URL privati e i profili. Disattiva e salva per eliminare l’elenco. Chat temporanee e bozze sono escluse.')}</p>
     <label>{t('Start with Windows in the tray','Avvia con Windows nell’area di notifica')}<input type="checkbox" disabled={snapshot.demo} bind:checked={draft.autostart}/></label>
     <label>{t('Icon click','Clic sull’icona')}<select bind:value={draft.clickMain}><option value={false}>Companion</option><option value={true}>{label('main')}</option></select></label>
     <h2>{label('pin')}</h2>
     {#each ['first','second'] as w,i}<label>{label(w)}<input type="checkbox" bind:checked={draft.pins[i]}/></label>{/each}
   {:else if panel==='accounts'}
     <p>{t('Select a profile for new chats. Sign in separately in each profile.','Scegli un profilo per le nuove chat. Accedi separatamente in ogni profilo.')}</p>
-    {#each draft.accounts as a}<button class="line" aria-pressed={a===draft.account} onclick={()=>draft!.account=a}><Users/>{a}{#if a===draft.account}<Check/>{/if}</button>{/each}
+    {#each draft.accounts as a,i (a)}
+     <div class="row">
+      <button use:sortable data-sort="account" data-item={a} class="line" aria-pressed={a===draft.account} onclick={()=>draft!.account=a}><Users/>{a}{#if a===draft.account}<Check/>{/if}</button>
+      {#if draft.accounts.length>1}
+       <button title={t('Move up','Sposta su')+' · '+a} disabled={!i} onclick={()=>reorder('account',a,draft!.accounts[i-1])}>↑</button>
+       <button title={t('Move down','Sposta giù')+' · '+a} disabled={i===draft.accounts.length-1} onclick={()=>reorder('account',a,draft!.accounts[i+1])}>↓</button>
+      {/if}
+     </div>
+    {/each}
     <form onsubmit={e=>{e.preventDefault();add()}}><input aria-label={t('Profile name','Nome profilo')} placeholder={t('Profile name','Nome profilo')} maxlength="40" bind:value={account}/><button disabled={!account.trim()}><Plus/>{t('Add','Aggiungi')}</button></form>
     <h2>{t('Browsing data','Dati di navigazione')}</h2>
     <button class="line" disabled={snapshot.demo} onclick={()=>act('cache')}>{label('cache')}</button>
@@ -251,9 +308,17 @@
   {:else}<p>{t('Tab or accounts changed. Reopen the menu.','Scheda o profili cambiati. Riapri il menu.')}</p>{/if}
  {:else if panel==='tabs'}
   <h1 tabindex="-1">{label('tabs')}</h1>
-  {#each snapshot.tabs as tab}
-   <div class="row"><button class="line" aria-pressed={snapshot.active===tab.id} onclick={()=>act('select',{id:tab.id})}>{tab.account} · {tab.title||label(tab.temporary?'temp':'new')}</button><button title={label('close')} onclick={()=>act('close',{id:tab.id})}><X/></button></div>
-  {/each}
+  <input id="find-tab" type="search" autocomplete="off" placeholder={t('Find a tab or profile','Cerca scheda o profilo')} aria-label={t('Find a tab or profile','Cerca scheda o profilo')} bind:value={query} onkeydown={e=>{if(e.key==='Enter'&&!e.isComposing&&results.length)void act('select',{id:results[0].id})}}/>
+  {#each results as tab,i (tab.id)}
+   <div class="row">
+    <button class="line" aria-pressed={snapshot.active===tab.id} onclick={()=>act('select',{id:tab.id})}>{tab.account} · {tab.title||label(tab.temporary?'temp':'new')}{tab.selectedIn?' · '+label(tab.selectedIn):''}</button>
+    {#if !query&&results.length>1}
+     <button title={t('Move up','Sposta su')+' · '+tab.title} disabled={!i} onclick={()=>reorder('tab',tab.id,results[i-1].id)}>↑</button>
+     <button title={t('Move down','Sposta giù')+' · '+tab.title} disabled={i===results.length-1} onclick={()=>reorder('tab',tab.id,results[i+1].id)}>↓</button>
+    {/if}
+    <button title={label('close')} onclick={()=>act('close',{id:tab.id})}><X/></button>
+   </div>
+  {:else}<p>{t('No matching tabs','Nessuna scheda trovata')}</p>{/each}
   <button class="line" onclick={()=>act('new')}><Plus/>{label('new')}</button>
   <button class="line" onclick={()=>act('temp')}><MessageCircleDashed/>{label('temp')}</button>
  {:else}

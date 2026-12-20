@@ -15,6 +15,10 @@ try {
     if(cmd!=='dispatch')return 1
     if(action==='trace')state.diagnostics=data.enabled
     if(action==='report')return {events:[]}
+    if(action==='reorder'){
+     const a=state.tabs.findIndex(t=>t.id===data.id),b=state.tabs.findIndex(t=>t.id===data.target)
+     state.tabs.splice(b,0,state.tabs.splice(a,1)[0])
+    }
     if(action==='save')state.settings=data.settings
     if(action==='context'){
      if(data.source!=='b'||data.target!=='Work'||data.link!=='https://chatgpt.com/share/fixture')throw Error('Incorrect context')
@@ -47,6 +51,16 @@ try {
   await expect(page.getByText('Copy to')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await page.getByTitle('New chat',{exact:true}).click()
+  if(width===960){
+   const tabs=page.locator('.title')
+   await tabs.first().dragTo(tabs.last())
+   await expect(tabs.first()).toHaveAttribute('data-item','b')
+   await expect(tabs.first()).toHaveAttribute('aria-pressed','true')
+  }
+  await page.getByTitle('Tabs',{exact:true}).click()
+  await page.getByLabel('Find a tab or profile').fill('draft')
+  await expect(page.locator('section .row')).toHaveCount(1)
+  await page.keyboard.press('Escape')
   await page.getByTitle('Tab actions').click()
   await expect(page.getByText('Copy to')).toBeVisible()
   await expect(page.getByText('Load with Context')).toHaveCount(0)
@@ -54,6 +68,11 @@ try {
   await page.getByRole('button',{name:'Accounts',exact:true}).click()
   await page.getByLabel('Profile name').fill('Work')
   await page.getByRole('button',{name:'Add',exact:true}).click()
+  const accounts=page.locator('[data-sort="account"]')
+  await accounts.last().dragTo(accounts.first())
+  await expect(accounts.first()).toHaveAttribute('data-item','Work')
+  await page.getByTitle('Move down · Work').click()
+  await expect(accounts.first()).toHaveAttribute('data-item','Default')
   await page.getByRole('button',{name:'Save changes'}).click()
   await page.getByTitle('Tab actions').click()
   await page.getByText('Load with Context').click()

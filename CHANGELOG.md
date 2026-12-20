@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reorder tabs and profiles, filter open tabs and restore saved conversations on demand.
+
 - Open a shared ChatGPT conversation under a different profile with Load with Context.
 
 - Added local diagnostics, an offline draft test page and a switch for custom CSS and JavaScript.

@@ -10,6 +10,8 @@ For every change, review the implementation first, then re-read the final diff f
 | Saved copies | Same profile, separate view | Private URL filter | Rust routes, Edge menu | Two signed-in saved views |
 | Temporary copies | Move only | One responsive viewport per controller | Synthetic layout fixture | Independent dual rendering unsupported |
 | Load with Context | Source stays open | Reject stale tabs, unknown targets and private links | Rust validation, synthetic Edge profile selection | Two signed-in accounts and workspace restrictions |
+| Ordering and tab finder | Stable tab identities | Keep selected tab and profile | Edge drag, search and buttons | Touch and long lists |
+| Restore | Private routes only | Revalidate profile and URL at startup | Rust ordering, exclusions and selections | Restart after sign-in and network loss |
 | Profile isolation | Per-account directories | Cookie and cache scope | No live credentials in CI | Two accounts, logout, reconnect |
 | Global shortcut | Windows registration | Preserve old binding and unrelated settings | Synthetic conflict and key normalization | Conflicting application and rapid double press |
 | Local shortcuts and NN | Focus and active tab | Keep the first n on blur and preserve drafts | Edge textarea, model tests | ChatGPT rich editor, IME and remapping |
@@ -22,7 +24,7 @@ For every change, review the implementation first, then re-read the final diff f
 
 ## Reference projects
 
-- [Desktop Client](https://github.com/try-for-lamenting/chatgpt-desktop-client) inspired tabs, profiles, move and context transfer. Shared links require a user action. No cookie snapshots or import/export. Drag ordering and restoring saved URLs after restart are pending.
+- [Desktop Client](https://github.com/try-for-lamenting/chatgpt-desktop-client) inspired tabs, profiles, move and context transfer. Shared links require a user action. No cookie snapshots or import/export. Tab and account ordering use pointer dragging or accessible buttons. Session restore loads saved pages on demand.
 - [Quick Chat](https://github.com/shuaibird/Quick-Chat) inspired a compact persistent window. Browser history commands and remapping more website shortcuts are pending. The app leaves other clients’ preferences untouched.
 - [AI Float Browser](https://github.com/aanmolshresthaa/ai-float-browser) inspired pinning, geometry and tray controls. The optional split composer, transparent overlay and other providers are outside this build.
 

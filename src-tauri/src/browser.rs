@@ -138,6 +138,7 @@ fn ready(v: Webview) {
     tauri::async_runtime::spawn_blocking(move || {
         let app = v.app_handle();
         apply(app, v.label(), &crate::settings(app));
+        crate::session::changed(app);
         refresh(app);
     });
 }
@@ -209,6 +210,7 @@ pub fn create(
                 labels.insert(v.label().into(), caption.chars().take(100).collect());
             }
             drop(labels);
+            crate::session::changed(v.app_handle());
             refresh(v.app_handle());
         })
         .on_page_load(|v, p| {

@@ -59,6 +59,8 @@ tests/private/
 !index.html
 !public/demo.html
 diagnostics/
+tabs.json
+settings.json
 !tests/fixtures/**/*.html
 !tests/fixtures/*.html
 

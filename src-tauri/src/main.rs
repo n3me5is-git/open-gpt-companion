@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod browser;
 mod diagnostics;
+mod session;
 mod shell;
 
 use serde_json::{json, Value};
@@ -150,7 +151,7 @@ fn snapshot(a: &AppHandle, s: &Session, i: usize) -> Value {
           (_,true,_)=>"Chat",(_,_,true)=>"Nuova chat",_=>"New chat"
         };
         let caption = browser::title(&t.id).filter(|_| saved);
-        json!({"id":t.id,"account":t.account,"title":caption.as_deref().unwrap_or(title),"temporary":t.temporary,"saved":saved})
+        json!({"selectedIn":s.selected.iter().position(|v|v==&t.id).map(|p|NAMES[p]),"id":t.id,"account":t.account,"title":caption.as_deref().unwrap_or(title),"temporary":t.temporary,"saved":saved})
     }).collect::<Vec<_>>();
     json!({"win":NAMES[i],"active":s.selected[i],"tabs":tabs,"settings":s.prefs,"diagnostics":diagnostics::enabled(),"safe":*diagnostics::SAFE,"demo":*diagnostics::DEMO,"hotkeyReady":shell::registered(a),"version":env!("CARGO_PKG_VERSION")})
 }
@@ -274,6 +275,9 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             s.add(i, action == "temp" || s.prefs["temporary"] == true, None);
             draw = true;
         }
+        "reorder" => {
+            s.reorder(i,&id,data["target"].as_str().ok_or("Missing target")?)?;
+        }
         "context" => {
             let copy = context_target(&s, i, &data).filter(|_| link(a, &active).is_some())
                 .ok_or(if it {"Verifica la scheda, il profilo e il link condiviso di ChatGPT."}
@@ -359,6 +363,13 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 return Err(e);
             }
             s.prefs = p.clone();
+            if p["restore"] == false {
+                if let Err(e) = session::save(a,&s) {
+                    let _ = persist(a,&old.prefs);
+                    let _ = shell::configure(a,&old.prefs);
+                    return Err(e);
+                }
+            }
             for t in &s.tabs {
                 browser::apply(a, &t.id, p);
             }
@@ -434,6 +445,11 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         }
         "reload" | "quit" => {
             if confirm(it) {
+                if action=="quit" || data["all"]==true {
+                    if session::save(a,&s).is_err() {
+                        let _ = a.emit("shell-error","Could not save the tab list");
+                    }
+                }
                 if action == "quit" {
                     a.exit(0)
                 } else if data["all"] == true {
@@ -466,6 +482,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         }
     }
     *state.0.lock().unwrap() = s.clone();
+    if draw || action=="reorder" || action=="save" {session::changed(a)}
     drop(guard);
     if action == "shown" {
         browser::shown(a, &s.selected[i]);
@@ -513,7 +530,7 @@ fn main() {
         .setup(|app|{
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":true,"temporary":false,
               "pins":[true,true],"nn":true,"hotkey":"Alt+Space","autostart":false,"clickMain":false,
-              "customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
+              "restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",
               "hide":"","maximize":"","pin":"","codex":"","reference":""}});
@@ -528,7 +545,9 @@ fn main() {
                 prefs["temporary"]=json!(false);
             }
             if *diagnostics::DEMO{prefs["css"]=json!("");prefs["js"]=json!("")}
-            app.manage(State(Mutex::new(Session{prefs,..Default::default()}),Mutex::new(())));
+            let mut session=Session{prefs,..Default::default()};
+            session::load(app.handle(), &mut session);
+            app.manage(State(Mutex::new(session),Mutex::new(())));
             shell::setup(app.handle()).map_err(std::io::Error::other)?;
             Ok(())
         })

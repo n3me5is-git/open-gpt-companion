@@ -4,6 +4,8 @@ Open GPT Companion is an independent desktop client. ChatGPT Web handles sign-in
 
 ## Local data boundaries
 
+By default the app stores saved private conversation URLs, profile labels, tab order and selection in tabs.json in the app configuration directory. This file is plain text. Disable Restore saved tabs on startup and save to remove this list. Tab titles, temporary chat tabs, shared links, URL queries and message drafts are excluded. WebView2 maintains its own browser data separately.
+
 Treat profile directories, cookies, browser storage, settings, custom scripts, logs and crash dumps as sensitive. Use distinct WebView2 profiles for accounts. Never serialize login cookies into app settings. Account labels are local identifiers and can reveal identity.
 
 Clear cache and clear cookies have different scopes. Clearing cookies can sign out every tab using the affected profile. Test with disposable accounts. Neither operation deletes remote conversation history. Downloads and user-saved screenshots can remain outside the profile. Temporary mode does not guarantee erasure of local files.
