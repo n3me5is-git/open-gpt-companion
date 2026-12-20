@@ -1,7 +1,8 @@
 // Run after npm run build with node src/smoke.mjs on Windows.
 import {chromium,expect} from '@playwright/test'
+import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
-const browser=await chromium.launch({channel:'msedge'})
+const browser=await chromium.launch({channel:'msedge',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
 try {
  for(const width of [340,960]){
   const page=await browser.newPage({viewport:{width,height:600}})
@@ -9,9 +10,11 @@ try {
   page.on('pageerror',console.error)
   await page.route('http://localhost/**',route=>route.fulfill({path:resolve('dist','.'+(new URL(route.request().url()).pathname.replace(/^\/$/,'/index.html')))}))
   await page.addInitScript(()=>{
-   const state={win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',settings:{language:'en',webLanguage:'en-US',dark:true,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,css:'',js:'',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
+   const state={hotkeyReady:false,custom:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',settings:{language:'en',webLanguage:'en-US',dark:true,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,css:'',js:'',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,data})=>{
     if(cmd!=='dispatch')return 1
+    if(action==='trace')state.diagnostics=data.enabled
+    if(action==='report')return {events:[]}
     if(action==='save')state.settings=data.settings
     if(action==='new'){state.tabs.push({id:'b',title:'Test',account:'Default',temporary:false,saved:true});state.active='b'}
     return structuredClone(state)
@@ -19,6 +22,15 @@ try {
   })
   await page.goto('http://localhost/')
   await expect(page.locator('header')).toHaveCSS('height','44px')
+  await page.getByTitle('Global shortcut unavailable').click()
+  await expect(page.getByRole('alert')).toContainText('Windows')
+  await page.getByRole('button',{name:'Advanced',exact:true}).click()
+  await page.getByText('Start diagnostics').click()
+  await page.getByText('Preview report').click()
+  await expect(page.getByLabel('JSON')).toHaveValue(/events/)
+  await page.getByText('Stop and clear').click()
+  await expect(page.getByLabel('JSON')).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await page.getByTitle('Tab actions').click()
   await expect(page.getByText('Copy to')).toHaveCount(0)
   await page.keyboard.press('Escape')
@@ -33,6 +45,38 @@ try {
   }
   await page.getByText('Salva modifiche').click()
   await expect(page.getByTitle('Azioni scheda')).toBeVisible()
+  await page.goto('http://localhost/demo.html')
+  const box=page.locator('#prompt-textarea')
+  const arm=()=>page.addScriptTag({content:"(()=>{const nonce='test';"+readFileSync('src-tauri/src/browser/gesture.js','utf8')+"\n})()"})
+  await arm()
+  await box.press('n')
+  await box.blur()
+  await expect(box).toHaveValue('n')
+  await box.fill('')
+  await arm()
+  await box.pressSequentially('nn')
+  await expect(box).toHaveValue('')
+  expect(await page.evaluate(()=>window.__ogcGesture('test'))).toBe(true)
+  await box.fill('draft ')
+  await arm()
+  await box.pressSequentially('nn')
+  await expect(box).toHaveValue('draft nn')
+  if(width===960){
+   expect(await page.evaluate(async()=>{
+    const stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true})
+    const kinds=stream.getTracks().map(t=>t.kind).sort()
+    stream.getTracks().forEach(t=>t.stop())
+    return kinds
+   })).toEqual(['audio','video'])
+   const download=page.waitForEvent('download')
+   await page.evaluate(()=>{
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(new Blob(['fixture']))
+    a.download='test.txt'
+    a.click()
+   })
+   expect(readFileSync(await (await download).path(),'utf8')).toBe('fixture')
+  }
   await page.close()
   console.log(width,'OK')
  }

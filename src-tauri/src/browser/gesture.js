@@ -6,10 +6,9 @@ const composer = document.querySelector('#prompt-textarea')
 if (!composer) return
 if (document.activeElement === document.body) composer.focus({preventScroll:true})
 let pending = false, matched = false, timer
+const value = () => composer.value ?? composer.textContent
 const flush = () => {
   clearTimeout(timer)
-  if (pending && composer.isConnected && document.activeElement === composer)
-    document.execCommand('insertText', false, 'n')
   pending = false
 }
 const stop = window.__ogcStop = () => {
@@ -26,16 +25,28 @@ window.addEventListener('keydown', e => {
   if (!e.isTrusted) return
   if (e.target !== composer || e.isComposing || e.repeat || e.key !== 'n' ||
       e.altKey || e.shiftKey || e.metaKey || e.ctrlKey) return stop()
-  e.preventDefault()
-  e.stopImmediatePropagation()
-  if (pending) {
-    pending = false
-    matched = true
-    stop()
-  } else {
+  // Never buffer the first keystroke. Preserve ordinary typing, blur and existing drafts.
+  if (!pending) {
+    if (value() !== '') return stop()
     pending = true
     timer = setTimeout(stop, 290)
+    return
   }
+  if (value() !== 'n') return stop()
+  if (composer instanceof HTMLTextAreaElement) {
+    if (composer.selectionStart !== 1 || composer.selectionEnd !== 1) return stop()
+    composer.setSelectionRange(0, 1)
+  } else {
+    const sel = getSelection()
+    if (!sel?.isCollapsed || sel.anchorOffset !== 1 || sel.anchorNode?.textContent !== 'n'
+        || !composer.contains(sel.anchorNode)) return stop()
+    sel.modify('extend', 'backward', 'character')
+  }
+  if (!document.execCommand('delete') || value() !== '') return stop()
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  matched = true
+  stop()
 }, options)
 for (const name of ['pointerdown','blur','compositionstart','paste','drop'])
   window.addEventListener(name, stop, options)

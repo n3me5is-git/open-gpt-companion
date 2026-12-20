@@ -10,7 +10,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
 
 #[derive(Default)]
 pub(super) struct Keys {
-    active: Mutex<Option<Shortcut>>,
+    pub(super) active: Mutex<Option<Shortcut>>,
     pending: Mutex<Option<Instant>>,
 }
 
@@ -33,6 +33,7 @@ fn pressed(app: &AppHandle, key: &Shortcut) {
         return;
     }
     // RegisterHotKey uses MOD_NOREPEAT. A second press means a separate key down.
+    crate::diagnostics::record("first", "global", true, 0);
     let now = Instant::now();
     let mods = key.mods;
     let continuous = !mods.is_empty() && held(mods);

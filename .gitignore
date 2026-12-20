@@ -57,6 +57,8 @@ tests/manual-private/
 tests/private/
 *.html
 !index.html
+!public/demo.html
+diagnostics/
 !tests/fixtures/**/*.html
 !tests/fixtures/*.html
 

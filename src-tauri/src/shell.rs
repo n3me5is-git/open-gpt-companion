@@ -66,6 +66,7 @@ pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
         .hwnd()
         .is_ok_and(|h| unsafe { GetForegroundWindow() == h.0 });
     let visible = w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false);
+    crate::diagnostics::record(win, "toggle", true, 0);
     if !force_show && visible && (pinned || foreground) {
         let _ = w.hide();
         return;
@@ -214,7 +215,7 @@ pub fn configure(app: &AppHandle, s: &Value) -> Result<(), String> {
     let auto = app.autolaunch();
     let enabled = s["autostart"] == true;
     let result = auto.is_enabled().and_then(|v| {
-        if v == enabled {
+        if v == enabled || *crate::diagnostics::DEMO {
             Ok(())
         } else if enabled {
             auto.enable()
@@ -258,6 +259,10 @@ pub fn launch(app: &AppHandle, args: Vec<String>) {
     });
 }
 
+pub fn registered(app: &AppHandle) -> bool {
+    app.try_state::<Shell>().is_some_and(|s| s.keys.active.lock().unwrap().is_some())
+}
+
 pub fn ready(app: &AppHandle) -> bool {
     app.try_state::<Shell>().is_some()
 }
@@ -271,12 +276,13 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
         let w = app
             .get_window(label)
             .ok_or_else(|| format!("Missing {label} window"))?;
-        geometry::watch(&w);
+        if !*crate::diagnostics::DEMO { geometry::watch(&w); }
         let a = app.clone();
         let window = w.clone();
         w.on_window_event(move |event| {
             let state = a.state::<Shell>();
             if let WindowEvent::Focused(focus) = event {
+                crate::diagnostics::record(label, if *focus {"focus"} else {"blur"}, true, 0);
                 if *focus {
                     state.last.store(i, SeqCst);
                 }
@@ -321,6 +327,7 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
         eprintln!("Shell configuration: {e}");
         let _ = app.emit("shell-error", e);
     }
+    let _ = app.emit("refresh", ());
     let args: Vec<_> = std::env::args_os()
         .map(|a| a.to_string_lossy().into_owned())
         .collect();

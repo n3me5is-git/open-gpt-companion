@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod browser;
+mod diagnostics;
 mod shell;
 
 use serde_json::{json, Value};
@@ -108,10 +109,11 @@ fn snapshot(a: &AppHandle, s: &Session, i: usize) -> Value {
         let caption = browser::title(&t.id).filter(|_| saved);
         json!({"id":t.id,"account":t.account,"title":caption.as_deref().unwrap_or(title),"temporary":t.temporary,"saved":saved})
     }).collect::<Vec<_>>();
-    json!({"win":NAMES[i],"active":s.selected[i],"tabs":tabs,"settings":s.prefs})
+    json!({"win":NAMES[i],"active":s.selected[i],"tabs":tabs,"settings":s.prefs,"diagnostics":diagnostics::enabled(),"safe":*diagnostics::SAFE,"demo":*diagnostics::DEMO,"hotkeyReady":shell::registered(a),"version":env!("CARGO_PKG_VERSION")})
 }
 
 fn persist(a: &AppHandle, p: &Value) -> Result<(), String> {
+    if *diagnostics::DEMO { return Ok(()) }
     let dir = a.path().app_config_dir().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let tmp = dir.join("settings.tmp");
@@ -167,11 +169,33 @@ fn confirm(it: bool) -> bool {
     }
 }
 pub fn run(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
+    let start = std::time::Instant::now();
+    let result = execute(a, win, action, data);
+    diagnostics::record(win, action, result.is_ok(), start.elapsed().as_millis());
+    result
+}
+
+fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
     let i = NAMES
         .iter()
         .position(|w| *w == win)
         .ok_or("Unknown window")?;
     let state = a.try_state::<State>().ok_or("Desktop is still starting")?;
+    if action == "trace" {
+        diagnostics::reset(data["enabled"] == true);
+        let _ = a.emit("refresh", ());
+        return run(a,win,"state",json!({}));
+    }
+    if action == "report" || action == "export" {
+        let report = diagnostics::report(a);
+        if action == "export" {
+            diagnostics::save(a, &report.to_string())?;
+        }
+        return Ok(report);
+    }
+    if *diagnostics::DEMO && matches!(action, "cookies" | "cache" | "delete" | "reference" | "codex") {
+        return Err("Unavailable in offline demo".into());
+    }
     if action == "state" {
         let s = state.0.lock().unwrap().clone();
         return Ok(snapshot(a, &s, i));
@@ -438,7 +462,7 @@ fn main() {
         .setup(|app|{
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":true,"temporary":false,
               "pins":[true,true],"nn":true,"hotkey":"Alt+Space","autostart":false,"clickMain":false,
-              "css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
+              "customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",
               "hide":"","maximize":"","pin":"","codex":"","reference":""}});
@@ -447,7 +471,12 @@ fn main() {
                     prefs.as_object_mut().unwrap().extend(map);
                 }
             }
-            if std::env::args_os().any(|v|v=="--safe-mode"){prefs["css"]=json!("");prefs["js"]=json!("")}
+            if *diagnostics::DEMO {
+                prefs["accounts"]=json!(["Demo"]);
+                prefs["account"]=json!("Demo");
+                prefs["temporary"]=json!(false);
+            }
+            if *diagnostics::DEMO{prefs["css"]=json!("");prefs["js"]=json!("")}
             app.manage(State(Mutex::new(Session{prefs,..Default::default()}),Mutex::new(())));
             shell::setup(app.handle()).map_err(std::io::Error::other)?;
             Ok(())

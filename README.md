@@ -2,6 +2,8 @@
 
 # Open GPT Companion
 
+[Diagnostics and offline tests](docs/testing.md#diagnostics)
+
 [![Windows build](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml/badge.svg)](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml) · [MIT](LICENSE) · Windows x64 · English and Italian
 
 Keep ChatGPT Web nearby while you work. Bring up a floating window, ask a quick question and hide it without closing the page. A second companion can keep another conversation in view.

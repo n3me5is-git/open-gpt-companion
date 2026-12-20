@@ -172,14 +172,20 @@ pub fn create(
     };
     let handle = app.clone();
     let label = id.to_owned();
-    let builder = WebviewBuilder::new(id, WebviewUrl::External(u))
-        .data_directory(directory(app, account)?)
+    let demo = *crate::diagnostics::DEMO;
+    let page = if demo { WebviewUrl::App("demo.html".into()) } else { WebviewUrl::External(u) };
+    let folder = if demo { app.path().app_local_data_dir().map_err(err)?.join("demo") } else {directory(app, account)?};
+    let builder = WebviewBuilder::new(id, page)
+        .data_directory(folder)
         .additional_browser_args(&format!(
             "--disable-features=msWebOOUI,msPdfOOUI --lang={language}"
         ))
         .disable_drag_drop_handler()
-        .on_navigation(|u| allowed(u) || u.as_str().starts_with("blob:https://chatgpt.com/"))
+        .on_navigation(move |u| if demo {
+            (u.host_str() == Some("tauri.localhost") || (cfg!(debug_assertions) && u.host_str()==Some("localhost"))) && u.path() == "/demo.html"
+        } else {allowed(u) || u.as_str().starts_with("blob:https://chatgpt.com/")})
         .on_new_window(move |u, _| {
+            if demo { return NewWindowResponse::Deny; }
             if chat(&u) {
                 let a = handle.clone();
                 let key = label.clone();
@@ -207,6 +213,7 @@ pub fn create(
         })
         .on_page_load(|v, p| {
             if p.event() == PageLoadEvent::Finished {
+                crate::diagnostics::record(v.window().label(), "ready", true, 0);
                 ready(v)
             }
         });
@@ -233,7 +240,10 @@ pub fn display(app: &AppHandle, win: &str, id: &str) -> Result {
     let transfer = old.label() != win;
     if transfer {
         v.hide().map_err(err)?;
-        if let Err(e) = v.reparent(&w) {
+        let start = std::time::Instant::now();
+        let moved = v.reparent(&w);
+        crate::diagnostics::record(win,"transfer", moved.is_ok(),start.elapsed().as_millis());
+        if let Err(e) = moved {
             let _ = v.reparent(&old);
             let _ = v.show();
             return Err(err(e));
@@ -291,14 +301,17 @@ fn scoped(v: &Webview, body: &str) {
 }
 pub fn apply(app: &AppHandle, id: &str, s: &Value) {
     let Some(v) = app.get_webview(id) else { return };
+    if *crate::diagnostics::DEMO {return}
     native::configure(&v, s);
+    let custom = !*crate::diagnostics::SAFE && s["customEnabled"]!=false;
+    let css=if custom{s["css"].as_str().unwrap_or("")}else{""};
     let options =
-        json!({"dark":s["dark"],"css":s["css"],"lang":s["webLanguage"],"shortcuts":s["shortcuts"]});
+        json!({"dark":s["dark"],"css":css,"lang":s["webLanguage"],"shortcuts":s["shortcuts"]});
     scoped(
         &v,
         &format!("const prefs={options};{}", include_str!("browser/theme.js")),
     );
-    if let Some(js) = s["js"].as_str().filter(|j| !j.trim().is_empty()) {
+    if let Some(js) = s["js"].as_str().filter(|j| custom && !j.trim().is_empty()) {
         scoped(
             &v,
             &format!(
@@ -325,13 +338,12 @@ pub fn shown(app: &AppHandle, id: &str) {
         return;
     }
     let nonce = uuid::Uuid::new_v4().simple().to_string();
-    scoped(
-        &v,
-        &format!(
-            "const nonce='{nonce}';{}",
-            include_str!("browser/gesture.js")
-        ),
-    );
+    let gesture = format!("const nonce='{nonce}';{}", include_str!("browser/gesture.js"));
+    if *crate::diagnostics::DEMO {
+        let _ = v.eval(format!("(()=>{{{gesture}\n}})()"));
+    } else {
+        scoped(&v, &gesture);
+    }
     let key = id.to_owned();
     tauri::async_runtime::spawn_blocking(move || {
         let start = std::time::Instant::now();
@@ -341,7 +353,7 @@ pub fn shown(app: &AppHandle, id: &str) {
                 break;
             }
             let (tx, rx) = std::sync::mpsc::channel();
-            let script=format!("location.origin==='https://chatgpt.com' && document.hasFocus() && window.__ogcGesture?.('{}')",nonce);
+            let script=format!("({} || location.origin==='https://chatgpt.com') && document.hasFocus() && window.__ogcGesture?.('{}')",*crate::diagnostics::DEMO,nonce);
             if v.eval_with_callback(script, move |r| {
                 let _ = tx.send(r);
             })

@@ -23,6 +23,11 @@
  import CodeXml from '@lucide/svelte/icons/code-xml'
  import {windows,names,chord,normalized,duplicate,type Snapshot,type Settings} from './model'
  let snapshot:Snapshot|undefined=$state(), draft:Settings|undefined=$state()
+ let report=$state('')
+ async function inspect(action:'report'|'export'){
+  try{report=JSON.stringify(await invoke('dispatch',{action,data:{}}),null,2)}
+  catch(e){error=String(e)}
+ }
  let panel=$state(''), error=$state(''), account=$state(''), recording=$state(''), pending=$state('')
  let busy=$state(false),original='', returnFocus:HTMLElement|null=null
  const groups=['general','accounts','shortcuts','advanced']
@@ -42,6 +47,7 @@
  function send(action:string,data:object={}){
   const task=queue.then(async()=>{
    snapshot=await invoke<Snapshot>('dispatch',{action,data})
+   if(!snapshot.diagnostics)report=""
    return true
   }).catch(e=>{error=String(e);return false})
   queue=task.then(()=>{})
@@ -147,6 +153,9 @@
   <button title={label('new')} onclick={()=>act('new')}><Plus/></button>
   <div class="drag" data-tauri-drag-region></div>
   {#if companion}<button title={label('pin')} aria-pressed={pinned} onclick={()=>act('pin')}>{#if pinned}<Pin/>{:else}<PinOff/>{/if}</button>{/if}
+  {#if snapshot.hotkeyReady===false&&snapshot.settings.hotkey}
+   <button style="color:#db8618;font-weight:bold" title={t('Global shortcut unavailable','Scorciatoia globale non disponibile')} onclick={()=>show('shortcuts')}>⚠</button>
+  {/if}
   <button title={label('actions')} onclick={()=>show('actions')}><Ellipsis/></button>
   <button class="wide" title={label('settings')} onclick={()=>show('general')}><Settings2/></button>
   <button class="wide" title={label('maximize')} onclick={()=>act('maximize')}><Square/></button>
@@ -177,7 +186,7 @@
     <div class="row">{t('Theme','Tema')}<div><button aria-pressed={!draft.dark} onclick={()=>draft!.dark=false}><Sun/>{t('Light','Chiaro')}</button><button aria-pressed={draft.dark} onclick={()=>draft!.dark=true}><Moon/>{t('Dark','Scuro')}</button></div></div>
     <label>{t('Allow independent views of saved chats in both companions','Consenti viste indipendenti delle chat salvate nelle due Companion')}<input type="checkbox" bind:checked={draft.duplicateSaved}/></label>
     <label>{t('New chats are temporary by default','Nuove chat temporanee per impostazione predefinita')}<input type="checkbox" bind:checked={draft.temporary}/></label>
-    <label>{t('Start with Windows in the tray','Avvia con Windows nell’area di notifica')}<input type="checkbox" bind:checked={draft.autostart}/></label>
+    <label>{t('Start with Windows in the tray','Avvia con Windows nell’area di notifica')}<input type="checkbox" disabled={snapshot.demo} bind:checked={draft.autostart}/></label>
     <label>{t('Icon click','Clic sull’icona')}<select bind:value={draft.clickMain}><option value={false}>Companion</option><option value={true}>{label('main')}</option></select></label>
     <h2>{label('pin')}</h2>
     {#each ['first','second'] as w,i}<label>{label(w)}<input type="checkbox" bind:checked={draft.pins[i]}/></label>{/each}
@@ -186,9 +195,12 @@
     {#each draft.accounts as a}<button class="line" aria-pressed={a===draft.account} onclick={()=>draft!.account=a}><Users/>{a}{#if a===draft.account}<Check/>{/if}</button>{/each}
     <form onsubmit={e=>{e.preventDefault();add()}}><input aria-label={t('Profile name','Nome profilo')} placeholder={t('Profile name','Nome profilo')} maxlength="40" bind:value={account}/><button disabled={!account.trim()}><Plus/>{t('Add','Aggiungi')}</button></form>
     <h2>{t('Browsing data','Dati di navigazione')}</h2>
-    <button class="line" onclick={()=>act('cache')}>{label('cache')}</button>
-    <button class="line danger" onclick={()=>act('cookies')}>{label('cookies')} · {snapshot.settings.account}</button>
+    <button class="line" disabled={snapshot.demo} onclick={()=>act('cache')}>{label('cache')}</button>
+    <button class="line danger" disabled={snapshot.demo} onclick={()=>act('cookies')}>{label('cookies')} · {snapshot.settings.account}</button>
   {:else if panel==='shortcuts'}
+    {#if snapshot.hotkeyReady===false&&snapshot.settings.hotkey}
+     <p role="alert">{t('Windows could not register the global shortcut. Another app may be using it. Choose a different combination or quit the other app and restart Companion.','Windows non ha registrato la scorciatoia globale. Potrebbe usarla un’altra app. Cambia combinazione oppure chiudi l’altra app e riavvia Companion.')}</p>
+    {/if}
     <label>{t('Open a new tab with NN within 3 seconds of showing a Companion','Apri una scheda con NN entro 3 secondi dalla comparsa di una Companion')}<input type="checkbox" bind:checked={draft.nn}/></label>
     <p>{t('Select a key binding and press the new combination. Escape cancels. Tap the final key twice for Companion Twice.','Seleziona un comando e premi la nuova combinazione. Esc annulla. Premi due volte il tasto finale per Companion Twice.')}</p>
     {#each ['global',...new Set([...local,...Object.keys(draft.shortcuts)])] as k}
@@ -199,7 +211,18 @@
      </div>
     {/each}
   {:else}
-    <p>{t('Custom scripts can read conversations and act as you. Only use code you trust. Clear the fields to disable it.','Gli script possono leggere le conversazioni e agire per tuo conto. Usa solo codice affidabile. Svuota i campi per disattivarlo.')}</p>
+    <h2>{t('Diagnostics','Diagnostica')} · {snapshot.version}</h2>
+    <p>{t('Records the last 96 window and action events in memory. Turning this off clears them. Export replaces latest.json locally.','Conserva in memoria gli ultimi 96 eventi di finestre e comandi. Disattiva per cancellarli. Esporta sostituisce latest.json in locale.')}</p>
+    <button class="line" aria-pressed={!!snapshot.diagnostics} onclick={()=>send('trace',{enabled:!snapshot?.diagnostics})}>{snapshot.diagnostics?t('Stop and clear','Ferma e cancella'):t('Start diagnostics','Avvia diagnostica')}</button>
+    {#if snapshot.diagnostics}
+     <button class="line" onclick={()=>inspect('report')}>{t('Preview report','Anteprima rapporto')}</button>
+     <button class="line" onclick={()=>inspect('export')}>{t('Export and open folder','Esporta e apri cartella')}</button>
+     {#if report}<textarea readonly aria-label="JSON" value={report}></textarea>{/if}
+    {/if}
+    <h2>CSS &amp; JavaScript</h2>
+    {#if snapshot.safe||snapshot.demo}<p>{t('Custom code is blocked for this session.','Codice personalizzato bloccato per questa sessione.')}</p>{/if}
+    <label>{t('Enable custom code','Abilita codice personalizzato')}<input type="checkbox" bind:checked={draft.customEnabled}/></label>
+    <p>{t('Custom scripts can read conversations and act as you. Only use code you trust. Reload tabs to remove previous script effects.','Gli script possono leggere le conversazioni e agire per tuo conto. Usa solo codice affidabile. Ricarica le schede per rimuovere gli effetti degli script precedenti.')}</p>
     <label class="code">CSS<textarea spellcheck="false" bind:value={draft.css}></textarea></label>
     <label class="code">JavaScript<textarea spellcheck="false" bind:value={draft.js}></textarea></label>
   {/if}
@@ -222,7 +245,7 @@
   {#each ['move','copy'] as a}
    {#if a==='move'||active?.saved&&!active.temporary}
     <h2>{label(a)}</h2>
-    {#each targets as w}<button onclick={()=>act(a,{target:w})}><Layers/>{label(w)}</button>{/each}
+    {#each targets as w}<button aria-label={label(a)+" "+label(w)} onclick={()=>act(a,{target:w})}><Layers/>{label(w)}</button>{/each}
    {/if}
   {/each}
   {#if active?.saved&&!active.temporary}
