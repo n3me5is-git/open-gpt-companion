@@ -9,6 +9,8 @@ use windows_sys::Win32::{
 
 static FLOAT:Mutex<Option<BoxPx>>=Mutex::new(None);
 static ACTIVE: AtomicBool = AtomicBool::new(false);
+// Some frameworks overwrite rcNormalPosition with their own cached bounds on restore.
+static MINIMIZED:Mutex<Vec<Pair>>=Mutex::new(Vec::new());
 static PAIR: Mutex<Option<Pair>> = Mutex::new(None);
 pub fn active() -> bool { ACTIVE.load(SeqCst) }
 
@@ -27,6 +29,7 @@ fn split(area:BoxPx, left:bool, width:i32, min:i32)->Option<(BoxPx,BoxPx)> {
         (BoxPx(r-width,y,r,b),BoxPx(x,y,r-width,b))
     })
 }
+#[derive(Clone,Copy)]
 struct Pair {
     handle:usize, pid:u32, before:WINDOWPLACEMENT, placed:BoxPx,
 }
@@ -72,6 +75,10 @@ impl Pair {
         next.rcNormalPosition=RECT{left:x-dx,top:y-dy,right:r-dx,bottom:b-dy};
         let owner=pid(h);
         if unsafe{SetWindowPlacement(h,&next)}==0{return None}
+        // A maximized window may restore its cached normal bounds first.
+        if rect(h)!=Some(target) && pid(h)==owner && unsafe{IsIconic(h)}==0 {
+            unsafe{SetWindowPos(h,std::ptr::null_mut(),x,y,r-x,b-y,SWP_NOACTIVATE|SWP_NOZORDER);}
+        }
         let placed=rect(h)?;
         let pair=Self{handle:h as usize,pid:owner,before,placed};
         if (placed.0-x).abs()>16 || (placed.2-r).abs()>16 {
@@ -87,6 +94,9 @@ impl Pair {
         if unsafe{IsIconic(h)}!=0 {
             if p.showCmd==SW_SHOWMAXIMIZED as u32 {p.flags|=WPF_RESTORETOMAXIMIZED;}
             p.showCmd=SW_SHOWMINNOACTIVE as u32;
+            let mut list=MINIMIZED.lock().unwrap();
+            list.retain(|p|p.handle!=self.handle);
+            list.push(self);
         } else {
             // Respect a subsequent move, resize or maximize by the user.
             if rect(h)!=Some(self.placed) || unsafe{IsWindowVisible(h)}==0{return}
@@ -125,7 +135,8 @@ pub fn start(window:&tauri::Window, side:&str, width:i32, candidate:usize){
     if unsafe{SetWindowPos(handle.0,std::ptr::null_mut(),x,y,r-x,b-y,SWP_NOACTIVATE|SWP_NOZORDER)}==0 {
         ACTIVE.store(false,SeqCst);return
     }
-    *PAIR.lock().unwrap()=Pair::attach(fg,other);
+    let mut slot=PAIR.lock().unwrap();
+    if active() && slot.is_none(){*slot=Pair::attach(fg,other)}
 }
 
 pub fn watch(window:&tauri::Window){
@@ -134,7 +145,20 @@ pub fn watch(window:&tauri::Window){
     std::thread::spawn(move || {
         let mut last=0;
         while unsafe{IsWindow(own as HWND)}!=0 {
-            std::thread::sleep(std::time::Duration::from_millis(220));
+            let delay=if active() || !MINIMIZED.lock().unwrap().is_empty(){180}else{900};
+            std::thread::sleep(std::time::Duration::from_millis(delay));
+            let mut resumed=Vec::new();
+            MINIMIZED.lock().unwrap().retain(|p|{
+                let target=p.handle as HWND;
+                if pid(target)!=p.pid {return false}
+                if unsafe{IsIconic(target)}!=0{return true}
+                resumed.push(*p);
+                false
+            });
+            for p in resumed {
+                // Only intervene if the framework reapplied exactly our paired rectangle.
+                if rect(p.handle as HWND)==Some(p.placed){p.restore()}
+            }
             if !active(){last=0;continue}
             let h=own as HWND;
             if unsafe{IsWindowVisible(h)==0 || IsIconic(h)!=0}{stop();continue}
@@ -159,7 +183,13 @@ pub fn watch(window:&tauri::Window){
             let target=if bar.0==area.0 {BoxPx(bar.2,area.1,area.2,area.3)}
                 else if bar.2==area.2 {BoxPx(area.0,area.1,bar.0,area.3)}else{continue};
             last=fg as usize;
-            if let Some(old)=slot.take(){old.restore()}
+            if let Some(old)=slot.take(){
+                old.restore();
+                // Restoring a maximized peer can take focus. Keep the chosen app in front.
+                if unsafe{GetForegroundWindow()}==old.handle as HWND {
+                    unsafe{SetForegroundWindow(fg);}
+                }
+            }
             *slot=Pair::attach(fg,target);
         }
         stop();
