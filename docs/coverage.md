@@ -4,6 +4,10 @@ For every change, review the implementation first, then re-read the final diff f
 
 ## 0.1.1 development
 
+[Windows build f7b4a8b](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50692368566) passed 11 Rust tests, two model tests, three packaging tests and the Edge smoke suite at 340 and 960 pixels. Svelte reported zero errors and warnings.
+
+The installed x64 build ran in an isolated Windows VM. With Alt+Space reserved by a test process, the toolbar warning opened Shortcuts and explained the conflict. After releasing it and restarting the app, the warning disappeared. A double press opened the second window next to the first, a single press hid only the first and a double press hid the second. Moving a local draft into the main window preserved both the text and the page identifier. These tests used the offline demo.
+
 | Feature | First review | Second review | Automated coverage | Windows verification still needed |
 | --- | --- | --- | --- | --- |
 | Companion selection and Move | Session ownership | Live reparent and rollback | Rust selection and swap | Baseline VM move both ways passed. Check streaming and file drafts. |
@@ -13,7 +17,7 @@ For every change, review the implementation first, then re-read the final diff f
 | Ordering and tab finder | Stable tab identities | Keep selected tab and profile | Edge drag, search and buttons | Touch and long lists |
 | Restore | Private routes only | Revalidate profile and URL at startup | Rust ordering, exclusions and selections | Restart after sign-in and network loss |
 | Profile isolation | Per-account directories | Cookie and cache scope | No live credentials in CI | Two accounts, logout, reconnect |
-| Global shortcut | Windows registration | Preserve old binding and unrelated settings | Synthetic conflict and key normalization | Conflicting application and rapid double press |
+| Global shortcut | Windows registration | Preserve old binding and unrelated settings | Synthetic conflict and key normalization | Physical keyboard, other shortcut managers and modifier release timing |
 | Local shortcuts and NN | Focus and active tab | Keep the first n on blur and preserve drafts | Edge textarea, model tests | ChatGPT rich editor, IME and remapping |
 | Theme and user code | Separate built-in and custom paths | Preserve code in safe mode | Rust policy and Edge settings | Live site styling and language precedence |
 | Diagnostics | Fixed event fields | Bounded memory and export path | Rust label filter and Edge controls | Local file export and review |
