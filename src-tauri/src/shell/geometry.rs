@@ -136,6 +136,12 @@ pub(super) fn place(app: &AppHandle, w: &Window) {
     if saved.is_none() || disconnected {
         if let Some(other) = other {
             if let Some(r) = rect(&other) {
+                if other.label()=="first" && super::dock::active() {
+                    let free=if r.0==bounds.0 {
+                        Rect(r.0+r.2,bounds.1,bounds.2-r.2,bounds.3)
+                    } else {Rect(bounds.0,bounds.1,r.0-bounds.0,bounds.3)};
+                    if free.2>0 {apply(w,desired.fit(free));return}
+                }
                 let (next, adjust) = desired.avoid(bounds, r);
                 if let Some(adjust) = adjust {
                     apply(&other, adjust);

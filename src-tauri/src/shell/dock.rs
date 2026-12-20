@@ -161,7 +161,16 @@ pub fn watch(window:&tauri::Window){
             }
             if !active(){last=0;continue}
             let h=own as HWND;
-            if unsafe{IsWindowVisible(h)==0 || IsIconic(h)!=0}{stop();continue}
+            if unsafe{IsWindowVisible(h)==0 || IsIconic(h)!=0 || IsZoomed(h)!=0}{stop();continue}
+            // A manual drag away from the screen edge releases the paired app.
+            if let (Some(m),Some(bar))=(info(h),rect(h)){
+                let area=BoxPx::from(m.rcWork);
+                if bar.1!=area.1 || bar.3!=area.3 || (bar.0!=area.0 && bar.2!=area.2){
+                    FLOAT.lock().unwrap().take();
+                    stop();
+                    continue
+                }
+            }
             let mut slot=PAIR.lock().unwrap();
             if !active(){continue}
             if let Some(p)=slot.as_ref(){
@@ -176,7 +185,7 @@ pub fn watch(window:&tauri::Window){
                 }
             }
             let fg=unsafe{GetForegroundWindow()};
-            if fg as usize==last || !eligible(fg) || unsafe{IsZoomed(fg)}==0 {continue}
+            if fg as usize==last || unsafe{IsZoomed(fg)}==0 || !eligible(fg) {continue}
             let (Some(a),Some(b),Some(bar))=(info(h),info(fg),rect(h)) else{continue};
             let area=BoxPx::from(a.rcWork);
             if area!=BoxPx::from(b.rcWork) || bar.1!=area.1 || bar.3!=area.3 {continue}

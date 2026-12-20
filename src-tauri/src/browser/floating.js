@@ -20,6 +20,12 @@ if (!floating) {
       border: 1px solid color-mix(in srgb, CanvasText 14%, transparent);
       box-shadow: 0 5px 18px rgb(0 0 0 / 14%);
     }
+    #thread-bottom-container:has(form #prompt-textarea) {
+      position: sticky;
+      bottom: 0;
+      background: transparent;
+      padding-bottom: 4px;
+    }
     main:has(#prompt-textarea) [data-message-author-role] {scroll-margin-bottom: 24px}
   `
 }

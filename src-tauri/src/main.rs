@@ -367,6 +367,9 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 let _ = shell::configure(a, &old.prefs);
                 return Err(e);
             }
+            if p["dock"]!=old.prefs["dock"] && p["dock"]=="off" {
+                if let Some(first)=a.get_window("first"){shell::dock::undock(&first)}
+            }
             s.prefs = p.clone();
             if p["restore"] == false {
                 if let Err(e) = session::save(a,&s) {
@@ -404,12 +407,14 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         "back" | "forward" if s.prefs["navigation"]==true => {
             browser::navigate(a,&active,action=="back",it)?;
         }
-        "maximize" => if window.is_maximized().unwrap_or(false) {
+        "maximize" => {
+            shell::dock::undock(&window);
+            if window.is_maximized().unwrap_or(false) {
             window.unmaximize()
         } else {
             window.maximize()
         }
-        .map_err(|e| e.to_string())?,
+        .map_err(|e| e.to_string())?},
         "cache" => {
             for name in s.prefs["accounts"]
                 .as_array()

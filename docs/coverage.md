@@ -2,6 +2,15 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## 0.1.2 development
+
+| Feature | First review | Second review | Automated coverage | Remaining checks |
+| --- | --- | --- | --- | --- |
+| Side pairing | Monitor work area and width cap | Preserve minimized state and manual changes | Rust split tests, Edge settings | Physical mixed-DPI monitors, elevated windows and monitor removal |
+| Floating composer | Scoped style with original form | Removal on disable and transfer | Edge style insertion and removal | Live voice, attachments and long messages |
+| History | Current controller only | Direction checks and navigation policy | Edge menu visibility | Signed-in ChatGPT back and forward |
+| Lower memory target | Only unselected views | Reset on selection or preference change | Edge toggle and Windows build | Measure process memory under load and during live streaming |
+
 ## 0.1.1 development
 
 [Windows build f7b4a8b](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50692368566) passed 11 Rust tests, two model tests, three packaging tests and the Edge smoke suite at 340 and 960 pixels. Svelte reported zero errors and warnings.
@@ -29,7 +38,7 @@ The installed x64 build ran in an isolated Windows VM. With Alt+Space reserved b
 ## Reference projects
 
 - [Desktop Client](https://github.com/try-for-lamenting/chatgpt-desktop-client) inspired tabs, profiles, move and context transfer. Shared links require a user action. No cookie snapshots or import/export. Tab and account ordering use pointer dragging or accessible buttons. Session restore loads saved pages on demand.
-- [Quick Chat](https://github.com/shuaibird/Quick-Chat) inspired a compact persistent window. Browser history commands and remapping more website shortcuts are pending. The app leaves other clients’ preferences untouched.
-- [AI Float Browser](https://github.com/aanmolshresthaa/ai-float-browser) inspired pinning, geometry and tray controls. The optional split composer, transparent overlay and other providers are outside this build.
+- [Quick Chat](https://github.com/shuaibird/Quick-Chat) inspired a compact persistent window. Browser history is optional. Remapping more website shortcuts is pending. The app leaves other clients’ preferences untouched.
+- [AI Float Browser](https://github.com/aanmolshresthaa/ai-float-browser) inspired pinning, geometry and tray controls. The optional composer style preserves native page controls. Transparent overlays and other providers are outside this build.
 
 Tests here exercise this implementation. No upstream test suite has been imported or executed.

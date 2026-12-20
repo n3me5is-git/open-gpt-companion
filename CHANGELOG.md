@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added optional left and right pairing for Companion Main with adjustable width.
+- Added a floating composer, back and forward controls and a WebView2 memory-saving option.
+
 - Reorder tabs and profiles, filter open tabs and restore saved conversations on demand.
 
 - Open a shared ChatGPT conversation under a different profile with Load with Context.

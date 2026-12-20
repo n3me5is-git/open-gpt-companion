@@ -100,6 +100,7 @@ try {
   for(const on of [true,false]){
    await page.addScriptTag({content:'(()=>{const floating='+on+';'+readFileSync('src-tauri/src/browser/floating.js','utf8')+'\n})()'})
    await expect(page.locator('#ogc-composer-card')).toHaveCount(on?1:0)
+   if(on)await expect(page.locator('#prompt-textarea')).toHaveCSS('border-radius','22px')
   }
   const box=page.locator('#prompt-textarea')
   const arm=()=>page.addScriptTag({content:"(()=>{const nonce='test';"+readFileSync('src-tauri/src/browser/gesture.js','utf8')+"\n})()"})
