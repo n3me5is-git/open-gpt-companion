@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Open a shared ChatGPT conversation under a different profile with Load with Context.
+
 - Added local diagnostics, an offline draft test page and a switch for custom CSS and JavaScript.
 - Warn when the global shortcut is unavailable and keep unrelated settings editable.
 - Preserve custom code in safe mode and ordinary typing during shortcut detection.

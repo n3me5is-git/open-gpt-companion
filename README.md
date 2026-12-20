@@ -2,7 +2,11 @@
 
 # Open GPT Companion
 
-[Diagnostics and offline tests](docs/testing.md#diagnostics)
+[Feature and test coverage](docs/coverage.md) · [Diagnostics and offline tests](docs/testing.md#diagnostics)
+
+## Load with Context
+
+With two or more profiles, open a saved conversation, use ChatGPT’s Share dialog to review the audience and copy a shared link. In Tab actions → Load with Context, choose another profile, paste the link and open a new tab. Verify the destination profile is signed into the intended account. The selected profile name is a local label. ChatGPT controls access and continuation. A personal share link may be readable by anyone who obtains it. The app checks the link format but cannot verify that it represents the current conversation. No cookies are copied between profiles. The original stays open.
 
 [![Windows build](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml/badge.svg)](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml) · [MIT](LICENSE) · Windows x64 · English and Italian
 

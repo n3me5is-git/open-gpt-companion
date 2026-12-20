@@ -23,6 +23,17 @@
  import CodeXml from '@lucide/svelte/icons/code-xml'
  import {windows,names,chord,normalized,duplicate,type Snapshot,type Settings} from './model'
  let snapshot:Snapshot|undefined=$state(), draft:Settings|undefined=$state()
+ const active=$derived(snapshot?.tabs.find(t=>t.id===snapshot?.active))
+ let shared=$state(''),recipient=$state(''),sourceTab=$state('')
+ const recipients=$derived(snapshot?.settings.accounts.filter(a=>a!==active?.account)??[])
+ const canShare=$derived(active?.saved&&!active.temporary&&snapshot?.settings.accounts.includes(active.account)&&recipients.length>0)
+ async function transferContext(){
+  if(!canShare||sourceTab!==active?.id||!recipients.includes(recipient)||busy)return
+  busy=true
+  const ok=await send('context',{source:sourceTab,target:recipient,link:shared.trim()})
+  busy=false
+  if(ok){shared='';panel='';error=''}
+ }
  let report=$state('')
  async function inspect(action:'report'|'export'){
   try{report=JSON.stringify(await invoke('dispatch',{action,data:{}}),null,2)}
@@ -33,7 +44,7 @@
  const groups=['general','accounts','shortcuts','advanced']
  const icons=[SlidersHorizontal,Users,Keyboard,CodeXml]
  const local=['new','chat','temp','close','previous','next','delete','reload','settings','hide','maximize','pin','codex','reference']
- const active=$derived(snapshot?.tabs.find(t=>t.id===snapshot?.active))
+
  const it=$derived((draft??snapshot?.settings)?.language==='it')
  const t=(en:string,italian:string)=>it?italian:en
  const label=(k:string)=>names[k]?.[it?1:0]??k
@@ -82,6 +93,7 @@
    draft=JSON.parse(original)
    account=''
   }
+  if(next!=='context')shared=''
   panel=next
   if(!next){report='';draft=undefined;returnFocus?.focus()}
   else {await tick();document.querySelector<HTMLElement>('section h1')?.focus()}
@@ -227,6 +239,16 @@
     <label class="code">JavaScript<textarea spellcheck="false" bind:value={draft.js}></textarea></label>
   {/if}
   </article>
+ {:else if panel==='context'}
+  <h1 tabindex="-1">{t('Load with Context','Carica con contesto')}</h1>
+  {#if canShare&&sourceTab===active?.id}
+   <p>{t('Use Share in ChatGPT and copy the link for this chat. Anyone with a personal share link can read it. Workspace access may be restricted.','Usa Condividi in ChatGPT e copia il link della chat. Chi ha un link personale può leggerla. Gli spazi di lavoro possono limitare l’accesso.')}</p>
+   <p>{t('Source','Origine')} · {active?.account}</p>
+   <label>{t('Open as','Apri come')}<select bind:value={recipient}>{#each recipients as a}<option>{a}</option>{/each}</select></label>
+   <label class="code">{t('Shared link','Link condiviso')}<input type="url" autocomplete="off" spellcheck="false" style="max-width:100%;width:100%" placeholder="https://chatgpt.com/share/…" bind:value={shared}/></label>
+   <p>{t('Check the link before opening. It may point to a different chat. The original stays open.','Verifica il link prima di aprirlo. Potrebbe riferirsi a un’altra chat. L’originale resta aperta.')}</p>
+   <button class="primary" disabled={busy||!recipients.includes(recipient)||!shared.trim()} onclick={transferContext}>{t('Open in new tab','Apri in nuova scheda')}</button>
+  {:else}<p>{t('Tab or accounts changed. Reopen the menu.','Scheda o profili cambiati. Riapri il menu.')}</p>{/if}
  {:else if panel==='tabs'}
   <h1 tabindex="-1">{label('tabs')}</h1>
   {#each snapshot.tabs as tab}
@@ -250,6 +272,7 @@
   {/each}
   {#if active?.saved&&!active.temporary}
    <h2>ChatGPT</h2>
+   {#if canShare}<button class="line" onclick={()=>{recipient=recipients[0];sourceTab=active?.id??'';void show('context')}}><Users/>{t('Load with Context','Carica con contesto')}</button>{/if}
    <p>{t('Codex opens a draft with the private link. You decide when to send it.','Codex apre una bozza con il link privato. Decidi tu quando inviarla.')}</p>
    {#each ['codex','reference','delete'] as a}<button class={{danger:a==='delete'}} onclick={()=>act(a)}>{label(a)}</button>{/each}
   {/if}

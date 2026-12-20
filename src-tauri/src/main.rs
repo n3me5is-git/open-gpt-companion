@@ -95,6 +95,49 @@ fn private_url(mut url: url::Url) -> Option<String> {
     url.set_fragment(None);
     Some(url.into())
 }
+fn context_target(s: &Session, i: usize, data: &Value) -> Option<(String, String)> {
+    let source = s.group(i).find(|t| t.id == s.selected[i] && !t.temporary)?;
+    if data["source"].as_str()? != source.id {return None}
+    let target = data["target"].as_str()?;
+    let accounts = s.prefs["accounts"].as_array()?;
+    if source.account == target || !accounts.contains(&json!(source.account)) ||
+        !accounts.contains(&data["target"]) {return None}
+    let raw = data["link"].as_str()?.trim();
+    let token = raw.strip_prefix("https://chatgpt.com/share/")?.trim_end_matches('/');
+    if token.is_empty() || token.len()>128 ||
+        !token.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {return None}
+    Some((target.to_owned(), format!("https://chatgpt.com/share/{token}")))
+}
+
+#[test]
+fn context_requires_two_profiles_and_a_shared_link() {
+    let mut s = Session::default();
+    s.prefs = json!({"account":"One","accounts":["One","Two"]});
+    s.add(1, false, None);
+    let mut data = json!({"source":s.selected[1],"target":"Two","link":"https://chatgpt.com/share/demo-1"});
+    let copy = context_target(&s, 1, &data).unwrap();
+    assert_eq!(copy.0, "Two");
+    for invalid in ["https://chatgpt.com/c/abc","https://chatgpt.com/share/../c","https://chatgpt.com/share/a?x","https://example.org/share/a","https://chatgpt.com/share/"] {
+        data["link"] = json!(invalid);
+        assert!(context_target(&s,1,&data).is_none());
+    }
+    data["link"] = json!(copy.1);
+    data["target"] = json!("One");
+    assert!(context_target(&s,1,&data).is_none());
+    data["target"] = json!("Two");
+    s.prefs["accounts"] = json!(["One"]);
+    assert!(context_target(&s,1,&data).is_none());
+    s.prefs["accounts"] = json!(["One","Two"]);
+    s.tabs[0].temporary = true;
+    assert!(context_target(&s,1,&data).is_none());
+    s.tabs[0].temporary = false;
+    s.add(1, false, Some(copy));
+    assert!(context_target(&s,1,&data).is_none());
+    assert_eq!(s.tabs[0].account,"One");
+    assert_eq!(s.tabs[1].account,"Two");
+    assert_eq!(s.prefs["account"],"One");
+}
+
 fn link(a: &AppHandle, id: &str) -> Option<String> {
     private_url(a.get_webview(id)?.url().ok()?)
 }
@@ -193,7 +236,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         }
         return Ok(report);
     }
-    if *diagnostics::DEMO && matches!(action, "cookies" | "cache" | "delete" | "reference" | "codex") {
+    if *diagnostics::DEMO && matches!(action, "cookies" | "cache" | "delete" | "reference" | "codex" | "context") {
         return Err("Unavailable in offline demo".into());
     }
     if action == "state" {
@@ -229,6 +272,14 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         }
         "new" | "temp" | "chat" => {
             s.add(i, action == "temp" || s.prefs["temporary"] == true, None);
+            draw = true;
+        }
+        "context" => {
+            let copy = context_target(&s, i, &data).filter(|_| link(a, &active).is_some())
+                .ok_or(if it {"Verifica la scheda, il profilo e il link condiviso di ChatGPT."}
+                    else {"Check the source tab, profile and ChatGPT share link."})?;
+            s.add(i, false, Some(copy));
+            s.panels[i] = false;
             draw = true;
         }
         "select" | "previous" | "next" => {

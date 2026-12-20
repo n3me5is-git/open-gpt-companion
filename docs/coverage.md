@@ -1,0 +1,29 @@
+# Feature and test coverage
+
+For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
+
+## 0.1.1 development
+
+| Feature | First review | Second review | Automated coverage | Windows verification still needed |
+| --- | --- | --- | --- | --- |
+| Companion selection and Move | Session ownership | Live reparent and rollback | Rust selection and swap | Baseline VM move both ways passed. Check streaming and file drafts. |
+| Saved copies | Same profile, separate view | Private URL filter | Rust routes, Edge menu | Two signed-in saved views |
+| Temporary copies | Move only | One responsive viewport per controller | Synthetic layout fixture | Independent dual rendering unsupported |
+| Load with Context | Source stays open | Reject stale tabs, unknown targets and private links | Rust validation, synthetic Edge profile selection | Two signed-in accounts and workspace restrictions |
+| Profile isolation | Per-account directories | Cookie and cache scope | No live credentials in CI | Two accounts, logout, reconnect |
+| Global shortcut | Windows registration | Preserve old binding and unrelated settings | Synthetic conflict and key normalization | Conflicting application and rapid double press |
+| Local shortcuts and NN | Focus and active tab | Keep the first n on blur and preserve drafts | Edge textarea, model tests | ChatGPT rich editor, IME and remapping |
+| Theme and user code | Separate built-in and custom paths | Preserve code in safe mode | Rust policy and Edge settings | Live site styling and language precedence |
+| Diagnostics | Fixed event fields | Bounded memory and export path | Rust label filter and Edge controls | Local file export and review |
+| Layout | Scale and resize | Monitor fallback | Geometry tests and Edge at 340 and 960 px | Physical multi-monitor DPI |
+| Windows shell | Tray and launch arguments | Skip autostart and jump list writes in demo | Packaging checks | Baseline VM tray startup passed. Test real logon, pinning and double click. |
+| Media and files | Permission origin | WebView2 default consent | Synthetic Edge media and blob download | Physical devices, prompt denial and actual ChatGPT transfers |
+| Official app | Private URL or Codex draft | No automatic send | Rust URL cases | Confirm actual target and unsent draft. Direct chat activation unsupported. |
+
+## Reference projects
+
+- [Desktop Client](https://github.com/try-for-lamenting/chatgpt-desktop-client) inspired tabs, profiles, move and context transfer. Shared links require a user action. No cookie snapshots or import/export. Drag ordering and restoring saved URLs after restart are pending.
+- [Quick Chat](https://github.com/shuaibird/Quick-Chat) inspired a compact persistent window. Browser history commands and remapping more website shortcuts are pending. The app leaves other clients’ preferences untouched.
+- [AI Float Browser](https://github.com/aanmolshresthaa/ai-float-browser) inspired pinning, geometry and tray controls. The optional split composer, transparent overlay and other providers are outside this build.
+
+Tests here exercise this implementation. No upstream test suite has been imported or executed.

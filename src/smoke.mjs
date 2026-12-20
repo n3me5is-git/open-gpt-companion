@@ -16,6 +16,11 @@ try {
     if(action==='trace')state.diagnostics=data.enabled
     if(action==='report')return {events:[]}
     if(action==='save')state.settings=data.settings
+    if(action==='context'){
+     if(data.source!=='b'||data.target!=='Work'||data.link!=='https://chatgpt.com/share/fixture')throw Error('Incorrect context')
+     state.tabs.push({id:'c',title:'Shared',account:'Work',temporary:false,saved:false})
+     state.active='c'
+    }
     if(action==='new'){state.tabs.push({id:'b',title:'Test',account:'Default',temporary:false,saved:true});state.active='b'}
     return structuredClone(state)
    }}
@@ -44,6 +49,19 @@ try {
   await page.getByTitle('New chat',{exact:true}).click()
   await page.getByTitle('Tab actions').click()
   await expect(page.getByText('Copy to')).toBeVisible()
+  await expect(page.getByText('Load with Context')).toHaveCount(0)
+  await page.getByText('Settings',{exact:true}).click()
+  await page.getByRole('button',{name:'Accounts',exact:true}).click()
+  await page.getByLabel('Profile name').fill('Work')
+  await page.getByRole('button',{name:'Add',exact:true}).click()
+  await page.getByRole('button',{name:'Save changes'}).click()
+  await page.getByTitle('Tab actions').click()
+  await page.getByText('Load with Context').click()
+  await expect(page.getByLabel('Open as')).toHaveValue('Work')
+  await page.getByLabel('Shared link').fill('https://chatgpt.com/share/fixture')
+  await page.getByText('Open in new tab').click()
+  await expect(page.getByTitle('Work · Shared')).toHaveCount(1)
+  await page.getByTitle('Tab actions').click()
   await page.getByText('Settings',{exact:true}).click()
   await page.getByLabel('App language').selectOption('it')
   for(const name of ['Account','Scorciatoie','Avanzate','Generali']){
