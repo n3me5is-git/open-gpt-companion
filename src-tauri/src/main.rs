@@ -144,13 +144,17 @@ fn link(a: &AppHandle, id: &str) -> Option<String> {
 }
 fn snapshot(a: &AppHandle, s: &Session, i: usize) -> Value {
     let tabs=s.group(i).map(|t|{
-        let saved=!t.temporary&&link(a,&t.id).is_some();
+        let waiting = a.get_webview(&t.id).is_none() && t.initial.as_ref()
+            .and_then(|u|u.parse().ok()).and_then(private_url).is_some();
+        let saved=!t.temporary&&(waiting || link(a,&t.id).is_some());
         let it=s.prefs["language"]=="it";
         let title=match (t.temporary,saved,it){
           (true,_,true)=>"Temporanea",(true,_,false)=>"Temporary",
           (_,true,_)=>"Chat",(_,_,true)=>"Nuova chat",_=>"New chat"
         };
-        let caption = browser::title(&t.id).filter(|_| saved);
+        let caption = if waiting {
+            Some(format!("{} · {}", if it {"Salvata"} else {"Saved"}, t.account))
+        } else { browser::title(&t.id).filter(|_| saved) };
         json!({"selectedIn":s.selected.iter().position(|v|v==&t.id).map(|p|NAMES[p]),"id":t.id,"account":t.account,"title":caption.as_deref().unwrap_or(title),"temporary":t.temporary,"saved":saved})
     }).collect::<Vec<_>>();
     json!({"win":NAMES[i],"active":s.selected[i],"tabs":tabs,"settings":s.prefs,"diagnostics":diagnostics::enabled(),"safe":*diagnostics::SAFE,"demo":*diagnostics::DEMO,"hotkeyReady":shell::registered(a),"version":env!("CARGO_PKG_VERSION")})

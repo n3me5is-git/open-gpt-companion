@@ -68,7 +68,7 @@
   node.onlostpointercapture=reset
   const stop=(e:MouseEvent)=>{if(drag&&e.detail){e.preventDefault();e.stopImmediatePropagation();drag=false}}
   node.addEventListener('click',stop,true)
-  return {destroy(){reset();node.removeEventListener('click',stop,true)}}
+  return ()=>{reset();node.removeEventListener('click',stop,true);node.onpointerdown=node.onpointermove=node.onpointerup=node.onlostpointercapture=null}
  }
  let shared=$state(''),recipient=$state(''),sourceTab=$state('')
  const recipients=$derived(snapshot?.settings.accounts.filter(a=>a!==active?.account)??[])
@@ -202,7 +202,7 @@
   <div class="strip" data-tauri-drag-region onwheel={e=>{e.currentTarget.scrollLeft+=e.deltaY}}>
   {#each snapshot.tabs as tab(tab.id)}
    <div class={['tab',{selected:tab.id===snapshot.active}]}>
-    <button use:sortable data-sort="tab" data-item={tab.id} class="title" aria-pressed={tab.id===snapshot.active} title={tab.account+' · '+tab.title} onclick={()=>act('select',{id:tab.id})} onauxclick={e=>{if(e.button===1)act('close',{id:tab.id})}} oncontextmenu={async e=>{e.preventDefault();await act('select',{id:tab.id});if(snapshot?.active===tab.id)await show('actions')}}>
+    <button {@attach sortable} data-sort="tab" data-item={tab.id} class="title" aria-pressed={tab.id===snapshot.active} title={tab.account+' · '+tab.title} onclick={()=>act('select',{id:tab.id})} onauxclick={e=>{if(e.button===1)act('close',{id:tab.id})}} oncontextmenu={async e=>{e.preventDefault();await act('select',{id:tab.id});if(snapshot?.active===tab.id)await show('actions')}}>
      {#if tab.temporary}<MessageCircleDashed aria-label={label('temp')}/>{/if}<span>{tab.title||label(tab.temporary?'temp':'new')}</span>
     </button>
     <button class="close" title={label('close')} onclick={()=>act('close',{id:tab.id})}><X/></button>
@@ -255,7 +255,7 @@
     <p>{t('Select a profile for new chats. Sign in separately in each profile.','Scegli un profilo per le nuove chat. Accedi separatamente in ogni profilo.')}</p>
     {#each draft.accounts as a,i (a)}
      <div class="row">
-      <button use:sortable data-sort="account" data-item={a} class="line" aria-pressed={a===draft.account} onclick={()=>draft!.account=a}><Users/>{a}{#if a===draft.account}<Check/>{/if}</button>
+      <button {@attach sortable} data-sort="account" data-item={a} class="line" aria-pressed={a===draft.account} onclick={()=>draft!.account=a}><Users/>{a}{#if a===draft.account}<Check/>{/if}</button>
       {#if draft.accounts.length>1}
        <button title={t('Move up','Sposta su')+' · '+a} disabled={!i} onclick={()=>reorder('account',a,draft!.accounts[i-1])}>↑</button>
        <button title={t('Move down','Sposta giù')+' · '+a} disabled={i===draft.accounts.length-1} onclick={()=>reorder('account',a,draft!.accounts[i+1])}>↓</button>

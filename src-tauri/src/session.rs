@@ -84,7 +84,12 @@ pub fn changed(app:&AppHandle) {
             let Some(state)=app.try_state::<State>() else {return};
             let _guard=state.1.lock().unwrap();
             let s=state.0.lock().unwrap().clone();
-            let _=save(&app,&s);
+            if save(&app,&s).is_err() {
+                use tauri::Emitter;
+                let _ = app.emit("shell-error", if s.prefs["language"]=="it" {
+                    "Impossibile salvare le schede"
+                } else {"Could not save the tab list"});
+            }
         }
     });
 }
