@@ -12,6 +12,7 @@
  import Ellipsis from '@lucide/svelte/icons/ellipsis'
  import MessageCircleDashed from '@lucide/svelte/icons/message-circle-dashed'
  import Settings2 from '@lucide/svelte/icons/settings-2'
+ import ArrowRight from '@lucide/svelte/icons/arrow-right'
  import ArrowLeft from '@lucide/svelte/icons/arrow-left'
  import Check from '@lucide/svelte/icons/check'
  import Sun from '@lucide/svelte/icons/sun'
@@ -198,6 +199,10 @@
   <button title={label('cancel')} onclick={()=>show('')}><ArrowLeft/></button>
   <strong data-tauri-drag-region>{draft?label('settings'):label(snapshot.win)}</strong>
  {:else}
+  {#if snapshot.settings.navigation}
+   <button class="wide" title={t('Back','Indietro')} onclick={()=>act('back')}><ArrowLeft/></button>
+   <button class="wide" title={t('Forward','Avanti')} onclick={()=>act('forward')}><ArrowRight/></button>
+  {/if}
   <button title={label('tabs')} onclick={()=>show('tabs')}><ChevronDown/></button>
   <div class="strip" data-tauri-drag-region onwheel={e=>{e.currentTarget.scrollLeft+=e.deltaY}}>
   {#each snapshot.tabs as tab(tab.id)}
@@ -249,6 +254,23 @@
     <p>{t('Stores private chat URLs and profiles locally. Turn off and save to clear this list. Temporary chats and drafts are excluded.','Salva sul dispositivo gli URL privati e i profili. Disattiva e salva per eliminare l’elenco. Chat temporanee e bozze sono escluse.')}</p>
     <label>{t('Start with Windows in the tray','Avvia con Windows nell’area di notifica')}<input type="checkbox" disabled={snapshot.demo} bind:checked={draft.autostart}/></label>
     <label>{t('Icon click','Clic sull’icona')}<select bind:value={draft.clickMain}><option value={false}>Companion</option><option value={true}>{label('main')}</option></select></label>
+    <h2>{t('Companion layout','Layout Companion')}</h2>
+    <label>{t('Main companion position','Posizione Companion principale')}
+     <select bind:value={draft.dock}>
+      <option value="off">{t('Free','Libera')}</option>
+      <option value="left">{t('Dock left','Affianca a sinistra')}</option>
+      <option value="right">{t('Dock right','Affianca a destra')}</option>
+     </select>
+    </label>
+    {#if draft.dock==='left'||draft.dock==='right'}
+     <label>{t('Preferred width','Larghezza preferita')} · {draft.dockWidth} px<input type="range" min="360" max="720" step="20" bind:value={draft.dockWidth}/></label>
+     <p>{t('On next open, resize the foreground window to fit. A new maximized window on that monitor takes its place. Hide the companion to restore the previous size.','Alla prossima apertura ridimensiona la finestra attiva. Una nuova finestra massimizzata sullo stesso monitor ne prende il posto. Nascondi la Companion per ripristinare le dimensioni.')}</p>
+    {/if}
+    <label>{t('Floating composer in companions','Editor flottante nelle Companion')}<input type="checkbox" bind:checked={draft.floating}/></label>
+    <h2>{t('Browsing','Navigazione')}</h2>
+    <label>{t('Back and forward controls','Comandi Indietro e Avanti')}<input type="checkbox" bind:checked={draft.navigation}/></label>
+    <label>{t('Save memory on inactive tabs','Risparmia memoria sulle schede inattive')}<input type="checkbox" bind:checked={draft.memorySaver}/></label>
+    <p>{t('WebView2 can reduce memory use without closing tabs. Both selected companion tabs stay ready.','WebView2 può ridurre la memoria senza chiudere le schede. Le due schede selezionate nelle Companion restano pronte.')}</p>
     <h2>{label('pin')}</h2>
     {#each ['first','second'] as w,i}<label>{label(w)}<input type="checkbox" bind:checked={draft.pins[i]}/></label>{/each}
   {:else if panel==='accounts'}
@@ -324,6 +346,12 @@
  {:else}
   <h1 tabindex="-1">{active?.title||label('actions')}</h1>
   <p>{active?.account} · {label(snapshot.win)}</p>
+  {#if snapshot.settings.navigation}
+   <div class="grid">
+    <button onclick={()=>act('back')}><ArrowLeft/>{t('Back','Indietro')}</button>
+    <button onclick={()=>act('forward')}><ArrowRight/>{t('Forward','Avanti')}</button>
+   </div>
+  {/if}
   <div class="grid">
    <button onclick={()=>act('settings')}><Settings2/>{label('settings')}</button>
    <button onclick={()=>show('accounts')}><Users/>{label('accounts')}</button>

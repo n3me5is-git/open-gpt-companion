@@ -315,9 +315,29 @@ fn custom_code_policy_preserves_legacy_preferences() {
     assert_eq!(prefs["js"], "example");
 }
 
+pub fn layout(app:&AppHandle,id:&str,s:&Value){
+    let Some(v)=app.get_webview(id) else{return};
+    let on=s["floating"]==true && v.window().label()!="main";
+    let script=format!("const floating={on};{}",include_str!("browser/floating.js"));
+    if *crate::diagnostics::DEMO {
+        let _=v.eval(format!("(()=>{{{script}\n}})()"));
+    } else {scoped(&v,&script)}
+}
+
+pub fn memory(app:&AppHandle,id:&str,low:bool) {
+    if let Some(v)=app.get_webview(id){native::memory(&v,low)}
+}
+
+pub fn navigate(app:&AppHandle,id:&str,back:bool,it:bool)->Result{
+    let v=app.get_webview(id).ok_or("Missing tab")?;
+    if native::navigate(&v,back)? {Ok(())}
+    else {Err(if it {"Nessuna pagina disponibile in questa direzione"} else {"No page in this direction"}.into())}
+}
+
 pub fn apply(app: &AppHandle, id: &str, s: &Value) {
     let Some(v) = app.get_webview(id) else { return };
     native::configure(&v, s);
+    layout(app,id,s);
     if *crate::diagnostics::DEMO {return}
     let custom = custom_allowed(s, *crate::diagnostics::SAFE);
     let css=if custom{s["css"].as_str().unwrap_or("")}else{""};

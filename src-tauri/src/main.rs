@@ -196,6 +196,7 @@ fn render(a: &AppHandle, s: &Session, old: &Session, focus: usize) -> Result<(),
             )?;
         }
         browser::display(a, NAMES[i], &t.id)?;
+        browser::layout(a,&t.id,&s.prefs);
     }
     Ok(())
 }
@@ -396,7 +397,13 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             persist(a, &s.prefs)?;
             shell::pin(a, win, on)
         }
-        "hide" => window.hide().map_err(|e| e.to_string())?,
+        "hide" => {
+            window.hide().map_err(|e| e.to_string())?;
+            shell::dock::undock(&window);
+        }
+        "back" | "forward" if s.prefs["navigation"]==true => {
+            browser::navigate(a,&active,action=="back",it)?;
+        }
         "maximize" => if window.is_maximized().unwrap_or(false) {
             window.unmaximize()
         } else {
@@ -450,6 +457,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         "reload" | "quit" => {
             if confirm(it) {
                 if action=="quit" || data["all"]==true {
+                    shell::dock::stop();
                     if session::save(a,&s).is_err() {
                         let _ = a.emit("shell-error","Could not save the tab list");
                     }
@@ -477,6 +485,13 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             }
             let _ = render(a, &old, &s, i);
             return Err(e);
+        }
+    }
+    if action=="save" || s.selected!=old.selected {
+        for t in &s.tabs {
+            if action=="save" || old.selected.contains(&t.id) || s.selected.contains(&t.id) {
+                browser::memory(a,&t.id,s.prefs["memorySaver"]==true && !s.selected.contains(&t.id));
+            }
         }
     }
     if action == "close" {
@@ -528,13 +543,14 @@ fn main() {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = w.hide();
+                shell::dock::undock(w);
             }
         })
         .invoke_handler(tauri::generate_handler![dispatch])
         .setup(|app|{
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":true,"temporary":false,
               "pins":[true,true],"nn":true,"hotkey":"Alt+Space","autostart":false,"clickMain":false,
-              "restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
+              "dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",
               "hide":"","maximize":"","pin":"","codex":"","reference":""}});

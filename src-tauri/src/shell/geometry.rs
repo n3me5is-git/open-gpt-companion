@@ -48,7 +48,7 @@ pub(super) fn watch(w: &Window) {
         if matches!(
             event,
             WindowEvent::Moved(_) | WindowEvent::Resized(_) | WindowEvent::Focused(true)
-        ) && win.is_visible().unwrap_or(false)
+        ) && !(win.label()=="first" && super::dock::active()) && win.is_visible().unwrap_or(false)
             && !win.is_minimized().unwrap_or(true)
             && !win.is_maximized().unwrap_or(true)
             && !win.is_fullscreen().unwrap_or(true)

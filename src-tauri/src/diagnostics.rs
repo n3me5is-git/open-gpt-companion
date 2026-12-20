@@ -33,7 +33,7 @@ fn permitted(win: &str, action: &str) -> bool {
     super::NAMES.contains(&win) && matches!(action,
         "new" | "temp" | "chat" | "select" | "next" | "previous" | "move" | "copy" |
         "close" | "pin" | "hide" | "shown" | "maximize" | "reload" | "settings" | "save" |
-        "ready" | "toggle" | "focus" | "blur" | "transfer" | "global" | "tray" | "gesture")
+        "memory-low" | "memory-normal" | "back" | "forward" | "ready" | "toggle" | "focus" | "blur" | "transfer" | "global" | "tray" | "gesture")
 }
 pub fn record(win: &str, action: &str, ok: bool, ms: u128) {
     if !permitted(win,action) { return; }

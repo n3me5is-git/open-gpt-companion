@@ -10,7 +10,7 @@ try {
   page.on('pageerror',console.error)
   await page.route('http://localhost/**',route=>route.fulfill({path:resolve('dist','.'+(new URL(route.request().url()).pathname.replace(/^\/$/,'/index.html')))}))
   await page.addInitScript(()=>{
-   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',settings:{language:'en',webLanguage:'en-US',dark:true,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
+   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',settings:{language:'en',webLanguage:'en-US',dark:true,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,data})=>{
     if(cmd!=='dispatch')return 1
     if(action==='trace')state.diagnostics=data.enabled
@@ -82,6 +82,11 @@ try {
   await expect(page.getByTitle('Work · Shared')).toHaveCount(1)
   await page.getByTitle('Tab actions').click()
   await page.getByText('Settings',{exact:true}).click()
+  await page.getByLabel('Main companion position').selectOption('right')
+  await expect(page.getByRole('slider')).toHaveValue('420')
+  await page.getByLabel('Floating composer in companions').check()
+  await page.getByLabel('Back and forward controls').check()
+  await page.getByLabel('Save memory on inactive tabs').check()
   await page.getByLabel('App language').selectOption('it')
   for(const name of ['Account','Scorciatoie','Avanzate','Generali']){
    await page.getByRole('button',{name,exact:true}).click()
@@ -89,7 +94,13 @@ try {
   }
   await page.getByText('Salva modifiche').click()
   await expect(page.getByTitle('Azioni scheda')).toBeVisible()
+  await page.getByTitle('Azioni scheda').click()
+  await expect(page.getByRole('button',{name:'Indietro',exact:true})).toBeVisible()
   await page.goto('http://localhost/demo.html')
+  for(const on of [true,false]){
+   await page.addScriptTag({content:'(()=>{const floating='+on+';'+readFileSync('src-tauri/src/browser/floating.js','utf8')+'\n})()'})
+   await expect(page.locator('#ogc-composer-card')).toHaveCount(on?1:0)
+  }
   const box=page.locator('#prompt-textarea')
   const arm=()=>page.addScriptTag({content:"(()=>{const nonce='test';"+readFileSync('src-tauri/src/browser/gesture.js','utf8')+"\n})()"})
   await arm()

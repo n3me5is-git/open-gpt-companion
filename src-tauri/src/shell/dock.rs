@@ -1,0 +1,175 @@
+//! Pair Companion Main with one resizable foreground window. All coordinates here
+//! are physical pixels except WINDOWPLACEMENT, which uses workspace coordinates.
+use std::sync::{Mutex,atomic::{AtomicBool, Ordering::SeqCst}};
+use windows_sys::Win32::{
+    Foundation::{HWND, RECT},
+    Graphics::Gdi::{GetMonitorInfoW,MonitorFromWindow,MONITORINFO,MONITOR_DEFAULTTONEAREST},
+    UI::WindowsAndMessaging::*,
+};
+
+static FLOAT:Mutex<Option<BoxPx>>=Mutex::new(None);
+static ACTIVE: AtomicBool = AtomicBool::new(false);
+static PAIR: Mutex<Option<Pair>> = Mutex::new(None);
+pub fn active() -> bool { ACTIVE.load(SeqCst) }
+
+#[derive(Clone,Copy,Debug,PartialEq)]
+struct BoxPx(i32,i32,i32,i32);
+impl From<RECT> for BoxPx {
+    fn from(r:RECT)->Self {Self(r.left,r.top,r.right,r.bottom)}
+}
+fn split(area:BoxPx, left:bool, width:i32, min:i32)->Option<(BoxPx,BoxPx)> {
+    let BoxPx(x,y,r,b)=area;
+    let width=width.max(min).min((r-x)*45/100);
+    if width<min || b-y<min {return None}
+    Some(if left {
+        (BoxPx(x,y,x+width,b),BoxPx(x+width,y,r,b))
+    } else {
+        (BoxPx(r-width,y,r,b),BoxPx(x,y,r-width,b))
+    })
+}
+struct Pair {
+    handle:usize, pid:u32, before:WINDOWPLACEMENT, placed:BoxPx,
+}
+fn rect(h:HWND)->Option<BoxPx>{
+    let mut r=RECT::default();
+    (unsafe{GetWindowRect(h,&mut r)}!=0).then(||r.into())
+}
+fn pid(h:HWND)->u32{
+    let mut p=0;
+    unsafe {GetWindowThreadProcessId(h,&mut p);}
+    p
+}
+fn info(h:HWND)->Option<MONITORINFO>{
+    let mut m=MONITORINFO::default();
+    m.cbSize=std::mem::size_of::<MONITORINFO>() as u32;
+    unsafe{(GetMonitorInfoW(MonitorFromWindow(h,MONITOR_DEFAULTTONEAREST),&mut m)!=0).then_some(m)}
+}
+fn eligible(h:HWND)->bool {
+    unsafe {
+        if h.is_null() || pid(h)==std::process::id() || IsWindowVisible(h)==0 ||
+            IsIconic(h)!=0 || IsHungAppWindow(h)!=0 || !GetWindow(h,GW_OWNER).is_null() {return false}
+        let style=GetWindowLongW(h,GWL_STYLE) as u32;
+        let ex=GetWindowLongW(h,GWL_EXSTYLE) as u32;
+        if style & WS_THICKFRAME==0 || style & WS_CAPTION!=WS_CAPTION ||
+           ex & (WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE)!=0 {return false}
+        let Some(m)=info(h) else {return false};
+        IsZoomed(h)!=0 || rect(h)!=Some(m.rcMonitor.into())
+    }
+}
+impl Pair {
+    fn attach(h:HWND, target:BoxPx)->Option<Self>{
+        if !eligible(h){return None}
+        let mut before=WINDOWPLACEMENT::default();
+        before.length=std::mem::size_of::<WINDOWPLACEMENT>() as u32;
+        if unsafe{GetWindowPlacement(h,&mut before)}==0{return None}
+        let m=info(h)?;
+        let dx=m.rcWork.left-m.rcMonitor.left;
+        let dy=m.rcWork.top-m.rcMonitor.top;
+        let BoxPx(x,y,r,b)=target;
+        let mut next=before;
+        next.flags=0;
+        next.showCmd=SW_SHOWNOACTIVATE as u32;
+        next.rcNormalPosition=RECT{left:x-dx,top:y-dy,right:r-dx,bottom:b-dy};
+        let owner=pid(h);
+        if unsafe{SetWindowPlacement(h,&next)}==0{return None}
+        let placed=rect(h)?;
+        let pair=Self{handle:h as usize,pid:owner,before,placed};
+        if (placed.0-x).abs()>16 || (placed.2-r).abs()>16 {
+            pair.restore();
+            return None
+        }
+        Some(pair)
+    }
+    fn restore(self){
+        let h=self.handle as HWND;
+        if pid(h)!=self.pid || unsafe{IsHungAppWindow(h)}!=0{return}
+        let mut p=self.before;
+        if unsafe{IsIconic(h)}!=0 {
+            if p.showCmd==SW_SHOWMAXIMIZED as u32 {p.flags|=WPF_RESTORETOMAXIMIZED;}
+            p.showCmd=SW_SHOWMINNOACTIVE as u32;
+        } else {
+            // Respect a subsequent move, resize or maximize by the user.
+            if rect(h)!=Some(self.placed) || unsafe{IsWindowVisible(h)}==0{return}
+            if p.showCmd!=SW_SHOWMAXIMIZED as u32 {p.showCmd=SW_SHOWNOACTIVATE as u32;}
+        }
+        unsafe{SetWindowPlacement(h,&p);}
+    }
+}
+
+pub fn stop(){
+    ACTIVE.store(false,SeqCst);
+    if let Some(pair)=PAIR.lock().unwrap().take(){pair.restore()}
+}
+
+pub fn undock(window:&tauri::Window){
+    if window.label()!="first" {return}
+    stop();
+    if let (Ok(h),Some(BoxPx(x,y,r,b)))=(window.hwnd(),FLOAT.lock().unwrap().take()){
+        unsafe{SetWindowPos(h.0,std::ptr::null_mut(),x,y,r-x,b-y,SWP_NOACTIVATE|SWP_NOZORDER);}
+    }
+}
+
+pub fn start(window:&tauri::Window, side:&str, width:i32, candidate:usize){
+    if !matches!(side,"left"|"right") || active(){return}
+    let Ok(handle)=window.hwnd() else{return};
+    let fg=candidate as HWND;
+    let anchor=if eligible(fg){fg}else{handle.0};
+    let Some(m)=info(anchor) else{return};
+    let scale=window.monitor_from_point(m.rcWork.left as f64+1.,m.rcWork.top as f64+1.)
+        .ok().flatten().map(|m|m.scale_factor()).unwrap_or(1.);
+    let Some((bar,other))=split(m.rcWork.into(),side=="left",
+        (width.clamp(360,720) as f64*scale).round() as i32,(360.*scale).ceil() as i32) else{return};
+    if ACTIVE.swap(true,SeqCst){return}
+    *FLOAT.lock().unwrap()=rect(handle.0);
+    let BoxPx(x,y,r,b)=bar;
+    if unsafe{SetWindowPos(handle.0,std::ptr::null_mut(),x,y,r-x,b-y,SWP_NOACTIVATE|SWP_NOZORDER)}==0 {
+        ACTIVE.store(false,SeqCst);return
+    }
+    *PAIR.lock().unwrap()=Pair::attach(fg,other);
+}
+
+pub fn watch(window:&tauri::Window){
+    let Ok(handle)=window.hwnd() else{return};
+    let own=handle.0 as usize;
+    std::thread::spawn(move || {
+        let mut last=0;
+        while unsafe{IsWindow(own as HWND)}!=0 {
+            std::thread::sleep(std::time::Duration::from_millis(220));
+            if !active(){last=0;continue}
+            let h=own as HWND;
+            if unsafe{IsWindowVisible(h)==0 || IsIconic(h)!=0}{stop();continue}
+            let mut slot=PAIR.lock().unwrap();
+            if !active(){continue}
+            if let Some(p)=slot.as_ref(){
+                let old=p.handle as HWND;
+                if pid(old)!=p.pid || unsafe{IsIconic(old)!=0 || IsWindowVisible(old)==0}{
+                    slot.take().unwrap().restore();
+                    last=0;
+                }else if rect(old)!=Some(p.placed){
+                    slot.take();
+                    last=old as usize;
+                    continue
+                }
+            }
+            let fg=unsafe{GetForegroundWindow()};
+            if fg as usize==last || !eligible(fg) || unsafe{IsZoomed(fg)}==0 {continue}
+            let (Some(a),Some(b),Some(bar))=(info(h),info(fg),rect(h)) else{continue};
+            let area=BoxPx::from(a.rcWork);
+            if area!=BoxPx::from(b.rcWork) || bar.1!=area.1 || bar.3!=area.3 {continue}
+            let target=if bar.0==area.0 {BoxPx(bar.2,area.1,area.2,area.3)}
+                else if bar.2==area.2 {BoxPx(area.0,area.1,bar.0,area.3)}else{continue};
+            last=fg as usize;
+            if let Some(old)=slot.take(){old.restore()}
+            *slot=Pair::attach(fg,target);
+        }
+        stop();
+    });
+}
+
+#[test]
+fn respects_work_area_and_minimum_width(){
+    let area=BoxPx(-1920,40,0,1080);
+    assert_eq!(split(area,true,440,360),Some((BoxPx(-1920,40,-1480,1080),BoxPx(-1480,40,0,1080))));
+    assert_eq!(split(area,false,440,360).unwrap().0,BoxPx(-440,40,0,1080));
+    assert!(split(BoxPx(0,0,760,800),false,440,360).is_none());
+}

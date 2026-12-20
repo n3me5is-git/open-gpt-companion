@@ -1,4 +1,5 @@
 //! Window activation, notification area and native Windows shell integration.
+pub(crate) mod dock;
 mod geometry;
 mod gestures;
 mod jump;
@@ -69,8 +70,10 @@ pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
     crate::diagnostics::record(win, "toggle", true, 0);
     if !force_show && visible && (pinned || foreground) {
         let _ = w.hide();
+        dock::undock(&w);
         return;
     }
+    let candidate = unsafe { GetForegroundWindow() } as usize;
     if !visible {
         geometry::place(app, &w);
     }
@@ -80,6 +83,11 @@ pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
     let _ = w.unminimize();
     if w.show().is_err() {
         return;
+    }
+    if !visible && win=="first" && !w.is_maximized().unwrap_or(true) {
+        let prefs=crate::settings(app);
+        dock::start(&w,prefs["dock"].as_str().unwrap_or("off"),
+            prefs["dockWidth"].as_i64().unwrap_or(420) as i32,candidate);
     }
     let _ = w.set_focus();
     if let Ok(h) = w.hwnd() {
@@ -282,6 +290,7 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
         let w = app
             .get_window(label)
             .ok_or_else(|| format!("Missing {label} window"))?;
+        if i==1 {dock::watch(&w)}
         if !*crate::diagnostics::DEMO { geometry::watch(&w); }
         let a = app.clone();
         let window = w.clone();

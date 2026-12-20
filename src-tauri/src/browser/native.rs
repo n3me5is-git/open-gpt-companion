@@ -213,6 +213,34 @@ pub(super) fn attach(v: &Webview) -> Result {
     rx.recv_timeout(std::time::Duration::from_secs(8))
         .map_err(err)?
 }
+pub(super) fn memory(v:&Webview, low:bool) {
+    let win=v.window().label().to_string();
+    let _=v.with_webview(move |platform| unsafe {
+        let result=platform.controller().CoreWebView2()
+            .and_then(|view| view.cast::<ICoreWebView2_19>())
+            .and_then(|view| view.SetMemoryUsageTargetLevel(if low {
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+            } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL }));
+        crate::diagnostics::record(&win,if low {"memory-low"}else{"memory-normal"},result.is_ok(),0);
+    });
+}
+
+pub(super) fn navigate(v:&Webview, back:bool)->Result<bool>{
+    let (tx,rx)=mpsc::channel();
+    v.with_webview(move |platform| unsafe {
+        let op=||->windows_core::Result<bool>{
+            let view=platform.controller().CoreWebView2()?;
+            let mut can=windows_core::BOOL::default();
+            if back {view.CanGoBack(&mut can)?} else {view.CanGoForward(&mut can)?}
+            if !can.as_bool(){return Ok(false)}
+            if back {view.GoBack()?} else {view.GoForward()?}
+            Ok(true)
+        };
+        let _=tx.send(op().map_err(err));
+    }).map_err(err)?;
+    rx.recv_timeout(std::time::Duration::from_secs(3)).map_err(err)?
+}
+
 pub(super) fn clear(v: &Webview, cookies: bool) -> Result {
     let (tx, rx) = mpsc::channel();
     v.with_webview(move |platform| unsafe {
