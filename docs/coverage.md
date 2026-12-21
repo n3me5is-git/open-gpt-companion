@@ -2,6 +2,18 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## 0.1.3 development
+
+[Windows build e9d5b42](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50852232982) passed 14 Rust tests, two model tests, three Node packaging tests, one Python distribution test and Edge smoke checks at both widths. Svelte reported zero errors and warnings.
+
+| Feature | First review | Second review | Evidence | Remaining checks |
+| --- | --- | --- | --- | --- |
+| Personal setup | Current-user scope | Old installation path and passive flags | Verified asInvoker and upgraded 0.1.2 in place on a non-admin Windows VM account | Interactive startup opt-in and uninstall data checkbox |
+| Machine setup | Separate perMachine config | Cross-scope registry check | Verified distinct artifact and requireAdministrator manifest | Elevated installation and multiple Windows accounts |
+| Portable ZIP | Explicit file list and local data root | Preserved Data and disabled startup integration | Extracted package ran in the VM with WebView2 data under Data. ZIP allowlist and extraction tests passed. | Removable media and update after a live release |
+| GitHub updates | Stable releases, exact version and scope | SHA-256, size, URL, confirmation and restart | VM check found no newer release. Synthetic UI preview and cancel, digest fixture, package rejection and Windows replacement probe passed. | End-to-end upgrade from a newer published release, UAC cancellation |
+| Publication | Approval gate | Check all three assets and checksum order | Windows build generated both installers, portable ZIP and manifest | Publish only with explicit owner confirmation |
+
 ## 0.1.2 development
 
 [Windows build e8431c9](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50696127149) passed 12 Rust tests, two model tests, three packaging tests and the Edge suite at both widths. Svelte reported zero errors and warnings.
