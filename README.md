@@ -94,14 +94,15 @@ Choose a default profile in **Settings → Accounts** for new tabs. Right-click 
 
 **Clear Google cookies** targets the 187 [Google domains](https://www.google.com/supported_domains) bundled with this build and their subdomains in one profile. Other Google services may sign out. ChatGPT cookies remain. Use **Advanced → Open a website** to open a trusted HTTPS URL in a selected profile. Normal navigation stays on the original origin or the built-in service allowlist. External sites are excluded from tab restoration.
 
-The window menu and tab context menus are native Windows popups. Copy is available only for saved chats. Light is the initial theme. ChatGPT theme synchronization is best effort. The web language preference and app language are independent. ChatGPT may override the browser preference.
+Window, tab and new-chat menus use a compact themed panel. Choose **Active tab actions** or right-click a tab for tab-specific commands. Right-click + for explicit normal and temporary chats. Copy is available only for saved chats. Light is the initial theme. ChatGPT theme synchronization is best effort. The web language preference and app language are independent. ChatGPT may override the browser preference.
 
 Custom CSS and JavaScript run in the context of your ChatGPT page. Only use code you trust. To recover, fully quit and launch with `--safe-mode`. See [privacy](docs/privacy.md) and [security](SECURITY.md).
 
 ## Limits of this preview
 
 - Temporary chats can be moved. Copy is unavailable because a second document cannot reliably retain a temporary conversation with a separate responsive layout.
-- **Draft in Codex** asks the installed official app to open a draft containing a private conversation URL. You decide whether to send it. Access to the conversation is not guaranteed. Direct navigation into the official ChatGPT history is unverified.
+- **Open in ChatGPT** uses the Windows packaged ChatGPT app's registered URL activation arguments for a saved conversation. The target app must be installed and signed in to the correct account. Routing depends on the installed version.
+- **Draft in Codex** asks the installed official app to open a draft containing a private conversation URL. You decide whether to send it. Access to the conversation is not guaranteed. The draft includes the cleaned URL and conversation ID as plain text, without a cached transcript.
 - Taskbar activation depends on Windows shell behavior. Use the tray or Jump List for explicit window selection.
 - Sign-in providers may restrict embedded browsers. Site changes can affect shortcuts, temporary mode and themes. Confirm the temporary indicator on the website before sending sensitive content.
 

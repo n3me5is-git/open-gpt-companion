@@ -32,7 +32,7 @@ pub fn open(app:&AppHandle,win:&str,data:Value)->Result<Value,String>{
         let x=origin.x+px(data["x"].as_f64().unwrap_or_default())-if data["right"]==true{width}else{0};
         let y=origin.y+px(data["y"].as_f64().unwrap_or_default()+4.);
         let x=x.clamp(area.position.x,area.position.x+area.size.width as i32-width);
-        let cap=px(596.).min(area.size.height as i32-12).max(1);
+        let cap=px(550.).min(area.size.height as i32-12).max(1);
         if app.get_window("commands").is_none(){
             WebviewWindowBuilder::new(app,"commands",WebviewUrl::App("index.html?commands".into()))
               .title("Open GPT Companion menu").decorations(false).visible(false).skip_taskbar(true)
@@ -40,13 +40,13 @@ pub fn open(app:&AppHandle,win:&str,data:Value)->Result<Value,String>{
               .build().map_err(err)?;
         }
         let prefs=crate::settings(app);
-        let spec=json!({"token":NEXT.fetch_add(1,Ordering::Relaxed),"items":items,"dark":prefs["dark"],
+        let spec=json!({"token":NEXT.fetch_add(1,Ordering::Relaxed),"items":items,"it":prefs["language"]=="it","dark":prefs["dark"],
           "x":x,"y":y,"width":width,"top":area.position.y+6,"bottom":area.position.y+area.size.height as i32-6,
           "cap":cap,"dpi":dpi});
         *MENU.lock().unwrap()=Some(Pending{spec,answer:tx});
         app.emit_to("commands","menu-ready",()).map_err(err)?;
     }
-    Ok(rx.recv_timeout(std::time::Duration::from_secs(180)).unwrap_or(Value::Null))
+    Ok(rx.recv().unwrap_or(Value::Null))
 }
 
 #[tauri::command]
