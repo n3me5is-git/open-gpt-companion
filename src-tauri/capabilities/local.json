@@ -3,7 +3,8 @@
   "webviews": [
     "main",
     "first",
-    "second"
+    "second",
+    "reader"
   ],
   "permissions": [
     "core:default",

@@ -1,0 +1,98 @@
+<script lang="ts">
+ import {onMount,tick} from 'svelte'
+ import {invoke} from '@tauri-apps/api/core'
+ import {listen} from '@tauri-apps/api/event'
+ import {ArrowLeft,ArrowRight,RotateCw,Square,Pin,Plus,X,ExternalLink,PanelRightOpen,PanelRightClose,PanelRight,AppWindow} from '@lucide/svelte'
+ let {floating=false}=$props<{floating?:boolean}>()
+ type State={active:string,tabs:{id:string,title:string,address:string}[],it:boolean,docked:boolean,collapsed:boolean,dark:boolean,pin:boolean,demo:boolean}
+ let s=$state<State>()
+ let field=$state<HTMLInputElement>(),bar=$state<HTMLDivElement>()
+ let seq=0,previous='',last=''
+ const t=(en:string,it:string)=>s?.it?it:en
+ const active=$derived(s?.tabs.find(v=>v.id===s?.active))
+ async function run(action:string,id=''){
+  const n=++seq
+  try{
+   const next=await invoke<State>('reference_action',{action,id})
+   if(n!==seq)return
+   s=next
+   await tick()
+   if(n!==seq)return
+   if(field&&active){
+    if(previous!==next.active || document.activeElement!==field){
+     field.value=active.address==='about:blank'?'':active.address
+     field.setCustomValidity('')
+     last=field.value
+    }
+    if(previous!==next.active){
+     bar?.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+     if(!field.value&&!s.demo)field.focus()
+    }
+    previous=next.active
+   }
+  }catch{
+   if(action==='navigate'&&field){
+    field.setCustomValidity(t('Enter an external HTTPS address or about:blank.','Inserisci un indirizzo HTTPS esterno oppure about:blank.'))
+    field.reportValidity()
+   }
+  }
+ }
+ onMount(()=>{
+  const ready=listen('references-changed',()=>run('state'))
+  void run('state')
+  return ()=>{void ready.then(off=>off())}
+ })
+</script>
+{#if s && active && s.docked!==floating}
+ {#if !floating}
+  <button title={s.collapsed?t('Open panel','Apri pannello'):t('Collapse panel','Comprimi pannello')} onclick={()=>run('collapse')}>{#if s.collapsed}<PanelRightOpen/>{:else}<PanelRightClose/>{/if}</button>
+  <button title={t('Undock','Sgancia')} onclick={()=>run('dock')}><AppWindow/></button>
+ {/if}
+ {#if floating||!s.collapsed}
+ <section class="shell browser" class:light={!s.dark} class:floating aria-label="Companion Browser">
+  <div class="top" data-tauri-drag-region>
+   <div class="strip" bind:this={bar} role="tablist">
+    {#each s.tabs as tab (tab.id)}
+     <div class="item" class:selected={tab.id===s.active}>
+      <button role="tab" aria-selected={tab.id===s.active} class="name" title={tab.title||tab.address} onclick={()=>run('select',tab.id)}><span>{tab.title|| (tab.address==='about:blank'?t('New tab','Nuova scheda'):tab.address)}</span></button>
+      <button title={t('Close tab','Chiudi scheda')} onclick={()=>run('close',tab.id)}><X/></button>
+     </div>
+    {/each}
+   </div>
+   <button title={t('New tab','Nuova scheda')} onclick={()=>run('new')}><Plus/></button>
+   <div class="space" data-tauri-drag-region></div>
+   {#if floating}
+    <button title={t('Always on top','Sempre in primo piano')} aria-pressed={s.pin} onclick={()=>run('pin')}><Pin/></button>
+    <button title={t('Dock','Aggancia')} onclick={()=>run('dock')}><PanelRight/></button>
+   {/if}
+   <button title={t('Close Companion Browser','Chiudi Companion Browser')} onclick={()=>run('close-all')}><X/></button>
+  </div>
+  <div class="controls">
+   <button title={t('Back','Indietro')} onclick={()=>run('back')}><ArrowLeft/></button>
+   <button title={t('Forward','Avanti')} onclick={()=>run('forward')}><ArrowRight/></button>
+   <button title={t('Stop','Interrompi')} onclick={()=>run('stop')}><Square/></button>
+   <button title={t('Reload','Ricarica')} onclick={()=>run('reload')}><RotateCw/></button>
+   <input bind:this={field} disabled={s.demo} aria-label={t('Address','Indirizzo')} autocomplete="off" spellcheck="false" placeholder={t('Address','Indirizzo')} onfocus={e=>e.currentTarget.select()} oninput={e=>e.currentTarget.setCustomValidity('')} onkeydown={e=>{
+    if(e.key==='Enter'){void run('navigate',e.currentTarget.value)}
+    if(e.key==='Escape'){e.currentTarget.value=last;e.currentTarget.blur()}
+   }}/>
+   <button disabled={s.demo||active.address==='about:blank'} title={t('Open in default browser','Apri nel browser predefinito')} onclick={()=>run('external')}><ExternalLink/></button>
+  </div>
+ </section>
+ {/if}
+{/if}
+<style>
+ .browser{position:fixed;right:0;top:44px;width:min(60vw,clamp(320px,40vw,680px));height:76px;border-left:1px solid var(--hover);padding:0 4px;font-size:12px;container-type:inline-size}
+ .floating{top:0;width:100vw;height:100dvh;border:0}
+ .top,.controls,.item{display:flex;align-items:center;gap:1px}
+ .top{height:39px}.controls{height:37px;padding-bottom:5px}
+ .space{flex:1;min-width:10px;height:100%}
+ .browser button{padding:0;width:27px;height:27px;flex:none}
+ .browser :global(svg){width:15px;height:15px}
+ .item{border-radius:7px;min-width:78px;max-width:164px}
+ .selected,input{background:var(--surface)}
+ .browser .name{width:auto;flex:1;padding-left:7px}
+ span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ input{flex:1;width:0;height:28px;padding:0 7px;margin:0 2px}
+ @container(max-width:290px){.browser button{width:22px}.browser .name{width:auto}}
+</style>

@@ -121,11 +121,22 @@ fn allowed(u: &Url) -> bool {
 }
 fn bounds(w: &Window) -> Result<(PhysicalPosition<i32>, PhysicalSize<u32>)> {
     let sz = w.inner_size().map_err(err)?;
-    let y = (44.0 * w.scale_factor().map_err(err)?).round() as u32;
+    let scale=w.scale_factor().map_err(err)?;
+    let width=sz.width.saturating_sub(crate::reader::reserved(w,sz.width,scale));
+    let y = (44.0 * scale).round() as u32;
     Ok((
         PhysicalPosition::new(0, y as i32),
-        PhysicalSize::new(sz.width.max(1), sz.height.saturating_sub(y).max(1)),
+        PhysicalSize::new(width.max(1), sz.height.saturating_sub(y).max(1)),
     ))
+}
+pub fn resize_chat(window:&Window){
+    if let Ok((pos,size))=bounds(window){
+        for v in window.webviews(){
+            if PROFILES.lock().unwrap().contains_key(v.label()){
+                let _=v.set_bounds(tauri::Rect{position:pos.into(),size:size.into()});
+            }
+        }
+    }
 }
 fn watch(w: &Window) {
     static WATCH: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -208,6 +219,7 @@ pub fn create(
     let demo = *crate::diagnostics::DEMO;
     let page = if demo { WebviewUrl::App("demo.html".into()) } else { WebviewUrl::External(u) };
     let folder = if demo { app.path().app_local_data_dir().map_err(err)?.join("demo") } else {directory(app, account)?};
+    let nav_app=app.clone();
     let nav_window=win.to_owned();
     let popup_window=nav_window.clone();
     let builder = WebviewBuilder::new(id, page);
@@ -223,12 +235,20 @@ pub fn create(
         .on_navigation(move |u| if demo {
             (u.host_str() == Some("tauri.localhost") || ((cfg!(debug_assertions)||u.scheme()=="tauri") && u.host_str()==Some("localhost"))) && u.path() == "/demo.html"
         } else {
-            let ok=allowed(u) || (custom_url(u) && custom_origin.as_ref()==Some(&u.origin())) || u.as_str().starts_with("blob:https://chatgpt.com/");
+            let ok=(crate::reader::emergency(u) && crate::settings(&nav_app)["allowPopups"]==true) || allowed(u) || (custom_url(u) && custom_origin.as_ref()==Some(&u.origin())) || u.as_str().starts_with("blob:https://chatgpt.com/");
             crate::diagnostics::record(&nav_window,route_event(u),ok,0);
             ok
         })
         .on_new_window(move |u, _| {
-            if demo { return NewWindowResponse::Deny; }
+            if demo {
+                if u.as_str()=="https://example.org/" && crate::settings(&handle)["references"]==true{
+                    crate::reader::open(&handle,u);
+                }
+                return NewWindowResponse::Deny;
+            }
+            if crate::reader::emergency(&u) && crate::settings(&handle)["allowPopups"]==true {
+                return NewWindowResponse::Allow;
+            }
             // Keep window.opener and the WebView2 session for provider callbacks.
             if auth_popup(&u) {
                 crate::diagnostics::record(&popup_window,"auth-popup",true,0);
@@ -243,8 +263,8 @@ pub fn create(
                         let _ = v.navigate(u);
                     }
                 });
-            } else if u.scheme() == "https" && !allowed(&u) {
-                let _ = open::that_detached(u.as_str());
+            } else if crate::reader::external(&u) {
+                crate::reader::open(&handle,u);
             }
             NewWindowResponse::Deny
         })
@@ -313,7 +333,8 @@ pub fn display(app: &AppHandle, win: &str, id: &str) -> Result {
     result.map_err(err)
 }
 #[derive(Clone,Copy)]
-pub enum DataKind { Cache, Cookies, LocalStorage, Google }
+pub enum DataKind { Cache, Cookies, LocalStorage, Google, ReferenceSites }
+pub fn clear_reference(v:&Webview)->Result{native::clear(v,DataKind::ReferenceSites)}
 fn google_domain(domain:&str)->bool{
     // Sorted suffixes of the 187 Google domains at https://www.google.com/supported_domains
     // Keep this offline. A network response must never grant cookie deletion access.
@@ -430,6 +451,7 @@ pub fn apply(app: &AppHandle, id: &str, s: &Value) {
         scoped(&v,"if(!window.__ogcMenu){window.__ogcMenu=true;window.addEventListener('contextmenu',e=>e.preventDefault(),true)}");
     }
     if *crate::diagnostics::DEMO {return}
+    scoped(&v,include_str!("browser/links.js"));
     let custom = custom_allowed(s, *crate::diagnostics::SAFE);
     let css=if custom{s["css"].as_str().unwrap_or("")}else{""};
     let options =

@@ -19,6 +19,13 @@ fn rect(w: &Window) -> Option<Rect> {
     Some(Rect(pos.x, pos.y, size.width as i32, size.height as i32))
 }
 
+fn transient(w: &Window) -> bool {
+    #[cfg(windows)]
+    { super::dock::transient(w.label()) }
+    #[cfg(not(windows))]
+    { w.label() == "first" && super::dock::active() }
+}
+
 pub(super) fn watch(w: &Window) {
     let Some(path) = file(w) else { return };
     let (tx, rx) = mpsc::channel::<(Rect, f64)>();
@@ -48,14 +55,15 @@ pub(super) fn watch(w: &Window) {
         if matches!(
             event,
             WindowEvent::Moved(_) | WindowEvent::Resized(_) | WindowEvent::Focused(true)
-        ) && !(win.label()=="first" && super::dock::active()) && win.is_visible().unwrap_or(false)
+        ) && !transient(&win) && win.is_visible().unwrap_or(false)
             && !win.is_minimized().unwrap_or(true)
             && !win.is_maximized().unwrap_or(true)
             && !win.is_fullscreen().unwrap_or(true)
         {
             if let Some(r) = rect(&win) {
                 if r.2 > 0 && r.3 > 0 && r.0 > -32000 && r.1 > -32000 {
-                    let _ = tx.send((r, win.scale_factor().unwrap_or(1.0)));
+                    let dpi = win.scale_factor().unwrap_or(1.0);
+                    if !transient(&win) { let _ = tx.send((r, dpi)); }
                 }
             }
         }

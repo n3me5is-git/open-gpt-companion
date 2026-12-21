@@ -1,4 +1,5 @@
 <script lang='ts'>
+ import Reader from './Reader.svelte'
  import Keyboard from '@lucide/svelte/icons/keyboard'
  import {onMount,tick} from 'svelte'
  import {invoke} from '@tauri-apps/api/core'
@@ -327,6 +328,7 @@
   {#if snapshot.available}
    <button style="color:var(--accent);font-size:19px" title={t('Update','Aggiorna')+' · '+snapshot.available} onclick={()=>show('advanced')}>↑</button>
   {/if}
+  {#if snapshot.win==='main'}<Reader/>{/if}
   <button title={label('actions')} onclick={e=>popup(e)}><Ellipsis/></button>
   <button class="wide" title={label('settings')} onclick={()=>show('general')}><Settings2/></button>
   <button title={label('minimize')} onclick={()=>act('minimize')}><Minus/></button>
@@ -409,6 +411,12 @@
      </select>
     </label>
     {#if draft.dock==='left'||draft.dock==='right'}
+     {#if isWindows}
+     <label>{t('Resize the main window too','Ridimensiona anche la finestra principale')}<input type="checkbox" bind:checked={draft.dockMain}/></label>
+     {#if draft.dockMain}
+      <label>{t('Collapse Companion Browser while paired','Comprimi Companion Browser durante l’affiancamento')}<input type="checkbox" bind:checked={draft.collapseOnSide}/></label>
+     {/if}
+     {/if}
      <label>{t('Preferred width','Larghezza preferita')} · {draft.dockWidth} px<input type="range" min="360" max="720" step="20" bind:value={draft.dockWidth}/></label>
      <p>{t('On next open, resize the foreground window to fit. A new maximized window on that monitor takes its place. Hide the companion to restore the previous size.','Alla prossima apertura ridimensiona la finestra attiva. Una nuova finestra massimizzata sullo stesso monitor ne prende il posto. Nascondi la Companion per ripristinare le dimensioni.')}</p>
     {/if}
@@ -461,6 +469,29 @@
      <h2>{snapshot.platform} · {snapshot.version}</h2>
      <p>{t('Preview build. Download updates from GitHub.','Versione di prova. Scarica gli aggiornamenti da GitHub.')}</p>
     {/if}
+    <h2>Companion Browser</h2>
+    <label>{t('Open external links in private tabs','Apri i link esterni in schede private')}<input type="checkbox" bind:checked={draft.references}/></label>
+    {#if draft.references}
+     <label>{t('New tab page','Pagina nuova scheda')}
+      <select value={draft.browserHome==='about:blank'?'blank':draft.browserHome==='https://www.google.com/'?'google':'custom'} onchange={e=>draft!.browserHome=e.currentTarget.value==='blank'?'about:blank':e.currentTarget.value==='google'?'https://www.google.com/':''}>
+       <option value="blank">about:blank</option><option value="google">Google</option><option value="custom">{t('Custom','Personalizzata')}</option>
+      </select>
+     </label>
+     {#if draft.browserHome!=='about:blank'&&draft.browserHome!=='https://www.google.com/'}
+      <label>{t('Home address','Indirizzo iniziale')}<input placeholder="https://example.org" bind:value={draft.browserHome}/></label>
+      <p>{t('Invalid or non-external addresses open a blank page.','Gli indirizzi non validi o interni aprono una pagina vuota.')}</p>
+     {/if}
+     {#if isWindows}
+      <label>{t('Keep cached resources after closing tabs','Mantieni le risorse in cache dopo la chiusura')}<input type="checkbox" bind:checked={draft.referenceCache}/></label>
+      {#if draft.referenceCache}
+       <label>{t('Hours after closing the last tab','Ore dalla chiusura dell’ultima scheda')}<select bind:value={draft.cacheHours}>{#each Array.from({length:24},(_,i)=>i+1) as n}<option value={n}>{n}</option>{/each}</select></label>
+       <p>{t('Cache expires when you quit the app at the latest.','La cache scade al più tardi all’uscita dall’app.')}</p>
+      {/if}
+     {/if}
+    {/if}
+    <h2>{t('Sign-in troubleshooting','Problemi di accesso')}</h2>
+    <label>{t('Allow web pop-ups until restart','Consenti popup web fino al riavvio')}<input type="checkbox" bind:checked={draft.allowPopups}/></label>
+    <p>{t('Use only for trusted sign-in pages. Pop-ups use your profile and bypass Companion Browser.','Usa solo per accessi fidati. I popup usano il profilo e ignorano Companion Browser.')}</p>
     <h2>{t('Open a website','Apri un sito')}</h2>
     <p>{t('Only open trusted HTTPS addresses. The site uses the selected profile.','Apri solo indirizzi HTTPS affidabili. Il sito usa il profilo selezionato.')}</p>
     <label>{t('Profile','Profilo')}<select bind:value={urlProfile}>{#each snapshot.settings.accounts as profile}<option>{profile}</option>{/each}</select></label>

@@ -1,6 +1,7 @@
 //! Pair Companion Main with one resizable foreground window. All coordinates here
 //! are physical pixels except WINDOWPLACEMENT, which uses workspace coordinates.
-use std::sync::{Mutex,atomic::{AtomicBool, Ordering::SeqCst}};
+use std::sync::{Mutex,atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst}};
+use tauri::Manager;
 use windows_sys::Win32::{
     Foundation::{HWND, RECT},
     Graphics::Dwm::{DwmGetWindowAttribute,DWMWA_EXTENDED_FRAME_BOUNDS},
@@ -15,6 +16,45 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 static MINIMIZED:Mutex<Vec<Pair>>=Mutex::new(Vec::new());
 static PAIR: Mutex<Option<Pair>> = Mutex::new(None);
 pub fn active() -> bool { ACTIVE.load(SeqCst) }
+static MAIN: AtomicUsize = AtomicUsize::new(0);
+static ALLOW_MAIN: AtomicBool = AtomicBool::new(true);
+static MAIN_PAIRED: AtomicBool = AtomicBool::new(false);
+static MAIN_PENDING: AtomicBool = AtomicBool::new(false);
+static CHANGING: AtomicUsize = AtomicUsize::new(0);
+static GENERATION: AtomicUsize = AtomicUsize::new(0);
+
+fn remember_main(app: &tauri::AppHandle) {
+    let handle = app.get_window("main").and_then(|w| w.hwnd().ok());
+    MAIN.store(handle.map_or(0, |h| h.0 as usize), SeqCst);
+}
+
+pub fn allow_main(app: &tauri::AppHandle, enabled: bool) {
+    ALLOW_MAIN.store(enabled, SeqCst);
+    remember_main(app);
+}
+
+pub fn main_paired() -> bool { MAIN_PAIRED.load(SeqCst) }
+
+// Window placement synchronously dispatches move/size callbacks. Never wait
+// for the pairing mutex in those callbacks, including during rollback.
+struct Changing;
+impl Changing {
+    fn begin() -> Self {
+        CHANGING.fetch_add(1, SeqCst);
+        Self
+    }
+}
+impl Drop for Changing {
+    fn drop(&mut self) { CHANGING.fetch_sub(1, SeqCst); }
+}
+
+pub(super) fn transient(label: &str) -> bool {
+    match label {
+        "first" => active() || PREPARING.load(SeqCst) || CHANGING.load(SeqCst) != 0,
+        "main" => main_paired() || MAIN_PENDING.load(SeqCst) || CHANGING.load(SeqCst) != 0,
+        _ => false,
+    }
+}
 
 #[derive(Clone,Copy,Debug,PartialEq)]
 struct BoxPx(i32,i32,i32,i32);
@@ -68,9 +108,14 @@ fn resizable(style:u32,ex:u32,zoomed:bool)->bool{
     ex & (WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE)==0 && style & WS_CHILD==0 &&
         (style & WS_THICKFRAME!=0 || (zoomed && style & WS_MAXIMIZEBOX!=0))
 }
+fn allowed_owner(handle: usize, owner: u32, main: usize, enabled: bool) -> bool {
+    handle != 0 && owner != 0 &&
+        (owner != std::process::id() || (enabled && handle == main))
+}
 fn eligible(h:HWND)->bool {
     unsafe {
-        if h.is_null() || pid(h)==std::process::id() || IsWindowVisible(h)==0 ||
+        if h.is_null() || !allowed_owner(h as usize,pid(h),MAIN.load(SeqCst),ALLOW_MAIN.load(SeqCst))
+            || IsWindowVisible(h)==0 ||
             IsIconic(h)!=0 || IsHungAppWindow(h)!=0 || !GetWindow(h,GW_OWNER).is_null() {return false}
         let style=GetWindowLongW(h,GWL_STYLE) as u32;
         let ex=GetWindowLongW(h,GWL_EXSTYLE) as u32;
@@ -80,6 +125,9 @@ fn eligible(h:HWND)->bool {
     }
 }
 impl Pair {
+    fn is_main(&self) -> bool {
+        self.pid == std::process::id() && self.handle == MAIN.load(SeqCst)
+    }
     fn attach(h:HWND, target:BoxPx)->Option<Self>{
         if !eligible(h){return None}
         let mut before=WINDOWPLACEMENT::default();
@@ -136,6 +184,7 @@ impl Pair {
             let mut list=MINIMIZED.lock().unwrap();
             list.retain(|p|p.handle!=self.handle);
             list.push(self);
+            if self.is_main() { MAIN_PENDING.store(true, SeqCst); }
         } else {
             // Respect a subsequent move, resize or maximize by the user.
             if rect(h)!=Some(self.placed) || unsafe{IsWindowVisible(h)}==0{return}
@@ -145,15 +194,41 @@ impl Pair {
     }
 }
 
+// Publish only if a concurrent hide/undock hasn't cancelled this placement.
+fn publish(pair: Pair, generation: usize) -> bool {
+    {
+        let mut slot = PAIR.lock().unwrap();
+        if generation == GENERATION.load(SeqCst) && slot.is_none()
+            && (!pair.is_main() || ALLOW_MAIN.load(SeqCst))
+        {
+            MAIN_PAIRED.store(pair.is_main(), SeqCst);
+            *slot = Some(pair);
+            ACTIVE.store(true, SeqCst);
+            return true;
+        }
+    }
+    pair.restore();
+    false
+}
+
 pub fn stop(){
-    ACTIVE.store(false,SeqCst);
-    if let Some(pair)=PAIR.lock().unwrap().take(){pair.restore()}
+    let _changing = Changing::begin();
+    let pair = {
+        let mut slot = PAIR.lock().unwrap();
+        GENERATION.fetch_add(1, SeqCst);
+        ACTIVE.store(false, SeqCst);
+        MAIN_PAIRED.store(false, SeqCst);
+        slot.take()
+    };
+    if let Some(pair)=pair {pair.restore()}
 }
 
 pub fn undock(window:&tauri::Window){
     if window.label()!="first" {return}
+    let _changing = Changing::begin();
     stop();
-    if let (Ok(h),Some(BoxPx(x,y,r,b)))=(window.hwnd(),FLOAT.lock().unwrap().take()){
+    let original = FLOAT.lock().unwrap().take();
+    if let (Ok(h),Some(BoxPx(x,y,r,b)))=(window.hwnd(),original){
         unsafe{SetWindowPos(h.0,std::ptr::null_mut(),x,y,r-x,b-y,SWP_NOACTIVATE|SWP_NOZORDER);}
     }
 }
@@ -162,19 +237,29 @@ pub fn undock(window:&tauri::Window){
 // phase as a request to release the other window.
 pub fn show(window:&tauri::Window,side:&str,width:i32,candidate:usize)->tauri::Result<bool>{
     PREPARING.store(true,SeqCst);
-    let paired=prepare(window,side,width,candidate).is_some();
+    let _changing = Changing::begin();
+    let mut paired=prepare(window,side,width,candidate).is_some();
     let result=window.show();
     if result.is_err(){undock(window)}
     else if paired {
         if let Ok(h)=window.hwnd(){
-            if let Some(peer)=PAIR.lock().unwrap().as_mut(){peer.align(h.0,side=="left")}
+            let generation = GENERATION.load(SeqCst);
+            let peer = PAIR.lock().unwrap().take();
+            if let Some(mut peer) = peer {
+                peer.align(h.0,side=="left");
+                if !publish(peer, generation) {
+                    if generation == GENERATION.load(SeqCst) { undock(window); }
+                    paired = false;
+                }
+            }
         }
     }
     PREPARING.store(false,SeqCst);
-    result.map(|_|paired)
+    result.map(|_|paired && active())
 }
 fn prepare(window:&tauri::Window,side:&str,width:i32,candidate:usize)->Option<()>{
     if active(){return Some(())}
+    let generation = GENERATION.load(SeqCst);
     let handle=window.hwnd().ok()?.0;
     let fg=candidate as HWND;
     if !eligible(fg){return None}
@@ -194,9 +279,12 @@ fn prepare(window:&tauri::Window,side:&str,width:i32,candidate:usize)->Option<()
     })?;
     let BoxPx(x,y,r,b)=bar;
     *FLOAT.lock().unwrap()=Some(original);
-    *PAIR.lock().unwrap()=Some(pair);
-    ACTIVE.store(true,SeqCst);
+    if !publish(pair, generation) {
+        FLOAT.lock().unwrap().take();
+        return None;
+    }
     for _ in 0..2 {
+        if generation != GENERATION.load(SeqCst) { return None; }
         if unsafe{SetWindowPos(handle,std::ptr::null_mut(),x,y,r-x,b-y,SWP_NOACTIVATE|SWP_NOZORDER)}==0{break}
         if rect(handle)==Some(bar){return Some(())}
     }
@@ -207,23 +295,38 @@ fn prepare(window:&tauri::Window,side:&str,width:i32,candidate:usize)->Option<()
 pub fn watch(window:&tauri::Window){
     let Ok(handle)=window.hwnd() else{return};
     let own=handle.0 as usize;
+    remember_main(window.app_handle());
+    let window = window.clone();
     std::thread::spawn(move || {
         let mut last=0;
+        let mut notified = false;
         while unsafe{IsWindow(own as HWND)}!=0 {
-            let delay=if active() || !MINIMIZED.lock().unwrap().is_empty(){180}else{900};
+            if !PREPARING.load(SeqCst) {
+                let paired = main_paired();
+                if paired != notified {
+                    notified = paired;
+                    crate::reader::automatic(window.app_handle(), paired);
+                }
+            }
+            let delay=if active() || notified || !MINIMIZED.lock().unwrap().is_empty(){180}else{400};
             std::thread::sleep(std::time::Duration::from_millis(delay));
             let mut resumed=Vec::new();
-            MINIMIZED.lock().unwrap().retain(|p|{
+            let mut minimized = MINIMIZED.lock().unwrap();
+            minimized.retain(|p|{
                 let target=p.handle as HWND;
                 if pid(target)!=p.pid {return false}
                 if unsafe{IsIconic(target)}!=0{return true}
                 resumed.push(*p);
                 false
             });
+            let resuming = MAIN_PENDING.load(SeqCst).then(Changing::begin);
+            MAIN_PENDING.store(minimized.iter().any(Pair::is_main), SeqCst);
+            drop(minimized);
             for p in resumed {
                 // Only intervene if the framework reapplied exactly our paired rectangle.
                 if rect(p.handle as HWND)==Some(p.placed){p.restore()}
             }
+            drop(resuming);
             if PREPARING.load(SeqCst){continue}
             if !active(){last=0;continue}
             let h=own as HWND;
@@ -237,15 +340,17 @@ pub fn watch(window:&tauri::Window){
                     continue
                 }
             }
-            let mut slot=PAIR.lock().unwrap();
+            let generation = GENERATION.load(SeqCst);
             if !active(){continue}
-            if let Some(p)=slot.as_ref(){
+            let current = *PAIR.lock().unwrap();
+            if let Some(p)=current {
                 let old=p.handle as HWND;
                 if pid(old)!=p.pid || unsafe{IsIconic(old)!=0 || IsWindowVisible(old)==0}{
-                    slot.take().unwrap().restore();
+                    let _changing = Changing::begin();
+                    if let Some(peer) = detach(generation) { peer.restore(); }
                     last=0;
                 }else if rect(old)!=Some(p.placed){
-                    slot.take();
+                    let _ = detach(generation);
                     last=old as usize;
                     continue
                 }
@@ -258,18 +363,41 @@ pub fn watch(window:&tauri::Window){
             let target=if bar.0==area.0 {BoxPx(bar.2,area.1,area.2,area.3)}
                 else if bar.2==area.2 {BoxPx(area.0,area.1,bar.0,area.3)}else{continue};
             last=fg as usize;
-            if let Some(old)=slot.take(){
+            let _changing = Changing::begin();
+            if let Some(old)=detach(generation){
                 old.restore();
                 // Restoring a maximized peer can take focus. Keep the chosen app in front.
                 if unsafe{GetForegroundWindow()}==old.handle as HWND {
                     unsafe{SetForegroundWindow(fg);}
                 }
             }
-            *slot=Pair::attach(fg,target);
-            if let Some(peer)=slot.as_mut(){peer.align(h,bar.0==area.0)}
+            if generation != GENERATION.load(SeqCst) || PREPARING.load(SeqCst) {continue}
+            if let Some(mut peer) = Pair::attach(fg,target) {
+                peer.align(h,bar.0==area.0);
+                publish(peer, generation);
+            }
         }
         stop();
+        if notified { crate::reader::automatic(window.app_handle(), false); }
     });
+}
+
+fn detach(generation: usize) -> Option<Pair> {
+    let mut slot = PAIR.lock().unwrap();
+    if generation != GENERATION.load(SeqCst) { return None; }
+    MAIN_PAIRED.store(false, SeqCst);
+    slot.take()
+}
+
+#[test]
+fn only_the_configured_main_handle_can_pair_in_process() {
+    let own = std::process::id();
+    assert!(allowed_owner(42, own, 42, true));
+    assert!(!allowed_owner(42, own, 42, false));
+    assert!(!allowed_owner(43, own, 42, true));
+    assert!(!allowed_owner(42, own, 0, true));
+    assert!(!allowed_owner(0, own, 0, true));
+    assert!(allowed_owner(43, own + 1, 42, false));
 }
 
 #[test]

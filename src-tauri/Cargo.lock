@@ -2393,7 +2393,7 @@ dependencies = [
 
 [[package]]
 name = "open-gpt-companion"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "arboard",
  "open",

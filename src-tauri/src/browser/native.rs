@@ -297,6 +297,13 @@ pub(super) fn clear(v: &Webview, data: DataKind) -> Result {
                 if let Err(e)=start(){let _=tx.send(Err(err(e)));}
                 return;
             }
+            DataKind::ReferenceSites => COREWEBVIEW2_BROWSING_DATA_KINDS(
+                COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_SITE.0 |
+                COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY.0 |
+                COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY.0 |
+                COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL.0 |
+                COREWEBVIEW2_BROWSING_DATA_KINDS_PASSWORD_AUTOSAVE.0 |
+                COREWEBVIEW2_BROWSING_DATA_KINDS_SETTINGS.0),
             DataKind::Cookies => COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES,
             DataKind::Cache => COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE,
             DataKind::LocalStorage => COREWEBVIEW2_BROWSING_DATA_KINDS_LOCAL_STORAGE,

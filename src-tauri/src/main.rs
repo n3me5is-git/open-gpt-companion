@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod browser;
+mod reader;
 mod diagnostics;
 mod storage;
 #[cfg(target_os="macos")]
@@ -237,7 +238,9 @@ fn persist(a: &AppHandle, p: &Value) -> Result<(), String> {
     let dir = a.path().app_config_dir().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let tmp = dir.join("settings.tmp");
-    std::fs::write(&tmp, p.to_string())
+    let mut disk=p.clone();
+    disk["allowPopups"]=json!(false);
+    std::fs::write(&tmp, disk.to_string())
         .and_then(|_| std::fs::rename(tmp, dir.join("settings.json")))
         .map_err(|e| e.to_string())
 }
@@ -508,6 +511,10 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 let _ = shell::configure(a, &old.prefs);
                 return Err(e);
             }
+            #[cfg(windows)]
+            if old.prefs["dockMain"]!=false && p["dockMain"]==false {
+                if let Some(first)=a.get_window("first"){shell::dock::undock(&first)}
+            }
             if p["dock"]!=old.prefs["dock"] && p["dock"]=="off" {
                 if let Some(first)=a.get_window("first"){shell::dock::undock(&first)}
             }
@@ -676,6 +683,8 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
     *state.0.lock().unwrap() = s.clone();
     if draw || action=="close" || action=="reorder" || action=="save" {session::changed(a)}
     drop(guard);
+    if action=="save"{reader::saved(a,&old.prefs,&s.prefs);}
+    if i==0 && action=="settings"{reader::panel_changed(a);}
     if action == "shown" {
         browser::shown(a, &s.selected[i]);
     }
@@ -721,19 +730,25 @@ fn main() {
         .plugin(tauri_plugin_autostart::Builder::new().arg("--tray").build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .on_window_event(|w, event| {
+            if matches!(event,tauri::WindowEvent::Resized(_)|tauri::WindowEvent::ScaleFactorChanged{..}){
+                if matches!(w.label(),"main"|"reader"){reader::resize(w)}
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
+                if w.label()=="reader"{reader::close_all(w.app_handle(),true);return}
                 let _ = w.hide();
                 shell::dock::undock(w);
             }
         })
-        .invoke_handler(tauri::generate_handler![dispatch])
+        .invoke_handler(tauri::generate_handler![dispatch,reader::reference_action])
         .setup(move |app|{
             #[cfg(windows)]
             if !*diagnostics::DEMO {
                 storage::finish_reset(app.handle())?;
             }
+            reader::sweep(app.handle());
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"nnSeconds":3,"newOnClose":false,"temporary":false,
+              "browserHome":"about:blank","references":false,"referenceCache":false,"cacheHours":1,"allowPopups":false,"dockMain":true,"collapseOnSide":false,
               "pins":[true,true],"nn":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
               "checkUpdates":cfg!(windows),"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
@@ -744,6 +759,7 @@ fn main() {
                     prefs.as_object_mut().unwrap().extend(map);
                 }
             }
+            prefs["allowPopups"]=json!(false);
             let startup=app.path().app_config_dir()?.join("startup.once");
             if storage::portable_dir().is_some(){prefs["autostart"]=json!(false)}
             else if !*diagnostics::DEMO && startup.is_file(){

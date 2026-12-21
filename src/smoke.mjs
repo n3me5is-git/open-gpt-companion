@@ -10,6 +10,19 @@ try {
   page.on('pageerror',console.error)
   await page.route('http://localhost/**',route=>route.fulfill({path:resolve('dist','.'+(new URL(route.request().url()).pathname.replace(/^\/$/,'/index.html')))}))
   await page.addInitScript(()=>{
+   if(location.search==='?reader'){
+    const state={active:'a',tabs:[{id:'a',title:'Example',address:'https://example.org/'}],docked:false,collapsed:false,pin:false,dark:false,it:false,demo:false}
+    window.readerActions=[]
+    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,id}={})=>{
+     if(cmd!=='reference_action')return 1
+     if(action!=='state')window.readerActions.push({action,id})
+     if(action==='pin')state.pin=!state.pin
+     if(action==='navigate')state.tabs[0].address=id
+     if(action==='dock')state.docked=true
+     return structuredClone(state)
+    }}
+    return
+   }
    const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.5',settings:{restore:true,duplicateSaved:false,checkUpdates:true,language:'en',webLanguage:'en-US',dark:false,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,data})=>{
     if(cmd!=='dispatch')return 1
@@ -239,6 +252,19 @@ try {
     a.click()
    })
    expect(readFileSync(await (await download).path(),'utf8')).toBe('fixture')
+   await page.goto('http://localhost/?reader')
+   const address=page.getByLabel('Address',{exact:true})
+   await expect(address).toHaveValue('https://example.org/')
+   const url='https://example.org/articles?q=test'
+   await address.fill(url)
+   await address.press('Enter')
+   await expect.poll(()=>page.evaluate(()=>window.readerActions)).toEqual([{action:'navigate',id:url}])
+   const expected=['navigate']
+   for(const [title,action] of [['New tab','new'],['Always on top','pin'],['Stop','stop'],['Reload','reload'],['Back','back'],['Forward','forward'],['Dock','dock']]){
+    await page.getByTitle(title,{exact:true}).click()
+    expected.push(action)
+    await expect.poll(()=>page.evaluate(()=>window.readerActions.map(call=>call.action))).toEqual(expected)
+   }
   }
   await page.close()
   console.log(width,'OK')

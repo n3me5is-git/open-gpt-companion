@@ -163,6 +163,7 @@ fn current(app: &AppHandle) -> &'static str {
 fn command(app: &AppHandle, id: &str) {
     match id {
         "main" | "first" | "second" => toggle(app, id, true),
+        "reader" => crate::reader::show(app),
         "info" => {
             if let Ok(mut c) = arboard::Clipboard::new() {
                 let _ = c.set_text(format!("Open GPT Companion {}", app.package_info().version));
@@ -200,7 +201,7 @@ fn command(app: &AppHandle, id: &str) {
     }
 }
 
-fn menu(app: &AppHandle, it: bool, auto: bool) -> tauri::Result<Menu<tauri::Wry>> {
+fn menu(app: &AppHandle, it: bool, auto: bool, browser:bool) -> tauri::Result<Menu<tauri::Wry>> {
     let m = Menu::new(app)?;
     let add = |id: &str, en: &str, italian: &str| {
         m.append(&MenuItem::with_id(
@@ -224,6 +225,7 @@ fn menu(app: &AppHandle, it: bool, auto: bool) -> tauri::Result<Menu<tauri::Wry>
         add(id, en, italian)?;
     }
     sep()?;
+    if browser {add("reader","Companion Browser","Companion Browser")?;}
     add("new", "New chat", "Nuova chat")?;
     add("temp", "New temporary chat", "Nuova chat temporanea")?;
     sep()?;
@@ -250,6 +252,8 @@ fn menu(app: &AppHandle, it: bool, auto: bool) -> tauri::Result<Menu<tauri::Wry>
 
 pub fn configure(app: &AppHandle, s: &Value) -> Result<(), String> {
     let state = app.state::<Shell>();
+    #[cfg(windows)]
+    dock::allow_main(app,s["dockMain"]!=false);
     state.main_click.store(s["clickMain"] == true, SeqCst);
     for (i, label) in ["first", "second"].iter().enumerate() {
         pin(app, label, s["pins"][i] != false);
@@ -275,7 +279,7 @@ pub fn configure(app: &AppHandle, s: &Value) -> Result<(), String> {
     })};
     if let Some(tray) = app.tray_by_id(TRAY) {
         tray.set_menu(Some(
-            menu(app, it, !portable && auto.is_enabled().unwrap_or(false)).map_err(err)?,
+            menu(app, it, !portable && auto.is_enabled().unwrap_or(false),s["references"]==true).map_err(err)?,
         ))
         .map_err(err)?;
     }
