@@ -2,7 +2,7 @@ export type Win = 'main'|'first'|'second'
 export type Settings = {
  language:'en'|'it'; webLanguage:string; dark:boolean; temporary:boolean; pins:boolean[]
  dock?:'off'|'left'|'right'; dockWidth?:number; floating?:boolean; navigation?:boolean; memorySaver?:boolean
- checkUpdates?:boolean; restore?:boolean; customEnabled?:boolean; duplicateSaved?:boolean; nn:boolean; hotkey:string; autostart:boolean; clickMain:boolean; css:string; js:string
+ checkUpdates?:boolean; restore?:boolean; customEnabled?:boolean; duplicateSaved?:boolean; nnSeconds?:number; nn:boolean; hotkey:string; autostart:boolean; clickMain:boolean; css:string; js:string
  accounts:string[]; account:string; shortcuts:Record<string,string>
 }
 export type Snapshot = {installation?:string;available?:string;diagnostics?:boolean;demo?:boolean;safe?:boolean;hotkeyReady?:boolean;version?:string;win:Win; tabs:{selectedIn?:Win;id:string;title:string;account:string;temporary:boolean;saved:boolean}[];active:string;settings:Settings}
@@ -34,7 +34,7 @@ export const names:Record<string,[string,string]>={
  codex:['Draft in Codex','Prepara bozza in Codex'],reference:['Copy chat reference','Copia riferimento chat'],
  quit:['Quit','Esci'],cache:['Clear app cache','Svuota cache app'],cookies:['Clear cookies','Cancella cookie'],
  general:['General','Generali'],accounts:['Accounts','Account'],shortcuts:['Shortcuts','Scorciatoie'],advanced:['Advanced','Avanzate'],
- actions:['Tab actions','Azioni scheda'],windows:['Windows','Finestre'],tabs:['Tabs','Schede'],save:['Save changes','Salva modifiche'],
+ actions:['Window menu','Menu finestra'],windows:['Windows','Finestre'],tabs:['Tabs','Schede'],save:['Save changes','Salva modifiche'],
  cancel:['Cancel','Annulla'],move:['Move to','Sposta in'],copy:['Copy to','Copia in']
 }
 

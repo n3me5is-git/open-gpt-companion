@@ -373,41 +373,43 @@ pub fn shown(app: &AppHandle, id: &str) {
     if win == "main" || crate::settings(app)["nn"] != true {
         return;
     }
+    use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
+    static SHOW:[AtomicU64;2]=[AtomicU64::new(0),AtomicU64::new(0)];
+    let counter=&SHOW[usize::from(win=="second")];
+    let generation=counter.fetch_add(1,SeqCst)+1;
+    let duration=crate::settings(app)["nnSeconds"].as_u64().unwrap_or(3).clamp(1,8)*1000;
     let nonce = uuid::Uuid::new_v4().simple().to_string();
-    let gesture = format!("const nonce='{nonce}';{}", include_str!("browser/gesture.js"));
-    if *crate::diagnostics::DEMO {
-        let _ = v.eval(format!("(()=>{{{gesture}\n}})()"));
-    } else {
-        scoped(&v, &gesture);
-    }
     let key = id.to_owned();
+    let start=std::time::Instant::now();
     tauri::async_runtime::spawn_blocking(move || {
-        let start = std::time::Instant::now();
-        while start.elapsed().as_millis() < 3200 {
-            std::thread::sleep(std::time::Duration::from_millis(75));
-            if v.window().label() != win || !v.window().is_focused().unwrap_or(false) {
-                break;
-            }
-            let (tx, rx) = std::sync::mpsc::channel();
-            let script=format!("({} || location.origin==='https://chatgpt.com') && document.hasFocus() && window.__ogcGesture?.('{}')",*crate::diagnostics::DEMO,nonce);
-            if v.eval_with_callback(script, move |r| {
-                let _ = tx.send(r);
-            })
-            .is_err()
-            {
-                break;
-            }
-            match rx
-                .recv_timeout(std::time::Duration::from_millis(300))
-                .as_deref()
-            {
-                Ok("true") => {
-                    native::dispatch(v.app_handle(), &key, "new");
-                    break;
+        let mut arm=true;
+        while counter.load(SeqCst)==generation && v.window().label()==win {
+            let elapsed=start.elapsed().as_millis() as u64;
+            if elapsed>duration+250 {break}
+            // A navigation can replace the document before the editor mounts.
+            // Reinstall only in a fresh document, within the original time budget.
+            let install=if arm && elapsed<duration {
+                format!("if(!window.__ogcShow||window.__ogcShow<{generation}){{window.__ogcShow={generation};const duration={};(()=>{{{}\n}})()}}",duration-elapsed,include_str!("browser/gesture.js"))
+            }else{String::new()};
+            let script=format!(r#"(()=>{{
+                if(self!==top||(!{}&&(location.origin!=='https://chatgpt.com'||/^\/(auth|login|signup|oauth)(\/|$)/i.test(location.pathname))))return null;
+                const nonce='{nonce}';
+                {install}
+                return window.__ogcGesture ? window.__ogcGesture(nonce) : 'loading'
+            }})()"#,*crate::diagnostics::DEMO);
+            let (tx,rx)=std::sync::mpsc::channel();
+            if v.eval_with_callback(script,move |r|{let _=tx.send(r);}).is_err(){break}
+            match rx.recv_timeout(std::time::Duration::from_millis(300)).as_deref(){
+                Ok("true") if counter.load(SeqCst)==generation && v.window().label()==win=>{
+                    native::dispatch(v.app_handle(),&key,"new");
+                    break
                 }
-                Ok("false") => continue,
-                _ => break,
+                Ok("false")=>arm=false,
+                Ok("null")=>break,
+                Ok(_)=>arm=true,
+                Err(_)=>arm=false,
             }
+            std::thread::sleep(std::time::Duration::from_millis(65));
         }
     });
 }

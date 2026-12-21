@@ -1,5 +1,24 @@
 //! Window activation, notification area and native Windows shell integration.
 pub(crate) mod dock;
+pub(crate) mod popup;
+
+pub fn reset_size(w:&tauri::Window)->Result<(),String>{
+    let monitor=w.current_monitor().map_err(err)?.ok_or("Missing display")?;
+    let area=monitor.work_area();
+    let scale=w.scale_factor().map_err(err)?;
+    let width=((480.*scale).round() as u32).min(area.size.width);
+    let height=((545.*scale).round() as u32).min(area.size.height);
+    dock::undock(w);
+    if w.is_maximized().map_err(err)? {w.unmaximize().map_err(err)?;}
+    let p=w.outer_position().map_err(err)?;
+    w.set_size(tauri::PhysicalSize::new(width,height)).map_err(err)?;
+    let x=area.position.x;
+    let y=area.position.y;
+    w.set_position(tauri::PhysicalPosition::new(
+        p.x.clamp(x,x+(area.size.width-width) as i32),
+        p.y.clamp(y,y+(area.size.height-height) as i32)
+    )).map_err(err)
+}
 mod geometry;
 mod gestures;
 mod jump;

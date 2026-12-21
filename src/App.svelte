@@ -17,8 +17,6 @@
  import Check from '@lucide/svelte/icons/check'
  import Sun from '@lucide/svelte/icons/sun'
  import Moon from '@lucide/svelte/icons/moon'
- import PanelTop from '@lucide/svelte/icons/panel-top'
- import Layers from '@lucide/svelte/icons/layers'
  import Users from '@lucide/svelte/icons/users'
  import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal'
  import CodeXml from '@lucide/svelte/icons/code-xml'
@@ -138,10 +136,68 @@
   let stopped=false
   const stop=listen('refresh',()=>{if(!stopped)void send('state')}).catch(e=>{error=String(e)})
   void send('state')
-  const open=listen<string>('open-settings',async e=>{await show(['accounts','logout'].includes(e.payload)?'accounts':'general');if(e.payload==='logout'&&panel==='accounts')pending='cookies'})
+  const open=listen<string>('open-settings',async e=>{
+   await show(e.payload==='logout'?'advanced':e.payload==='accounts'?'accounts':'general')
+   if(e.payload==='logout'&&panel==='advanced'&&snapshot){cookieTarget=active?.account??snapshot.settings.account;pending='cookies'}
+  })
   const notice=listen<string>('shell-error',e=>error=e.payload)
   return ()=>{stopped=true;for(const listener of [stop,open,notice])void listener.then(fn=>fn?.())}
  })
+  let changeTab=$state('')
+ let changeProfile=$state('')
+ let cookieTarget=$state('')
+ async function popup(e:MouseEvent,id?:string){
+  e.preventDefault()
+  const rect=(e.currentTarget as HTMLElement).getBoundingClientRect()
+  if(busy||panel||!await send('state')||!snapshot)return
+  const tab=snapshot.tabs.find(v=>v.id===(id??snapshot?.active))
+  if(!tab)return
+  const items:{text:string;run?:()=>unknown}[]=[]
+  const add=(text:string,run?:()=>unknown)=>items.push({text,run})
+  const command=(a:string)=>add(label(a),()=>act(a))
+  const selected=tab.id===snapshot.active
+  if(!id){
+   command('new');command('temp')
+   if(snapshot.settings.navigation){
+    add(t('Back','Indietro'),()=>act('back'))
+    add(t('Forward','Avanti'),()=>act('forward'))
+   }
+   add('')
+  }
+  if(snapshot.settings.accounts.length>1){
+   add(t('Switch profile','Cambia profilo')+' · '+tab.account+'…',()=>{
+    changeTab=tab.id
+    changeProfile=snapshot?.settings.accounts.find(a=>a!==tab.account)??''
+    void show('profile')
+   })
+  }
+  if(selected)add(label('reload'),()=>act('reload',{id:tab.id}))
+  for(const a of ['move','copy']){
+   if(a==='copy'&&(!tab.saved||tab.temporary))continue
+   for(const w of targets)add(label(a)+' '+label(w),()=>act(a,{id:tab.id,target:w}))
+  }
+  if(tab.saved&&!tab.temporary){
+   if(selected&&canShare)add(t('Load with Context','Carica con contesto'),()=>{
+    recipient=recipients[0];sourceTab=tab.id;void show('context')
+   })
+   for(const a of ['codex','reference'])add(label(a),()=>act(a,{id:tab.id}))
+   if(selected)add(label('delete'),()=>{if(snapshot?.active===tab.id)void act('delete')})
+  }
+  add(label('close'),()=>act('close',{id:tab.id}))
+  if(!id){
+   add('')
+   for(const w of windows)if(w!==snapshot.win)command(w)
+   if(companion)add(t('Reset Companion size','Ripristina dimensioni Companion'),()=>act('reset-size'))
+   command('maximize');command('hide')
+   add('');add(label('accounts'),()=>show('accounts'));command('settings');command('quit')
+  }
+  try{
+   const index=await invoke<number|null>('dispatch',{action:'popup',data:{
+    items:items.map(({text})=>({text})),x:id?e.clientX:rect.right,y:id?e.clientY:rect.bottom,right:!id
+   }})
+   if(index!=null)items[index]?.run?.()
+  }catch(err){error=String(err)}
+ }
  async function show(next:string){
   if(busy||!snapshot)return
   error='';recording='';pending=''
@@ -172,7 +228,8 @@
  async function act(action:string,data:object={}){
   if(busy)return
   if(action==='settings'){await show('general');return}
-  if(['delete','cache','cookies','quit'].includes(action)&&pending!==action){if(!panel)await show('actions');pending=action;return}
+  if(['delete','cache','cookies','quit'].includes(action)&&pending!==action){if(!panel)await show('confirm');pending=action;return}
+  if(action==='cookies')data={account:cookieTarget}
   pending='';error=''
   if(action==='save'&&draft){
    const conflict=duplicate(draft)
@@ -200,7 +257,7 @@
    recording='';error='';return
   }
   if(panel){
-   if(e.key==='Escape'&&!busy){if(pending)pending='';else void show('')}
+   if(e.key==='Escape'&&!busy){if(pending&&panel!=='confirm')pending='';else void show('')}
    return
   }
   if(!snapshot||e.defaultPrevented||e.isComposing)return
@@ -211,11 +268,11 @@
   if(!draft||!account.trim())return
   const value=account.trim()
   if(draft.accounts.some(a=>a.toLowerCase()===value.toLowerCase())){error=t('Account already exists.','Account già presente.');return}
-  draft.accounts.push(value);draft.account=value;account='';error=''
+  draft.accounts.push(value);account='';error=''
  }
 </script>
 <svelte:window onkeydown={key}/>
-<div class={['shell',{light:(draft??snapshot?.settings)?.dark===false}]}>
+<div class={['shell',{light:(draft??snapshot?.settings)?.dark!==true}]}>
 {#if snapshot}
 <header data-tauri-drag-region>
  {#if panel}
@@ -230,10 +287,10 @@
   <div class="strip" data-tauri-drag-region onwheel={e=>{e.currentTarget.scrollLeft+=e.deltaY}}>
   {#each snapshot.tabs as tab(tab.id)}
    <div class={['tab',{selected:tab.id===snapshot.active}]}>
-    <button {@attach sortable} data-sort="tab" data-item={tab.id} class="title" aria-pressed={tab.id===snapshot.active} title={tab.account+' · '+tab.title} onclick={()=>act('select',{id:tab.id})} onauxclick={e=>{if(e.button===1)act('close',{id:tab.id})}} oncontextmenu={async e=>{e.preventDefault();await act('select',{id:tab.id});if(snapshot?.active===tab.id)await show('actions')}}>
-     {#if tab.temporary}<MessageCircleDashed aria-label={label('temp')}/>{/if}<span>{tab.title||label(tab.temporary?'temp':'new')}</span>
+    <button {@attach sortable} data-sort="tab" data-item={tab.id} class="title" aria-pressed={tab.id===snapshot.active} title={tab.account+' · '+tab.title} onclick={()=>act('select',{id:tab.id})} onauxclick={e=>{if(e.button===1)act('close',{id:tab.id})}} oncontextmenu={e=>popup(e,tab.id)}>
+     {#if tab.temporary}<MessageCircleDashed aria-label={label('temp')}/>{/if}<span>{snapshot.settings.accounts.length>1?tab.account+' · ':''}{tab.title||label(tab.temporary?'temp':'new')}</span>
     </button>
-    <button class="close" title={label('close')} onclick={()=>act('close',{id:tab.id})}><X/></button>
+    <button class="close" oncontextmenu={e=>popup(e,tab.id)} title={label('close')} onclick={()=>act('close',{id:tab.id})}><X/></button>
    </div>
   {/each}
   </div>
@@ -246,7 +303,7 @@
   {#if snapshot.available}
    <button style="color:var(--accent);font-size:19px" title={t('Update','Aggiorna')+' · '+snapshot.available} onclick={()=>show('advanced')}>↑</button>
   {/if}
-  <button title={label('actions')} onclick={()=>show('actions')}><Ellipsis/></button>
+  <button title={label('actions')} onclick={e=>popup(e)}><Ellipsis/></button>
   <button class="wide" title={label('settings')} onclick={()=>show('general')}><Settings2/></button>
   <button class="wide" title={label('maximize')} onclick={()=>act('maximize')}><Square/></button>
   <button class="exit" title={label('hide')} onclick={()=>act('hide')}><X/></button>
@@ -259,12 +316,24 @@
   <h1 tabindex="-1">{t('Update to','Aggiorna alla versione')} {versionToInstall}?</h1>
   <p>{t('Download from GitHub, verify the package and restart. Temporary chats and unsent drafts may be lost.','Scarica da GitHub, verifica il pacchetto e riavvia. Le chat temporanee e le bozze potrebbero andare perse.')}</p>
   {#if snapshot.installation==='all-users'}<p>{t('Windows will request administrator permission.','Windows richiederà i privilegi di amministratore.')}</p>{/if}
-  <div class="row"><button disabled={busy} onclick={()=>pending=''}>{label('cancel')}</button>
+  <div class="row"><button disabled={busy} onclick={()=>panel==='confirm'?show(''):pending=''}>{label('cancel')}</button>
    <button class="primary" disabled={busy} onclick={installUpdate}>{busy?t('Updating…','Aggiornamento…'):t('Update and restart','Aggiorna e riavvia')}</button></div>
+ {:else if panel==='profile'}
+  {@const target=snapshot.tabs.find(v=>v.id===changeTab)}
+  <h1 tabindex="-1">{t('Switch profile for this tab','Cambia profilo per questa scheda')}</h1>
+  {#if target}
+   <p>{target.account} · {target.title}</p>
+   <label>{t('New profile','Nuovo profilo')}<select bind:value={changeProfile}>
+    {#each snapshot.settings.accounts as profile}{#if target.account!==profile}<option>{profile}</option>{/if}{/each}
+   </select></label>
+   <p>{t('This replaces just this tab with a new chat. Drafts and temporary chats will be lost. Other tabs and the default profile stay unchanged.','Questa scheda verrà sostituita da una nuova chat. Bozze e chat temporanee andranno perse. Le altre schede e il profilo predefinito restano invariati.')}</p>
+   <div class="row"><button onclick={()=>show('')}>{label('cancel')}</button>
+    <button class="primary" disabled={!changeProfile||busy} onclick={()=>act('switch-profile',{id:changeTab,account:changeProfile})}>{t('Switch profile','Cambia profilo')}</button></div>
+  {:else}<p>{t('Tab closed','Scheda chiusa')}</p>{/if}
  {:else if pending}
   <h1 tabindex="-1">{label(pending)}?</h1>
-  <p>{pending==='cookies'?t('This signs out every tab using','Disconnette tutte le schede di')+' '+snapshot.settings.account:pending==='delete'?active?.title:pending==='quit'?t('Temporary chats and unsent drafts may be lost.','Le chat temporanee e le bozze potrebbero andare perse.'):t('Cached files will be removed for all profiles.','Verranno rimossi i file in cache di tutti i profili.')}</p>
-  <div class="row"><button onclick={()=>pending=''}>{label('cancel')}</button><button class="danger" onclick={()=>act(pending)}>{label(pending)}</button></div>
+  <p>{pending==='cookies'?t('This signs out every tab using','Disconnette tutte le schede di')+' '+cookieTarget:pending==='delete'?active?.title:pending==='quit'?t('Temporary chats and unsent drafts may be lost.','Le chat temporanee e le bozze potrebbero andare perse.'):t('Cached files will be removed for all profiles.','Verranno rimossi i file in cache di tutti i profili.')}</p>
+  <div class="row"><button onclick={()=>panel==='confirm'?show(''):pending=''}>{label('cancel')}</button><button class="danger" onclick={()=>act(pending)}>{label(pending)}</button></div>
  {:else if draft}
   <nav>
    {#each groups as group,i}
@@ -306,7 +375,7 @@
     <h2>{label('pin')}</h2>
     {#each ['first','second'] as w,i}<label>{label(w)}<input type="checkbox" bind:checked={draft.pins[i]}/></label>{/each}
   {:else if panel==='accounts'}
-    <p>{t('Select a profile for new chats. Sign in separately in each profile.','Scegli un profilo per le nuove chat. Accedi separatamente in ogni profilo.')}</p>
+    <p>{t('Choose the default for new tabs. Right-click a tab to switch only its profile.','Scegli il profilo predefinito per le nuove schede. Clic destro su una scheda per cambiarne solo il profilo.')}</p>
     {#each draft.accounts as a,i (a)}
      <div class="row">
       <button {@attach sortable} data-sort="account" data-item={a} class="line" aria-pressed={a===draft.account} onclick={()=>draft!.account=a}><Users/>{a}{#if a===draft.account}<Check/>{/if}</button>
@@ -317,14 +386,12 @@
      </div>
     {/each}
     <form onsubmit={e=>{e.preventDefault();add()}}><input aria-label={t('Profile name','Nome profilo')} placeholder={t('Profile name','Nome profilo')} maxlength="40" bind:value={account}/><button disabled={!account.trim()}><Plus/>{t('Add','Aggiungi')}</button></form>
-    <h2>{t('Browsing data','Dati di navigazione')}</h2>
-    <button class="line" disabled={snapshot.demo} onclick={()=>act('cache')}>{label('cache')}</button>
-    <button class="line danger" disabled={snapshot.demo} onclick={()=>act('cookies')}>{label('cookies')} · {snapshot.settings.account}</button>
   {:else if panel==='shortcuts'}
     {#if snapshot.hotkeyReady===false&&snapshot.settings.hotkey}
      <p role="alert">{t('Windows could not register the global shortcut. Another app may be using it. Choose a different combination or quit the other app and restart Companion.','Windows non ha registrato la scorciatoia globale. Potrebbe usarla un’altra app. Cambia combinazione oppure chiudi l’altra app e riavvia Companion.')}</p>
     {/if}
-    <label>{t('Open a new tab with NN within 3 seconds of showing a Companion','Apri una scheda con NN entro 3 secondi dalla comparsa di una Companion')}<input type="checkbox" bind:checked={draft.nn}/></label>
+    <label>{t('Open a new tab with NN after showing a Companion','Apri una scheda con NN alla comparsa di una Companion')}<input type="checkbox" bind:checked={draft.nn}/></label>
+    {#if draft.nn}<label>{t('NN time window (seconds)','Intervallo NN (secondi)')}<select value={draft.nnSeconds??3} onchange={e=>draft!.nnSeconds=Number(e.currentTarget.value)}>{#each [1,2,3,4,5,6,7,8] as n}<option value={n}>{n}</option>{/each}</select></label>{/if}
     <p>{t('Select a key binding and press the new combination. Escape cancels. Tap the final key twice for Companion Twice.','Seleziona un comando e premi la nuova combinazione. Esc annulla. Premi due volte il tasto finale per Companion Twice.')}</p>
     {#each ['global',...new Set([...local,...Object.keys(draft.shortcuts)])] as k}
      
@@ -342,6 +409,11 @@
      <button class="primary" disabled={dirty||busy||checking} onclick={proposeUpdate}>{t('Update','Aggiorna')} · {snapshot.available}</button>
      {#if dirty}<p>{t('Save settings before updating.','Salva le impostazioni prima di aggiornare.')}</p>{/if}
     {:else if checked}<p role="status">{t('No newer stable release.','Nessuna versione stabile più recente.')}</p>{/if}
+    <h2>{t('Browsing data','Dati di navigazione')}</h2>
+    <button class="line" disabled={snapshot.demo} onclick={()=>act('cache')}>{label('cache')}</button>
+    {#each snapshot.settings.accounts as profile}
+     <button class="line danger" disabled={snapshot.demo} onclick={()=>{cookieTarget=profile;void act('cookies')}}>{label('cookies')} · {profile}</button>
+    {/each}
     <h2>{t('Diagnostics','Diagnostica')} · {snapshot.version}</h2>
     <p>{t('Records the last 96 window and action events in memory. Turning this off clears them. Export replaces latest.json locally.','Conserva in memoria gli ultimi 96 eventi di finestre e comandi. Disattiva per cancellarli. Esporta sostituisce latest.json in locale.')}</p>
     <button class="line" aria-pressed={!!snapshot.diagnostics} onclick={()=>send('trace',{enabled:!snapshot?.diagnostics})}>{snapshot.diagnostics?t('Stop and clear','Ferma e cancella'):t('Start diagnostics','Avvia diagnostica')}</button>
@@ -383,35 +455,6 @@
   {:else}<p>{t('No matching tabs','Nessuna scheda trovata')}</p>{/each}
   <button class="line" onclick={()=>act('new')}><Plus/>{label('new')}</button>
   <button class="line" onclick={()=>act('temp')}><MessageCircleDashed/>{label('temp')}</button>
- {:else}
-  <h1 tabindex="-1">{active?.title||label('actions')}</h1>
-  <p>{active?.account} · {label(snapshot.win)}</p>
-  {#if snapshot.settings.navigation}
-   <div class="grid">
-    <button onclick={()=>act('back')}><ArrowLeft/>{t('Back','Indietro')}</button>
-    <button onclick={()=>act('forward')}><ArrowRight/>{t('Forward','Avanti')}</button>
-   </div>
-  {/if}
-  <div class="grid">
-   <button onclick={()=>act('settings')}><Settings2/>{label('settings')}</button>
-   <button onclick={()=>show('accounts')}><Users/>{label('accounts')}</button>
-   {#each ['new','temp','previous','next','reload','close'] as a}<button onclick={()=>act(a)}>{label(a)}</button>{/each}
-  </div>
-  {#each ['move','copy'] as a}
-   {#if a==='move'||active?.saved&&!active.temporary}
-    <h2>{label(a)}</h2>
-    {#each targets as w}<button aria-label={label(a)+" "+label(w)} onclick={()=>act(a,{target:w})}><Layers/>{label(w)}</button>{/each}
-   {/if}
-  {/each}
-  {#if active?.saved&&!active.temporary}
-   <h2>ChatGPT</h2>
-   {#if canShare}<button class="line" onclick={()=>{recipient=recipients[0];sourceTab=active?.id??'';void show('context')}}><Users/>{t('Load with Context','Carica con contesto')}</button>{/if}
-   <p>{t('Codex opens a draft with the private link. You decide when to send it.','Codex apre una bozza con il link privato. Decidi tu quando inviarla.')}</p>
-   {#each ['codex','reference','delete'] as a}<button class={{danger:a==='delete'}} onclick={()=>act(a)}>{label(a)}</button>{/each}
-  {/if}
-  <h2>{label('windows')}</h2>
-  {#each windows as w}{#if w!==snapshot.win}<button onclick={()=>act(w)}><PanelTop/>{label(w)}</button>{/if}{/each}
-  <div class="grid">{#each ['maximize','hide','quit'] as a}<button onclick={()=>act(a)}>{label(a)}</button>{/each}</div>
  {/if}
 </section>
 {#if draft&&!pending}<footer><button onclick={()=>show('')}>{label('cancel')}</button><button class="primary" disabled={!dirty||busy||!!recording} onclick={()=>act('save')}>{label('save')}</button></footer>{/if}

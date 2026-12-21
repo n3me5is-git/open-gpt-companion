@@ -52,6 +52,22 @@ impl Session {
             companion: i != 0,
         });
     }
+    fn switch_profile(&mut self,i:usize,id:&str,account:&str)->Result<(),String>{
+        if !self.prefs["accounts"].as_array().is_some_and(|list|list.iter().any(|v|v==account)){
+            return Err("Unknown profile".into());
+        }
+        let tab=self.tabs.iter_mut().find(|t|t.companion==(i!=0)&&t.id==id).ok_or("Tab unavailable")?;
+        if tab.account==account{return Err("Already selected".into())}
+        // A WebView2 data directory cannot be changed in place. Keep the slot,
+        // never carry a private URL or a draft across profiles.
+        tab.id=format!("chat-{}",uuid::Uuid::new_v4());
+        tab.account=account.to_owned();
+        tab.initial=None;
+        for selected in &mut self.selected {
+            if selected==id {*selected=tab.id.clone()}
+        }
+        Ok(())
+    }
     fn ensure(&mut self, i: usize) {
         if self.group(i).any(|t| t.id == self.selected[i]) {
             return;
@@ -91,7 +107,7 @@ fn private_url(mut url: url::Url) -> Option<String> {
         ["c", id] | ["g", _, "c", id] => *id,
         _ => return None,
     };
-    if id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+    if id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
         return None;
     }
     url.set_query(None);
@@ -108,7 +124,7 @@ fn context_target(s: &Session, i: usize, data: &Value) -> Option<(String, String
     let raw = data["link"].as_str()?.trim();
     let token = raw.strip_prefix("https://chatgpt.com/share/")?.trim_end_matches('/');
     if token.is_empty() || token.len()>128 ||
-        !token.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {return None}
+        !token.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_' || b == b'_') {return None}
     Some((target.to_owned(), format!("https://chatgpt.com/share/{token}")))
 }
 
@@ -232,6 +248,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         .position(|w| *w == win)
         .ok_or("Unknown window")?;
     let state = a.try_state::<State>().ok_or("Desktop is still starting")?;
+    if action=="popup" {return shell::popup::open(a,win,data)}
     if action=="check-update" || action=="install-update" {
         if action=="check-update" {update::check(a)?}
         else {update::install(a,data["version"].as_str().ok_or("Missing version")?)?}
@@ -271,7 +288,10 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
     let saved = || {
         old.group(i)
             .find(|t| t.id == id && !t.temporary)
-            .and_then(|_| link(a, &id))
+            .and_then(|t| match a.get_webview(&id) {
+                Some(v)=>private_url(v.url().ok()?),
+                None=>private_url(t.initial.as_ref()?.parse().ok()?),
+            })
     };
     let mut draw = false;
     match action {
@@ -388,18 +408,10 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             for t in &s.tabs {
                 browser::apply(a, &t.id, p);
             }
-            if p["account"] != old.prefs["account"] {
-                let existing = s
-                    .group(i)
-                    .find(|t| t.account == p["account"].as_str().unwrap())
-                    .map(|t| t.id.clone());
-                if let Some(key) = existing {
-                    s.select(i, key)
-                } else {
-                    s.add(i, p["temporary"] == true, None)
-                }
-                draw = true;
-            }
+        }
+        "switch-profile" => {
+            s.switch_profile(i,&id,data["account"].as_str().ok_or("Missing profile")?)?;
+            draw=true;
         }
         "pin" if i > 0 => {
             let on = s.prefs["pins"][i - 1] != true;
@@ -432,7 +444,13 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 browser::clear(a, name, false)?;
             }
         }
-        "cookies" => browser::clear(a, s.prefs["account"].as_str().unwrap(), true)?,
+        "reset-size" if i>0 => shell::reset_size(&window)?,
+        "cookies" => {
+            let profile=data["account"].as_str().filter(|name|
+                s.prefs["accounts"].as_array().is_some_and(|list|list.iter().any(|v|v==*name))
+            ).ok_or("Unknown profile")?;
+            browser::clear(a,profile,true)?
+        }
         "delete" => {
             if saved().is_some() {
                 browser::delete(a, &id)
@@ -479,7 +497,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 } else if data["all"] == true {
                     drop(guard);
                     a.restart()
-                } else if let Some(v) = a.get_webview(&active) {
+                } else if let Some(v) = a.get_webview(&id).filter(|_|s.group(i).any(|t|t.id==id)) {
                     v.reload().map_err(|e| e.to_string())?
                 }
             }
@@ -506,7 +524,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             }
         }
     }
-    if action == "close" {
+    if matches!(action,"close"|"switch-profile") {
         browser::forget(&id);
         if let Some(v) = a.get_webview(&id) {
             let _ = v.close();
@@ -565,7 +583,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![dispatch])
         .setup(|app|{
-            let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":true,"temporary":false,
+            let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"nnSeconds":3,"temporary":false,
               "pins":[true,true],"nn":true,"hotkey":"Alt+Space","autostart":false,"clickMain":false,
               "checkUpdates":true,"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
@@ -603,6 +621,27 @@ fn main() {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn switch_only_one_companion_profile(){
+        let mut s=super::Session{prefs:serde_json::json!({"accounts":["Home","Work"],"account":"Home"}),..Default::default()};
+        s.add(0,false,None);
+        s.add(1,false,None);
+        s.add(2,true,None);
+        let before=s.selected.clone();
+        let id=&before[2];
+        assert!(s.switch_profile(0,id,"Work").is_err());
+        assert!(s.switch_profile(1,id,"Missing").is_err());
+        s.tabs[2].initial=Some("https://chatgpt.com/c/private".into());
+        s.switch_profile(1,id,"Work").unwrap();
+        assert_eq!(s.selected[..2],before[..2]);
+        assert_eq!(s.selected[2],s.tabs[2].id);
+        assert_ne!(&s.selected[2],id);
+        assert!(s.tabs[2].temporary && s.tabs[2].initial.is_none());
+        assert_eq!(s.tabs[2].account,"Work");
+        assert_eq!(s.tabs[1].account,"Home");
+        s.add(2,false,None);
+        assert_eq!(s.tabs[3].account,"Home");
+    }
     use super::*;
     #[test]
     fn selection_swaps_without_duplication() {

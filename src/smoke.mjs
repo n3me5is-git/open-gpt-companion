@@ -10,9 +10,31 @@ try {
   page.on('pageerror',console.error)
   await page.route('http://localhost/**',route=>route.fulfill({path:resolve('dist','.'+(new URL(route.request().url()).pathname.replace(/^\/$/,'/index.html')))}))
   await page.addInitScript(()=>{
-   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.3',settings:{restore:true,duplicateSaved:false,checkUpdates:true,language:'en',webLanguage:'en-US',dark:true,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
+   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.4',settings:{restore:true,duplicateSaved:false,checkUpdates:true,language:'en',webLanguage:'en-US',dark:false,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,data})=>{
     if(cmd!=='dispatch')return 1
+    if(action==='popup')return new Promise(resolve=>{
+     const menu=document.createElement('div')
+     menu.id='popup'
+     menu.style='position:fixed;inset:0;z-index:100;background:white'
+     const done=value=>{document.removeEventListener('keydown',escape,true);menu.remove();resolve(value)}
+     const escape=e=>{if(e.key==='Escape')done(null)}
+     document.addEventListener('keydown',escape,true)
+     data.items.forEach(({text},index)=>{
+      if(!text)return
+      const button=document.createElement('button')
+      button.textContent=text
+      button.onclick=()=>done(index)
+      menu.append(button)
+     })
+     document.body.append(menu)
+    })
+    if(action==='switch-profile'){
+     const tab=state.tabs.find(t=>t.id===data.id)
+     tab.account=data.account
+     tab.saved=false
+    }
+    if(action==='cookies')window.cleared=data.account
     if(action==='check-update')state.available='1.2.3'
     if(action==='install-update')throw Error('Updates must not start on preview')
     if(action==='trace')state.diagnostics=data.enabled
@@ -53,7 +75,8 @@ try {
   await expect(page.getByLabel('JavaScript')).toHaveValue('void 0')
   await expect(page.getByLabel('CSS',{exact:true})).toHaveValue('body{}')
   await page.keyboard.press('Escape')
-  await page.getByTitle('Tab actions').click()
+  await page.getByTitle('Window menu').click()
+  await expect(page.locator('#popup')).toContainText('Reset Companion size')
   await expect(page.getByText('Copy to')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await page.getByTitle('New chat',{exact:true}).click()
@@ -63,11 +86,17 @@ try {
    await expect(tabs.first()).toHaveAttribute('data-item','b')
    await expect(tabs.first()).toHaveAttribute('aria-pressed','true')
   }
+  await page.locator('[data-item="a"]').click({button:'right'})
+  await expect(page.locator('#popup')).toContainText('Move to')
+  await expect(page.locator('#popup')).not.toContainText('Settings')
+  await expect(page.locator('#popup')).not.toContainText('Copy to')
+  await expect(page.locator('[data-item="b"]')).toHaveAttribute('aria-pressed','true')
+  await page.keyboard.press('Escape')
   await page.getByTitle('Tabs',{exact:true}).click()
   await page.getByLabel('Find a tab or profile').fill('draft')
   await expect(page.locator('section .row')).toHaveCount(1)
   await page.keyboard.press('Escape')
-  await page.getByTitle('Tab actions').click()
+  await page.getByTitle('Window menu').click()
   await expect(page.getByText('Copy to')).toBeVisible()
   await expect(page.getByText('Load with Context')).toHaveCount(0)
   await page.getByText('Settings',{exact:true}).click()
@@ -80,13 +109,28 @@ try {
   await page.getByTitle('Move down · Work').click()
   await expect(accounts.first()).toHaveAttribute('data-item','Default')
   await page.getByRole('button',{name:'Save changes'}).click()
-  await page.getByTitle('Tab actions').click()
+  await page.getByTitle('Window menu').click()
+  await page.keyboard.press('Escape')
+  await page.locator('[data-item="a"]').click({button:'right'})
+  await page.getByText('Switch profile · Default…').click()
+  await expect(page.getByLabel('New profile')).toHaveValue('Work')
+  await page.getByRole('button',{name:'Switch profile',exact:true}).click()
+  await expect(page.getByTitle('Work · Draft')).toHaveCount(1)
+  await expect(page.getByTitle('Default · Test')).toHaveAttribute('aria-pressed','true')
+  await page.getByTitle('Window menu').click()
+  await page.locator('#popup').getByText('Settings',{exact:true}).click()
+  await page.getByRole('button',{name:'Advanced',exact:true}).click()
+  await page.getByText('Clear cookies · Work').click()
+  await page.getByRole('button',{name:'Clear cookies',exact:true}).click()
+  await expect.poll(()=>page.evaluate(()=>window.cleared)).toBe('Work')
+  await page.keyboard.press('Escape')
+  await page.getByTitle('Window menu').click()
   await page.getByText('Load with Context').click()
   await expect(page.getByLabel('Open as')).toHaveValue('Work')
   await page.getByLabel('Shared link').fill('https://chatgpt.com/share/fixture')
   await page.getByText('Open in new tab').click()
   await expect(page.getByTitle('Work · Shared')).toHaveCount(1)
-  await page.getByTitle('Tab actions').click()
+  await page.getByTitle('Window menu').click()
   await page.getByText('Settings',{exact:true}).click()
   await page.getByLabel('Main companion position').selectOption('right')
   await expect(page.getByRole('slider')).toHaveValue('420')
@@ -99,9 +143,9 @@ try {
    expect(await page.locator('section').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
   }
   await page.getByText('Salva modifiche').click()
-  await expect(page.getByTitle('Azioni scheda')).toBeVisible()
-  await page.getByTitle('Azioni scheda').click()
-  await expect(page.getByRole('button',{name:'Indietro',exact:true})).toBeVisible()
+  await expect(page.getByTitle('Menu finestra')).toBeVisible()
+  await page.getByTitle('Menu finestra').click()
+  await expect(page.locator('#popup').getByText('Indietro')).toBeVisible()
   await page.goto('http://localhost/demo.html')
   for(const on of [true,false]){
    await page.addScriptTag({content:'(()=>{const floating='+on+';'+readFileSync('src-tauri/src/browser/floating.js','utf8')+'\n})()'})
@@ -123,6 +167,18 @@ try {
   await arm()
   await box.pressSequentially('nn')
   await expect(box).toHaveValue('draft nn')
+  await box.evaluate(el=>el.remove())
+  await arm()
+  await page.evaluate(()=>document.body.insertAdjacentHTML('afterbegin','<div id="prompt-textarea" contenteditable="true"><p><br></p></div>'))
+  await box.click()
+  await box.pressSequentially('nn')
+  await expect(box).toHaveText('')
+  expect(await page.evaluate(()=>window.__ogcGesture('test'))).toBe(true)
+  for(const dark of [true,false]){
+   await page.addScriptTag({content:'(()=>{const prefs={dark:'+dark+'};'+readFileSync('src-tauri/src/browser/theme.js','utf8')+'\n})()'})
+   await page.evaluate(()=>document.documentElement.className='reset')
+   await expect(page.locator('html')).toHaveClass(dark?/dark/:/light/)
+  }
   if(width===960){
    expect(await page.evaluate(async()=>{
     const stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true})
