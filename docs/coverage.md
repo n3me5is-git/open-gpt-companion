@@ -4,6 +4,12 @@ For every change, review the implementation first, then re-read the final diff f
 
 ## 0.1.6 development
 
+Build [e878c73](https://github.com/n3me5is-git/open-gpt-companion/commit/e878c7384abf3f245cd2e94cbd6237d076c8d44d) passed [Windows verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50876841084) with 29 Rust tests and Edge controls at 340 and 960 pixels. [Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50876843219) passed 28 Linux tests and 26 tests on each Mac architecture. Each preview started the native app and ran the offline WebKit check. These tests do not establish parity for desktop permissions, window management or live authentication.
+
+The Windows VM upgraded from 0.1.5 to 0.1.6. A separate portable demo opened the offline link, toggled pinning, added a tab, docked, collapsed, expanded, detached and closed one tab with another still visible. Pairing Companion Main changed the main window width from 1136 to 849 pixels and back to 1136. The panel collapsed and reopened. Live third-party websites and timed cache reuse remain manual checks.
+
+From tray-only startup, the real Windows tray menu opened a floating browser. After docking and collapsing, the same menu brought the main window forward and reopened the panel. Allow time for cold WebView initialization. In a separate two-window fixture the second maximized window took over when the first was minimized. On dismissal the second returned to maximized and the first recovered its 810-pixel width when restored. The synthetic Alt sequence required Escape to dismiss a system menu.
+
 | Feature | First review | Second review | Automated checks | Manual checks |
 | --- | --- | --- | --- | --- |
 | Companion Browser | Private view labels and external HTTPS boundary | IPC sender checks, profile isolation, tab lifetime and expiry | Rust URL and pixel bounds cases, Edge mock controls | Real links, site storage and cache expiry |
