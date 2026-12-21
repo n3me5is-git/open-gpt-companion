@@ -76,7 +76,7 @@ fn split(area:BoxPx, left:bool, width:i32, min:i32)->Option<(BoxPx,BoxPx)> {
 }
 #[derive(Clone,Copy)]
 struct Pair {
-    handle:usize, pid:u32, before:WINDOWPLACEMENT, placed:BoxPx,
+    handle:usize, pid:u32, before:WINDOWPLACEMENT, placed:BoxPx, edge:Option<(bool,i32)>,
 }
 fn rect(h:HWND)->Option<BoxPx>{
     let mut r=RECT::default();
@@ -143,6 +143,20 @@ fn eligible(h:HWND)->bool {
         IsZoomed(h)!=0 || rect(h)!=Some(m.rcMonitor.into())
     }
 }
+// Preserve the DWM frame correction and the untouched outside edge.
+fn shift_edge(mut peer:BoxPx,left:bool,delta:i32)->BoxPx{
+    if left{peer.0+=delta}else{peer.2+=delta}
+    peer
+}
+#[test]
+fn live_width_preserves_frame_offsets(){
+    let original=BoxPx(-7,0,842,1087);
+    for left in [true,false]{
+        let wider=shift_edge(original,left,if left{90}else{-90});
+        assert_eq!(wider,if left{BoxPx(83,0,842,1087)}else{BoxPx(-7,0,752,1087)});
+        assert_eq!(shift_edge(wider,left,if left{-90}else{90}),original);
+    }
+}
 impl Pair {
     fn is_main(&self) -> bool {
         self.pid == std::process::id() && self.handle == MAIN.load(SeqCst)
@@ -177,14 +191,43 @@ impl Pair {
         }
         if pid(h)!=owner{return None}
         let placed=rect(h)?;
-        let pair=Self{handle:h as usize,pid:owner,before,placed};
+        let pair=Self{handle:h as usize,pid:owner,before,placed,edge:None};
         if unsafe{IsZoomed(h)}!=0 || (placed.0-x).abs()>16 || (placed.2-r).abs()>16 {
             pair.restore();
             return None
         }
         Some(pair)
     }
+    fn follow_width(&mut self,bar:HWND,generation:usize){
+        let Some((left,previous))=self.edge else{return};
+        let (Some(panel),Some(m))=(rect(bar),info(bar)) else{return};
+        let area=BoxPx::from(m.rcWork);
+        if (left && panel.0!=area.0) || (!left && panel.2!=area.2){return}
+        let current=if left{panel.2}else{panel.0};
+        if current==previous{return}
+        let max=(area.2-area.0)*45/100;
+        let edge=if left{current.min(area.0+max)}else{current.max(area.2-max)};
+        let peer=self.handle as HWND;
+        if generation!=GENERATION.load(SeqCst) || pid(peer)!=self.pid || rect(peer)!=Some(self.placed)
+           || unsafe{IsIconic(peer)!=0 || IsZoomed(peer)!=0 || IsHungAppWindow(peer)!=0}{return}
+        let old=self.placed;
+        let BoxPx(x,y,r,b)=shift_edge(old,left,edge-previous);
+        let flags=SWP_NOACTIVATE|SWP_NOZORDER;
+        if r>x && edge!=previous {
+            unsafe{SetWindowPos(peer,std::ptr::null_mut(),x,y,r-x,b-y,flags);}
+        }
+        let Some(actual)=rect(peer) else{return};
+        self.placed=actual;
+        let accepted=previous+if left{actual.0-old.0}else{actual.2-old.2};
+        self.edge=Some((left,accepted));
+        // Respect the peer's minimum size. Do not overwrite another drag event.
+        if accepted!=current && rect(bar)==Some(panel) && generation==GENERATION.load(SeqCst){
+            let (x,r)=if left{(panel.0,accepted)}else{(accepted,panel.2)};
+            unsafe{SetWindowPos(bar,std::ptr::null_mut(),x,panel.1,r-x,panel.3-panel.1,flags);}
+        }
+    }
     fn align(&mut self,bar:HWND,left:bool){
+        self.edge=rect(bar).map(|p|(left,if left{p.2}else{p.0}));
         let peer=self.handle as HWND;
         if pid(peer)!=self.pid || rect(peer)!=Some(self.placed){return}
         let (Some(frame),Some(panel))=(visible_frame(peer),visible_frame(bar)) else{return};
@@ -361,6 +404,10 @@ pub fn watch(window:&tauri::Window){
     remember_main(window.app_handle());
     let window = window.clone();
     std::thread::spawn(move || {
+        let watcher=std::thread::current();
+        window.on_window_event(move|event|{
+            if active() && matches!(event,tauri::WindowEvent::Resized(_)){watcher.unpark()}
+        });
         let mut last=0;
         let mut notified = false;
         while unsafe{IsWindow(own as HWND)}!=0 {
@@ -372,7 +419,7 @@ pub fn watch(window:&tauri::Window){
                 }
             }
             let delay=if active() || notified || !MINIMIZED.lock().unwrap().is_empty(){180}else{400};
-            std::thread::sleep(std::time::Duration::from_millis(delay));
+            std::thread::park_timeout(std::time::Duration::from_millis(delay));
             let mut resumed=Vec::new();
             let mut minimized = MINIMIZED.lock().unwrap();
             minimized.retain(|p|{
@@ -415,6 +462,16 @@ pub fn watch(window:&tauri::Window){
                 }else if rect(old)!=Some(p.placed){
                     let _ = detach(generation);
                     last=old as usize;
+                    continue
+                }else if p.edge.is_some_and(|(left,x)|rect(h).is_some_and(|bar|x!=if left{bar.2}else{bar.0})){
+                    let _changing=Changing::begin();
+                    // Never hold the slot mutex across synchronous window messages.
+                    let peer={let mut slot=PAIR.lock().unwrap();
+                        if generation==GENERATION.load(SeqCst){slot.take()}else{None}};
+                    if let Some(mut peer)=peer{
+                        peer.follow_width(h,generation);
+                        publish(peer,generation);
+                    }
                     continue
                 }
             }

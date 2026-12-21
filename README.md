@@ -96,11 +96,16 @@ Enable **Settings → General → File manager context menu** and save. Disable 
 - In Windows Explorer, right-click one local file. Look under **Show more options** on Windows 11. Choose **Ask Open GPT Companion** and a window to start a new tab with your default profile and temporary chat preference. A starter prompt is editable.
 - **Send to → Open GPT Companion** and **Send to Chat** let you pick an existing tab. The selected tab in each window appears first. Shared Companion tabs appear once. Check the full path and profile before choosing **Attach file**. Close the picker to cancel.
 - Linux previews provide Nautilus scripts and a Dolphin service menu. macOS previews provide Finder Services. File manager discovery, permissions and menu layouts vary. Restart the file manager if needed.
+- The picker displays **Waiting for ChatGPT…** while looking for an editable composer and file control. If they do not appear within 15 seconds, check that you are signed in, the chat permits attachments and the editor is visible. You can cancel while waiting. Once the file has reached the website, closing the picker cannot recall it.
 - Attaching can immediately upload data to ChatGPT. The app does not submit the message. Check the attachment in the composer before sending. The handoff depends on ChatGPT's web controls, which can change. One file up to 512 MB per action. [OpenAI limits](https://help.openai.com/en/articles/8555545-file-uploads-faq) include lower caps for images and spreadsheets. Large files can take time and use memory in the WebView.
 
 ## Profiles and permissions
 
 Clearing cookies retains the profile entry. Removing a profile closes its tabs and clears local browsing data after confirmation. Windows protects saved session URLs with user-scoped DPAPI. WebView cookies remain under the browser engine's control. Keep profile directories private. In **Permissions**, Windows users can reset or change WebView2 permissions for ChatGPT per profile. System privacy settings still apply.
+
+## Windows appearance
+
+The desktop controls use blue highlights in both themes. Windows can use separate colors for the taskbar and applications. The running app follows the system theme for the tray and window icons and the application theme for Explorer file actions. On light backgrounds the logo is black with a white outline. The pinned Windows shortcut may keep the installation icon from the shell cache.
 
 ## Windows packages
 
