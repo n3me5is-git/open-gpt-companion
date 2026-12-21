@@ -476,6 +476,10 @@
     <h2>Companion Browser</h2>
     <label>{t('Open external links in private tabs','Apri i link esterni in schede private')}<input id="enable-reader" type="checkbox" bind:checked={draft.references}/></label>
     {#if draft.references}
+     <label>{t('Default panel width','Larghezza predefinita pannello')}
+      <input type="range" min="50" max="150" step="1" bind:value={draft.browserWidth}/>
+      <output>{draft.browserWidth??100}%</output>
+     </label>
      <label>{t('New tab page','Pagina nuova scheda')}
       <select value={draft.browserHome==='about:blank'?'blank':draft.browserHome==='https://www.google.com/'?'google':'custom'} onchange={e=>draft!.browserHome=e.currentTarget.value==='blank'?'about:blank':e.currentTarget.value==='google'?'https://www.google.com/':''}>
        <option value="blank">about:blank</option><option value="google">Google</option><option value="custom">{t('Custom','Personalizzata')}</option>

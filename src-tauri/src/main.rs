@@ -826,7 +826,7 @@ fn main() {
             }
             reader::sweep(app.handle());
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"nnSeconds":3,"newOnClose":false,"temporary":false,
-              "browserHome":"about:blank","references":false,"referenceCache":false,"cacheHours":1,"allowPopups":false,"dockMain":true,"collapseOnSide":false,
+              "browserWidth":100,"browserHome":"about:blank","references":false,"referenceCache":false,"cacheHours":1,"allowPopups":false,"dockMain":true,"collapseOnSide":false,
               "pins":[true,true],"nn":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
               "checkUpdates":cfg!(windows),"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
@@ -851,6 +851,7 @@ fn main() {
                 prefs["temporary"]=json!(false);
             }
             if *diagnostics::DEMO{prefs["css"]=json!("");prefs["js"]=json!("")}
+            reader::configure_width(&prefs);
             let mut session=Session{prefs,..Default::default()};
             session::load(app.handle(), &mut session);
             app.manage(State(Mutex::new(session),Mutex::new(())));

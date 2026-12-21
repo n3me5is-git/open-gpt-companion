@@ -43,11 +43,18 @@ fn home(app:&AppHandle)->Url{
     address(crate::settings(app)["browserHome"].as_str().unwrap_or("about:blank"))
         .unwrap_or_else(|_|Url::parse("about:blank").unwrap())
 }
-fn panel(width:u32,dpi:f64)->u32{
-    (width as f64*0.40).clamp(320.*dpi,680.*dpi).round().min(width as f64*0.60) as u32
+static SCALE:AtomicU64=AtomicU64::new(100);
+pub fn configure_width(prefs:&Value){
+    SCALE.store(prefs["browserWidth"].as_u64().unwrap_or(100).clamp(50,150),SeqCst);
 }
+fn scaled_panel(width:u32,dpi:f64,scale:u64)->u32{
+    let base=(width as f64*0.40).clamp(320.*dpi,680.*dpi).min(width as f64*0.60);
+    (base*scale.clamp(50,150) as f64/100.).round() as u32
+}
+fn panel(width:u32,dpi:f64)->u32{scaled_panel(width,dpi,SCALE.load(SeqCst))}
+fn grip(dpi:f64)->u32{(8.*dpi).round() as u32}
 pub fn reserved(w:&Window,width:u32,dpi:f64)->u32{
-    if w.label()=="main" && DOCKED.load(SeqCst) && !collapsed(){panel(width,dpi)}else{0}
+    if w.label()=="main" && DOCKED.load(SeqCst) && !collapsed(){panel(width,dpi)+grip(dpi)}else{0}
 }
 fn bounds(w:&Window)->Result<tauri::Rect,String>{
     let s=w.inner_size().map_err(err)?;
@@ -218,6 +225,7 @@ impl Reader{
             return self.sync(app,false)
         }
         self.active.clear();
+        configure_width(&settings);
         if let Some(w)=app.get_window("reader"){let _=w.hide();}
         if DOCKED.load(SeqCst){self.dock(app,false)?;}
         COLLAPSED.store(false,SeqCst);
@@ -244,7 +252,7 @@ impl Reader{
             Some(json!({"id":id,"address":address,"title":title,"loading":LOADING.lock().unwrap().contains(id)}))
         }).collect::<Vec<_>>();
         let prefs=crate::settings(app);
-        json!({"active":self.active,"tabs":tabs,"docked":DOCKED.load(SeqCst),"collapsed":collapsed(),
+        json!({"enabled":prefs["references"]==true,"scale":SCALE.load(SeqCst),"active":self.active,"tabs":tabs,"docked":DOCKED.load(SeqCst),"collapsed":collapsed(),
             "maximized":app.get_window("reader").is_some_and(|w|w.is_maximized().unwrap_or(false)),
             "hardReload":cfg!(windows),"pin":self.pin,"dark":prefs["dark"],"it":prefs["language"]=="it","demo":*crate::diagnostics::DEMO})
     }
@@ -278,6 +286,7 @@ pub fn close_all(app:&AppHandle,keep:bool){
     });
 }
 pub fn saved(app:&AppHandle,old:&Value,p:&Value){
+    if old["browserWidth"]!=p["browserWidth"]{configure_width(p);layout(app)}
     if p["references"]!=true{close_all(app,false)}
     else if old["referenceCache"]!=p["referenceCache"]||old["cacheHours"]!=p["cacheHours"]{
         let a=app.clone();
@@ -340,6 +349,24 @@ pub async fn reference_action(webview:Webview,action:String,id:String)->Result<V
         let mut s=STATE.lock().unwrap();
         if app.try_state::<crate::State>().is_none(){return Err("Starting".into())}
         if action=="state"{return Ok(s.state(&app))}
+        if win=="main" && matches!(action.as_str(),"panel"|"window"){
+            if crate::settings(&app)["references"]!=true{return Err("Browser disabled".into())}
+            let dock=action=="panel";
+            if s.tabs.is_empty(){
+                let w=ensure_window(&app)?;
+                let v=s.view(&app,&w,Some(home(&app)))?;
+                EPOCH.fetch_add(1,SeqCst);
+                if let Some(old)=s.keeper.take().and_then(|key|app.get_webview(&key)){let _=old.close();}
+                s.active=v.label().to_owned();
+                let key=s.active.clone();
+                s.tabs.push(key);
+            }
+            COLLAPSED.store(false,SeqCst);
+            AUTO.store(false,SeqCst);
+            if DOCKED.load(SeqCst)!=dock{s.dock(&app,dock)?}else{s.sync(&app,true)?}
+            refresh(&app);
+            return Ok(s.state(&app))
+        }
         if win!=host() || s.tabs.is_empty(){return Err("Inactive window".into())}
         let active=app.get_webview(&s.active).ok_or("Missing reference")?;
         match action.as_str(){
@@ -354,6 +381,14 @@ pub async fn reference_action(webview:Webview,action:String,id:String)->Result<V
                 AUTO.store(false,SeqCst);
                 COLLAPSED.store(false,SeqCst);
                 s.dock(&app,win!="main")?;
+            }
+            "width" if win=="main" && !collapsed()=>{
+                let scale=id.parse::<u64>().map_err(err)?.clamp(50,150);
+                SCALE.store(scale,SeqCst);
+                let w=root_window(&app)?;
+                crate::browser::resize_chat(&w);
+                resize(&w);
+                return Ok(s.state(&app))
             }
             "collapse" if win=="main"=>{
                 let hide=!collapsed();
@@ -433,6 +468,9 @@ mod tests{
     }
     #[test]
     fn panel_uses_physical_pixels(){
+        assert_eq!(scaled_panel(900,1.,0),180);
+        assert_eq!(scaled_panel(900,1.,999),540);
+        assert_eq!(scaled_panel(3200,2.,150),1920);
         assert_eq!(panel(900,1.),360);
         assert_eq!(panel(3200,2.),1280);
         assert_eq!(panel(2100,1.),680);

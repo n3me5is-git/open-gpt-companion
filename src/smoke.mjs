@@ -41,7 +41,22 @@ try {
     return
    }
    const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.6',settings:{references:false,browserHome:'about:blank',dockMain:true,collapseOnSide:false,allowPopups:false,referenceCache:false,cacheHours:1,restore:true,duplicateSaved:false,checkUpdates:true,language:'en',webLanguage:'en-US',dark:false,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,keepSelectedReady:true,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
-   window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,data})=>{
+   window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,data,id}={})=>{
+    if(location.hash==='#panel'){
+     state.win='main'
+     if(cmd==='reference_action'){
+      const reader=window.reader??={enabled:true,scale:100,tabs:[],active:'',docked:false,collapsed:false}
+      if(action==='panel'||action==='window'){
+       reader.active='one'
+       reader.tabs=[{id:'one',address:'about:blank',title:'Example'}]
+       reader.docked=action==='panel'
+      }
+      if(action==='width')reader.scale=Number(id)
+      if(action==='collapse')reader.collapsed=!reader.collapsed
+      if(action==='close-all'){reader.active='';reader.tabs=[];reader.docked=false}
+      return structuredClone(reader)
+     }
+    }
     if(cmd!=='dispatch')return 1
     if(action==='popup')return new Promise(resolve=>{
      const menu=document.createElement('div')
@@ -314,6 +329,32 @@ try {
     expected.push(action)
     await expect.poll(()=>page.evaluate(()=>window.readerActions.map(call=>call.action))).toEqual(expected)
    }
+  }
+  if(width===960){
+   await page.goto('http://localhost/?panel#panel')
+   const panel=page.getByTitle('Open panel',{exact:true})
+   const separate=page.getByTitle('Open Companion Browser window')
+   await expect(separate).toBeVisible()
+   await panel.click()
+   const grip=page.getByRole('slider',{name:'Panel width'})
+   await expect(grip).toBeVisible()
+   await expect(page.locator('.browser').getByTitle('Minimize')).toHaveCount(0)
+   await grip.press('End')
+   await expect(grip).toHaveAttribute('aria-valuenow','150')
+   const box=await grip.boundingBox()
+   await page.mouse.move(box.x+4,box.y+40)
+   await page.mouse.down()
+   await page.mouse.move(900,box.y+40,{steps:5})
+   await page.mouse.up()
+   await expect(grip).toHaveAttribute('aria-valuenow','50')
+   await page.getByTitle('Collapse panel').click()
+   await expect(grip).toHaveCount(0)
+   await panel.click()
+   await page.getByTitle('Close Companion Browser').click()
+   await expect(panel).toBeVisible()
+   await separate.click()
+   await expect(panel).toBeVisible()
+   await expect(separate).toBeVisible()
   }
   await page.goto('http://localhost/?commands')
   await expect(page.getByRole('menuitem')).toHaveCount(5)

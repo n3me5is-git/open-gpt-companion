@@ -17,9 +17,32 @@
  import PanelRight from '@lucide/svelte/icons/panel-right'
  import AppWindow from '@lucide/svelte/icons/app-window'
  let {floating=false}:{floating?:boolean}=$props()
- type State={active:string,tabs:{id:string,title:string,address:string,loading:boolean}[],it:boolean,docked:boolean,collapsed:boolean,dark:boolean,pin:boolean,demo:boolean,maximized:boolean,hardReload:boolean}
+ type State={enabled:boolean,scale:number,active:string,tabs:{id:string,title:string,address:string,loading:boolean}[],it:boolean,docked:boolean,collapsed:boolean,dark:boolean,pin:boolean,demo:boolean,maximized:boolean,hardReload:boolean}
  let s=$state<State>()
  let field=$state<HTMLInputElement>(),bar=$state<HTMLDivElement>()
+ let viewport=$state(window.innerWidth)
+ let dragging=$state(false)
+ let preview=$state<number>()
+ const base=$derived(Math.min(viewport*.6,Math.max(320,Math.min(680,viewport*.4))))
+ const scale=$derived(preview??s?.scale??100)
+ const width=$derived(base*scale/100)
+ let queued:number|undefined
+ let resizing=false
+ async function resize(value:number){
+  preview=queued=Math.min(150,Math.max(50,Math.round(value)))
+  if(resizing)return
+  resizing=true
+  try{
+   while(queued!==undefined){
+    const target:number=queued
+    queued=undefined
+    await run('width',String(target))
+   }
+  }finally{resizing=false;preview=undefined}
+ }
+ function drag(e:PointerEvent){
+  if(dragging)void resize((viewport-e.clientX-4)*100/base)
+ }
  let failed=$state(false)
  let seq=0,previous='',last=''
  const t=(en:string,it:string)=>s?.it?it:en
@@ -65,13 +88,26 @@
   return ()=>{void ready.then(off=>off())}
  })
 </script>
+<svelte:window bind:innerWidth={viewport}/>
+{#if !floating && s?.enabled}
+  <button title={s.docked&&!s.collapsed?t('Collapse panel','Comprimi pannello'):t('Open panel','Apri pannello')} onclick={()=>run(s?.docked?'collapse':'panel')}>{#if s.docked&&!s.collapsed}<PanelRightClose/>{:else}<PanelRightOpen/>{/if}</button>
+  <button title={s.docked?t('Undock','Sgancia'):t('Open Companion Browser window','Apri finestra Companion Browser')} onclick={()=>run('window')}><AppWindow/></button>
+{/if}
 {#if s && active && s.docked!==floating}
- {#if !floating}
-  <button title={s.collapsed?t('Open panel','Apri pannello'):t('Collapse panel','Comprimi pannello')} onclick={()=>run('collapse')}>{#if s.collapsed}<PanelRightOpen/>{:else}<PanelRightClose/>{/if}</button>
-  <button title={t('Undock','Sgancia')} onclick={()=>run('dock')}><AppWindow/></button>
- {/if}
  {#if floating||!s.collapsed}
- <section class={["shell browser",{light:!s.dark,floating}]} aria-label="Companion Browser">
+ {#if !floating}
+  <div class={['splitter',{dragging}]} role="slider" tabindex="0" aria-label={t('Panel width','Larghezza pannello')} aria-valuemin="50" aria-valuemax="150" aria-valuenow={scale} aria-valuetext={scale+'%'} style:right={width+'px'}
+    onpointerdown={e=>{if(e.button===0){e.currentTarget.setPointerCapture(e.pointerId);dragging=true}}}
+    onpointermove={drag} onlostpointercapture={()=>dragging=false}
+    ondblclick={()=>resize(100)}
+    onkeydown={e=>{
+     if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+      e.preventDefault()
+      void resize(e.key==='Home'?50:e.key==='End'?150:scale+(e.key==='ArrowLeft'?1:-1))
+     }
+    }}></div>
+ {/if}
+ <section style:width={floating?'100vw':width+'px'} class={["shell browser",{light:!s.dark,floating}]} aria-label="Companion Browser">
   <div class="top" data-tauri-drag-region>
    <div class="strip" bind:this={bar} role="tablist">
     {#each s.tabs as tab (tab.id)}
@@ -110,7 +146,10 @@
  {/if}
 {/if}
 <style>
- .browser{position:fixed;right:0;top:44px;width:min(60vw,clamp(320px,40vw,680px));height:76px;border-left:1px solid var(--hover);padding:0 4px;font-size:12px;container-type:inline-size}
+ .splitter{position:fixed;top:44px;bottom:0;width:8px;cursor:col-resize;touch-action:none;display:grid;place-items:center;z-index:2}
+ .splitter::after{content:'';width:3px;height:40px;border-radius:4px;background:var(--sub)}
+ .splitter:hover::after,.splitter:focus-visible::after,.dragging::after{background:var(--accent);height:72px}
+ .browser{position:fixed;right:0;top:44px;height:76px;border-left:1px solid var(--hover);padding:0 4px;font-size:12px;container-type:inline-size}
  .floating{top:0;width:100vw;height:100dvh;border:0}
  .top,.controls,.item{display:flex;align-items:center;gap:1px}
  .top{height:39px}.controls{height:37px;padding-bottom:5px}
@@ -122,5 +161,6 @@
  .browser .name{width:auto;flex:1;padding-left:7px}
  span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  input{flex:1;width:0;height:28px;padding:0 7px;margin:0 2px}
+ @container(max-width:215px){.space{min-width:0}.controls{gap:0}.browser button{width:20px}.browser input{padding:0 2px}}
  @container(max-width:290px){.browser button{width:22px}.browser .name{width:auto}}
 </style>
