@@ -13,7 +13,6 @@
  import Ellipsis from '@lucide/svelte/icons/ellipsis'
  import MessageCircleDashed from '@lucide/svelte/icons/message-circle-dashed'
  import Settings2 from '@lucide/svelte/icons/settings-2'
- import ArrowRight from '@lucide/svelte/icons/arrow-right'
  import ArrowLeft from '@lucide/svelte/icons/arrow-left'
  import Check from '@lucide/svelte/icons/check'
  import Sun from '@lucide/svelte/icons/sun'
@@ -167,10 +166,13 @@
   const selected=tab.id===snapshot.active
   if(!id){
    command('new');command('temp')
+   add('')
+  }else if(selected){
    if(snapshot.settings.navigation){
-    add(t('Back','Indietro'),()=>act('back'))
-    add(t('Forward','Avanti'),()=>act('forward'))
+    add(t('Back','Indietro'),()=>act('back',{id:tab.id}))
+    add(t('Forward','Avanti'),()=>act('forward',{id:tab.id}))
    }
+   add(label('reload'),()=>act('reload',{id:tab.id}))
    add('')
   }
   if(snapshot.settings.accounts.length>1){
@@ -180,7 +182,6 @@
     void show('profile')
    })
   }
-  if(selected)add(label('reload'),()=>act('reload',{id:tab.id}))
   for(const a of ['move','copy']){
    if(a==='copy'&&(!tab.saved||tab.temporary))continue
    for(const w of targets)add(label(a)+' '+label(w),()=>act(a,{id:tab.id,target:w}))
@@ -285,7 +286,7 @@
   draft.accounts.push(value);account='';error=''
  }
 </script>
-<svelte:window onkeydown={key}/>
+<svelte:window onkeydown={key} oncontextmenu={event=>event.preventDefault()}/>
 <div class={['shell',{light:(draft??snapshot?.settings)?.dark!==true}]}>
 {#if snapshot}
 <header data-tauri-drag-region>
@@ -293,10 +294,6 @@
   <button title={label('cancel')} onclick={()=>show('')}><ArrowLeft/></button>
   <strong data-tauri-drag-region>{draft?label('settings'):label(snapshot.win)}</strong>
  {:else}
-  {#if snapshot.settings.navigation}
-   <button class="wide" title={t('Back','Indietro')} onclick={()=>act('back')}><ArrowLeft/></button>
-   <button class="wide" title={t('Forward','Avanti')} onclick={()=>act('forward')}><ArrowRight/></button>
-  {/if}
   <button title={label('tabs')} onclick={()=>show('tabs')}><ChevronDown/></button>
   <div class="strip" data-tauri-drag-region onwheel={e=>{e.currentTarget.scrollLeft+=e.deltaY}}>
   {#each snapshot.tabs as tab(tab.id)}

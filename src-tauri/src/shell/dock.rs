@@ -8,6 +8,7 @@ use windows_sys::Win32::{
 };
 
 static FLOAT:Mutex<Option<BoxPx>>=Mutex::new(None);
+static PREPARING:AtomicBool=AtomicBool::new(false);
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 // Some frameworks overwrite rcNormalPosition with their own cached bounds on restore.
 static MINIMIZED:Mutex<Vec<Pair>>=Mutex::new(Vec::new());
@@ -47,14 +48,18 @@ fn info(h:HWND)->Option<MONITORINFO>{
     m.cbSize=std::mem::size_of::<MONITORINFO>() as u32;
     unsafe{(GetMonitorInfoW(MonitorFromWindow(h,MONITOR_DEFAULTTONEAREST),&mut m)!=0).then_some(m)}
 }
+fn resizable(style:u32,ex:u32,zoomed:bool)->bool{
+    // Chromium and Electron can draw their own title bar without WS_CAPTION.
+    ex & (WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE)==0 && style & WS_CHILD==0 &&
+        (style & WS_THICKFRAME!=0 || (zoomed && style & WS_MAXIMIZEBOX!=0))
+}
 fn eligible(h:HWND)->bool {
     unsafe {
         if h.is_null() || pid(h)==std::process::id() || IsWindowVisible(h)==0 ||
             IsIconic(h)!=0 || IsHungAppWindow(h)!=0 || !GetWindow(h,GW_OWNER).is_null() {return false}
         let style=GetWindowLongW(h,GWL_STYLE) as u32;
         let ex=GetWindowLongW(h,GWL_EXSTYLE) as u32;
-        if style & WS_THICKFRAME==0 || style & WS_CAPTION!=WS_CAPTION ||
-           ex & (WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE)!=0 {return false}
+        if !resizable(style,ex,IsZoomed(h)!=0){return false}
         let Some(m)=info(h) else {return false};
         IsZoomed(h)!=0 || rect(h)!=Some(m.rcMonitor.into())
     }
@@ -75,13 +80,23 @@ impl Pair {
         next.rcNormalPosition=RECT{left:x-dx,top:y-dy,right:r-dx,bottom:b-dy};
         let owner=pid(h);
         if unsafe{SetWindowPlacement(h,&next)}==0{return None}
-        // A maximized window may restore its cached normal bounds first.
-        if rect(h)!=Some(target) && pid(h)==owner && unsafe{IsIconic(h)}==0 {
-            unsafe{SetWindowPos(h,std::ptr::null_mut(),x,y,r-x,b-y,SWP_NOACTIVATE|SWP_NOZORDER);}
+        // A maximized custom frame may keep its maximized state or restore
+        // cached bounds after WM_SIZE. Finish restoring before sizing it.
+        if pid(h)!=owner{return None}
+        if unsafe{IsZoomed(h)}!=0 {unsafe{ShowWindow(h,SW_RESTORE);}}
+        for attempt in 0..3 {
+            if pid(h)!=owner || unsafe{IsIconic(h)}!=0 {break}
+            if rect(h)!=Some(target) {
+                unsafe{SetWindowPos(h,std::ptr::null_mut(),x,y,r-x,b-y,SWP_NOACTIVATE|SWP_NOZORDER);}
+            }
+            if attempt==2 {break}
+            std::thread::sleep(std::time::Duration::from_millis(32));
+            if rect(h)==Some(target){break}
         }
+        if pid(h)!=owner{return None}
         let placed=rect(h)?;
         let pair=Self{handle:h as usize,pid:owner,before,placed};
-        if (placed.0-x).abs()>16 || (placed.2-r).abs()>16 {
+        if unsafe{IsZoomed(h)}!=0 || (placed.0-x).abs()>16 || (placed.2-r).abs()>16 {
             pair.restore();
             return None
         }
@@ -119,24 +134,45 @@ pub fn undock(window:&tauri::Window){
     }
 }
 
-pub fn start(window:&tauri::Window, side:&str, width:i32, candidate:usize){
-    if !matches!(side,"left"|"right") || active(){return}
-    let Ok(handle)=window.hwnd() else{return};
+// Keep the watcher from interpreting the intentionally hidden preparation
+// phase as a request to release the other window.
+pub fn show(window:&tauri::Window,side:&str,width:i32,candidate:usize)->tauri::Result<bool>{
+    PREPARING.store(true,SeqCst);
+    let paired=prepare(window,side,width,candidate).is_some();
+    let result=window.show();
+    if result.is_err(){undock(window)}
+    PREPARING.store(false,SeqCst);
+    result.map(|_|paired)
+}
+fn prepare(window:&tauri::Window,side:&str,width:i32,candidate:usize)->Option<()>{
+    if active(){return Some(())}
+    let handle=window.hwnd().ok()?.0;
     let fg=candidate as HWND;
-    let anchor=if eligible(fg){fg}else{handle.0};
-    let Some(m)=info(anchor) else{return};
+    if !eligible(fg){return None}
+    let original=rect(handle)?;
+    let m=info(fg)?;
     let scale=window.monitor_from_point(m.rcWork.left as f64+1.,m.rcWork.top as f64+1.)
         .ok().flatten().map(|m|m.scale_factor()).unwrap_or(1.);
-    let Some((bar,other))=split(m.rcWork.into(),side=="left",
-        (width.clamp(360,720) as f64*scale).round() as i32,(360.*scale).ceil() as i32) else{return};
-    if ACTIVE.swap(true,SeqCst){return}
-    *FLOAT.lock().unwrap()=rect(handle.0);
+    let min=(360.*scale).ceil() as i32;
+    let area=BoxPx::from(m.rcWork);
+    let (mut bar,other)=split(area,side=="left",(width.clamp(360,720) as f64*scale).round() as i32,min)?;
+    let pair=Pair::attach(fg,other).or_else(||{
+        // A large minimum width on the peer can leave less room than requested.
+        if bar.2-bar.0<=min{return None}
+        let (compact,target)=split(area,side=="left",min,min)?;
+        bar=compact;
+        Pair::attach(fg,target)
+    })?;
     let BoxPx(x,y,r,b)=bar;
-    if unsafe{SetWindowPos(handle.0,std::ptr::null_mut(),x,y,r-x,b-y,SWP_NOACTIVATE|SWP_NOZORDER)}==0 {
-        ACTIVE.store(false,SeqCst);return
+    *FLOAT.lock().unwrap()=Some(original);
+    *PAIR.lock().unwrap()=Some(pair);
+    ACTIVE.store(true,SeqCst);
+    for _ in 0..2 {
+        if unsafe{SetWindowPos(handle,std::ptr::null_mut(),x,y,r-x,b-y,SWP_NOACTIVATE|SWP_NOZORDER)}==0{break}
+        if rect(handle)==Some(bar){return Some(())}
     }
-    let mut slot=PAIR.lock().unwrap();
-    if active() && slot.is_none(){*slot=Pair::attach(fg,other)}
+    undock(window);
+    None
 }
 
 pub fn watch(window:&tauri::Window){
@@ -159,6 +195,7 @@ pub fn watch(window:&tauri::Window){
                 // Only intervene if the framework reapplied exactly our paired rectangle.
                 if rect(p.handle as HWND)==Some(p.placed){p.restore()}
             }
+            if PREPARING.load(SeqCst){continue}
             if !active(){last=0;continue}
             let h=own as HWND;
             if unsafe{IsWindowVisible(h)==0 || IsIconic(h)!=0 || IsZoomed(h)!=0}{stop();continue}
@@ -205,6 +242,14 @@ pub fn watch(window:&tauri::Window){
     });
 }
 
+#[test]
+fn custom_frames_can_pair_without_a_caption(){
+    assert!(resizable(WS_THICKFRAME|WS_MAXIMIZEBOX,0,true));
+    assert!(resizable(WS_THICKFRAME,0,false));
+    assert!(!resizable(WS_THICKFRAME,WS_EX_TOOLWINDOW,true));
+    assert!(!resizable(WS_THICKFRAME|WS_CHILD,0,true));
+    assert!(!resizable(WS_CAPTION,0,false));
+}
 #[test]
 fn respects_work_area_and_minimum_width(){
     let area=BoxPx(-1920,40,0,1080);

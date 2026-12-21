@@ -517,7 +517,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             window.hide().map_err(|e| e.to_string())?;
             shell::dock::undock(&window);
         }
-        "back" | "forward" if s.prefs["navigation"]==true => {
+        "back" | "forward" if s.prefs["navigation"]==true && id==active => {
             browser::navigate(a,&active,action=="back",it)?;
         }
         "maximize" => {
@@ -589,6 +589,9 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             }
         }
         "reload" | "quit" => {
+            if action=="reload" && data["all"]!=true && id!=active {
+                return Ok(snapshot(a,&old,i));
+            }
             if confirm(it) {
                 if action=="quit" || data["all"]==true {
                     shell::dock::stop();

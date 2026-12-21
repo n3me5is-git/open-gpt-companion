@@ -6,6 +6,8 @@ For every change, review the implementation first, then re-read the final diff f
 
 | Feature | First review | Second review | Automated coverage | Remaining checks |
 | --- | --- | --- | --- | --- |
+| Side panel | Size peer before showing window | Custom frames, minimum width and restoration | Rust split and style checks | Real Codex at different scales |
+| Browser menu | Disable default WebView2 menu | Active tab scope and stale targets | Edge window and tab menu tests | Native browser right-click |
 | Companion close | Confirm the other visible viewer | Revalidate after dialog, hide and undock owner | Rust swap, hidden peer and reopen | Native dialog and window visibility |
 | Active tab fallback | Prefer existing tab unless configured | Background isolation and temporary defaults | Rust in all three windows, Edge preference round trip | Live drafts |
 | Worldwide Google cookie scope | Offline published domain set | Exact suffix boundary, no values inspected | Rust regional and unrelated host fixtures | Disposable signed-in profile |

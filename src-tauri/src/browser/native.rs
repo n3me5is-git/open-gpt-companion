@@ -158,6 +158,7 @@ pub(super) fn attach(v: &Webview) -> Result {
         let controller = platform.controller();
         let install = || -> windows_core::Result<()> {
             let mut token = 0;
+            controller.CoreWebView2()?.Settings()?.SetAreDefaultContextMenusEnabled(false)?;
             controller.CoreWebView2()?.add_NavigationCompleted(
                 &NavigationCompletedEventHandler::create(Box::new(move |_,args|{
                     if let Some(args)=args{

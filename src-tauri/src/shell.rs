@@ -99,15 +99,19 @@ pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
     if i > 0 {
         let _ = w.set_skip_taskbar(true);
     }
-    let _ = w.unminimize();
-    if w.show().is_err() {
-        return;
-    }
-    if !visible && win=="first" && !w.is_maximized().unwrap_or(true) {
-        let prefs=crate::settings(app);
-        dock::start(&w,prefs["dock"].as_str().unwrap_or("off"),
-            prefs["dockWidth"].as_i64().unwrap_or(420) as i32,candidate);
-    }
+    if w.is_minimized().unwrap_or(false){let _=w.unminimize();}
+    let prefs=crate::settings(app);
+    let side=prefs["dock"].as_str().unwrap_or("off");
+    if !visible && win=="first" && matches!(side,"left"|"right") && !w.is_maximized().unwrap_or(true){
+        let result=dock::show(&w,side,prefs["dockWidth"].as_i64().unwrap_or(420) as i32,candidate);
+        let Ok(paired)=result else{return};
+        crate::diagnostics::record(win,"dock",paired,0);
+        if !paired {
+            let _=app.emit_to(win,"shell-error",if prefs["language"]=="it"{
+                "Affiancamento non disponibile. Finestra libera."
+            }else{"Could not resize the active window. Using free placement."});
+        }
+    }else if w.show().is_err(){return}
     let _ = w.set_focus();
     if let Ok(h) = w.hwnd() {
         unsafe {
