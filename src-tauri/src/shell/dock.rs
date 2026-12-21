@@ -16,6 +16,7 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 static MINIMIZED:Mutex<Vec<Pair>>=Mutex::new(Vec::new());
 static PAIR: Mutex<Option<Pair>> = Mutex::new(None);
 pub fn active() -> bool { ACTIVE.load(SeqCst) }
+static READER: AtomicUsize = AtomicUsize::new(0);
 static MAIN: AtomicUsize = AtomicUsize::new(0);
 static ALLOW_MAIN: AtomicBool = AtomicBool::new(true);
 static MAIN_PAIRED: AtomicBool = AtomicBool::new(false);
@@ -24,6 +25,7 @@ static CHANGING: AtomicUsize = AtomicUsize::new(0);
 static GENERATION: AtomicUsize = AtomicUsize::new(0);
 
 fn remember_main(app: &tauri::AppHandle) {
+    READER.store(app.get_window("reader").and_then(|w|w.hwnd().ok()).map_or(0,|h|h.0 as usize),SeqCst);
     let handle = app.get_window("main").and_then(|w| w.hwnd().ok());
     MAIN.store(handle.map_or(0, |h| h.0 as usize), SeqCst);
 }
@@ -51,6 +53,7 @@ impl Drop for Changing {
 pub(super) fn transient(label: &str) -> bool {
     match label {
         "first" => active() || PREPARING.load(SeqCst) || CHANGING.load(SeqCst) != 0,
+        "reader" => CHANGING.load(SeqCst)!=0 || PAIR.try_lock().map_or(true,|pair|pair.as_ref().is_some_and(|p|p.handle==READER.load(SeqCst))),
         "main" => main_paired() || MAIN_PENDING.load(SeqCst) || CHANGING.load(SeqCst) != 0,
         _ => false,
     }
@@ -110,7 +113,7 @@ fn resizable(style:u32,ex:u32,zoomed:bool)->bool{
 }
 fn allowed_owner(handle: usize, owner: u32, main: usize, enabled: bool) -> bool {
     handle != 0 && owner != 0 &&
-        (owner != std::process::id() || (enabled && handle == main))
+        (owner != std::process::id() || handle==READER.load(SeqCst) || (enabled && handle == main))
 }
 fn eligible(h:HWND)->bool {
     unsafe {
@@ -258,6 +261,7 @@ pub fn show(window:&tauri::Window,side:&str,width:i32,candidate:usize)->tauri::R
     result.map(|_|paired && active())
 }
 fn prepare(window:&tauri::Window,side:&str,width:i32,candidate:usize)->Option<()>{
+    remember_main(window.app_handle());
     if active(){return Some(())}
     let generation = GENERATION.load(SeqCst);
     let handle=window.hwnd().ok()?.0;

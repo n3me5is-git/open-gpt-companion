@@ -5,7 +5,9 @@
  import ArrowLeft from '@lucide/svelte/icons/arrow-left'
  import ArrowRight from '@lucide/svelte/icons/arrow-right'
  import RotateCw from '@lucide/svelte/icons/rotate-cw'
- import Square from '@lucide/svelte/icons/square'
+ import Minus from '@lucide/svelte/icons/minus'
+ import Maximize2 from '@lucide/svelte/icons/maximize-2'
+ import Minimize2 from '@lucide/svelte/icons/minimize-2'
  import Pin from '@lucide/svelte/icons/pin'
  import Plus from '@lucide/svelte/icons/plus'
  import X from '@lucide/svelte/icons/x'
@@ -15,13 +17,21 @@
  import PanelRight from '@lucide/svelte/icons/panel-right'
  import AppWindow from '@lucide/svelte/icons/app-window'
  let {floating=false}:{floating?:boolean}=$props()
- type State={active:string,tabs:{id:string,title:string,address:string}[],it:boolean,docked:boolean,collapsed:boolean,dark:boolean,pin:boolean,demo:boolean}
+ type State={active:string,tabs:{id:string,title:string,address:string,loading:boolean}[],it:boolean,docked:boolean,collapsed:boolean,dark:boolean,pin:boolean,demo:boolean,maximized:boolean,hardReload:boolean}
  let s=$state<State>()
  let field=$state<HTMLInputElement>(),bar=$state<HTMLDivElement>()
+ let failed=$state(false)
  let seq=0,previous='',last=''
  const t=(en:string,it:string)=>s?.it?it:en
  const active=$derived(s?.tabs.find(v=>v.id===s?.active))
+ async function reloadMenu(e:MouseEvent){
+  e.preventDefault()
+  if(!s?.hardReload||!active||active.loading)return
+  const r=(e.currentTarget as HTMLElement).getBoundingClientRect()
+  await run('reload-menu',JSON.stringify({tab:active.id,x:r.left,y:r.bottom}))
+ }
  async function run(action:string,id=''){
+  if(action!=='state')failed=false
   const n=++seq
   try{
    const next=await invoke<State>('reference_action',{action,id})
@@ -42,6 +52,7 @@
     previous=next.active
    }
   }catch{
+   if(action==='reload-menu')failed=true
    if(action==='navigate'&&field){
     field.setCustomValidity(t('Enter an external HTTPS address or about:blank.','Inserisci un indirizzo HTTPS esterno oppure about:blank.'))
     field.reportValidity()
@@ -75,14 +86,20 @@
    {#if floating}
     <button title={t('Always on top','Sempre in primo piano')} aria-pressed={s.pin} onclick={()=>run('pin')}><Pin/></button>
     <button title={t('Dock','Aggancia')} onclick={()=>run('dock')}><PanelRight/></button>
+    <button title={t('Minimize','Riduci a icona')} onclick={()=>run('minimize')}><Minus/></button>
+    <button title={s.maximized?t('Restore','Ripristina'):t('Maximize','Ingrandisci')} onclick={()=>run('maximize')}>{#if s.maximized}<Minimize2/>{:else}<Maximize2/>{/if}</button>
    {/if}
    <button title={t('Close Companion Browser','Chiudi Companion Browser')} onclick={()=>run('close-all')}><X/></button>
   </div>
   <div class="controls">
    <button title={t('Back','Indietro')} onclick={()=>run('back')}><ArrowLeft/></button>
    <button title={t('Forward','Avanti')} onclick={()=>run('forward')}><ArrowRight/></button>
-   <button title={t('Stop','Interrompi')} onclick={()=>run('stop')}><Square/></button>
-   <button title={t('Reload','Ricarica')} onclick={()=>run('reload')}><RotateCw/></button>
+   {#if active.loading}
+    <button title={t('Stop','Interrompi')} onclick={()=>run('stop')}><X/></button>
+   {:else}
+    <button title={t('Reload','Ricarica')} onclick={()=>run('reload')} oncontextmenu={reloadMenu}><RotateCw/></button>
+   {/if}
+   {#if failed}<button aria-live="polite" title={t('Reload failed','Ricarica non riuscita')} onclick={()=>failed=false}>!</button>{/if}
    <input bind:this={field} disabled={s.demo} aria-label={t('Address','Indirizzo')} autocomplete="off" spellcheck="false" placeholder={t('Address','Indirizzo')} onfocus={e=>e.currentTarget.select()} oninput={e=>e.currentTarget.setCustomValidity('')} onkeydown={e=>{
     if(e.key==='Enter'){e.currentTarget.blur();void run('navigate',e.currentTarget.value)}
     if(e.key==='Escape'){e.currentTarget.value=last;e.currentTarget.blur()}

@@ -34,7 +34,9 @@
  type Spec={finder?:{title:string,account:string,owner:string,current:boolean}[],token:number,it?:boolean,dark:boolean,items:{text:string,icon:keyof typeof icons,group:string}[]}
  let menu=$state<Spec>(),body=$state<HTMLDivElement>(),active=0
  let query=$state('')
- const matches=$derived((menu?.finder??[]).map((tab,index)=>({...tab,index})).filter(tab=>
+ const it=$derived(menu?.it)
+ const hint=$derived(it?'Cerca scheda o profilo':'Find a tab or profile')
+ const matches=$derived((menu?.finder??[]).map((tab,index)=>({...tab,index,base:2+4*index})).filter(tab=>
   (tab.account+' '+tab.title).toLowerCase().includes(query.trim().toLowerCase())))
  let more=$state(false)
  const windowMenu=$derived(menu?.items.some(i=>i.icon==='settings'))
@@ -67,7 +69,7 @@
   await call('show',next.token,next.finder?110+50*Math.min(next.finder.length,8):body.scrollHeight+2)
   if(menu?.token===next.token){
    active=next.token
-   body.querySelector('input,button')?.focus({preventScroll:true})
+   body.querySelector<HTMLElement>('input,button')?.focus({preventScroll:true})
   }
  }
  function key(e:KeyboardEvent){
@@ -109,22 +111,19 @@
 {#if menu}
  <div class={['shell','commands',{light:!menu.dark}]}>
   {#if menu.finder}
-   {@const it=menu.it}
-   {@const hint=it?'Cerca scheda o profilo':'Find a tab or profile'}
    <div class="finder" role="dialog" aria-label={hint} bind:this={body}>
     <label><Search/><input type="search" autocomplete="off" aria-label={hint} placeholder={hint} bind:value={query}/></label>
     <div class="matches">
      {#each matches as tab (tab.index)}
-      {@const base=2+tab.index*4}
-      <div class="entry" class:current={tab.current}>
-       <button class="pick" aria-pressed={tab.current} title={tab.title} onclick={()=>choose(base)}>
+      <div class={['entry',{current:tab.current}]}>
+       <button class="pick" aria-pressed={tab.current} title={tab.title} onclick={()=>choose(tab.base)}>
         <span>{tab.title}</span><small>{tab.account}{tab.owner?' · '+tab.owner:''}</small>
        </button>
        {#if !query&&matches.length>1}
-        <button title={it?'Sposta su':'Move up'} disabled={!tab.index} onclick={()=>choose(base+2)}><ChevronUp/></button>
-        <button title={it?'Sposta giù':'Move down'} disabled={tab.index===matches.length-1} onclick={()=>choose(base+3)}><ChevronDown/></button>
+        <button title={it?'Sposta su':'Move up'} disabled={!tab.index} onclick={()=>choose(tab.base+2)}><ChevronUp/></button>
+        <button title={it?'Sposta giù':'Move down'} disabled={tab.index===matches.length-1} onclick={()=>choose(tab.base+3)}><ChevronDown/></button>
        {/if}
-       <button title={it?'Chiudi scheda':'Close tab'} onclick={()=>choose(base+1)}><X/></button>
+       <button title={it?'Chiudi scheda':'Close tab'} onclick={()=>choose(tab.base+1)}><X/></button>
       </div>
      {:else}<p>{it?'Nessuna scheda trovata':'No matching tabs'}</p>{/each}
     </div>

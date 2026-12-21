@@ -325,6 +325,12 @@ pub fn display(app: &AppHandle, win: &str, id: &str) -> Result {
 }
 #[derive(Clone,Copy)]
 pub enum DataKind { Cache, Cookies, LocalStorage, Google, ReferenceSites }
+#[cfg(windows)]
+pub fn hard_reload_reference(v:&Webview,clear:bool)->Result{
+    if !v.label().starts_with("ref-"){return Err("Expected private browser tab".into())}
+    if clear{native::clear(v,DataKind::Cache)?;}
+    native::hard_reload(v)
+}
 pub fn clear_reference(v:&Webview)->Result{native::clear(v,DataKind::ReferenceSites)}
 fn google_domain(domain:&str)->bool{
     // Sorted suffixes of the 187 Google domains at https://www.google.com/supported_domains

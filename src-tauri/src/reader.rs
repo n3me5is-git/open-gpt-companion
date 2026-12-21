@@ -6,6 +6,7 @@ use url::Url;
 
 static DOCKED:AtomicBool=AtomicBool::new(false);
 static EPOCH:AtomicU64=AtomicU64::new(0);
+static LOADING:LazyLock<Mutex<std::collections::HashSet<String>>>=LazyLock::new(Default::default);
 static TITLES:LazyLock<Mutex<std::collections::HashMap<String,String>>>=LazyLock::new(Default::default);
 static STATE:LazyLock<Mutex<Reader>>=LazyLock::new(Default::default);
 #[derive(Default)]
@@ -118,7 +119,14 @@ impl Reader{
                 if !demo && external(&u){open(&a,u);}
                 NewWindowResponse::Deny
             })
-            .on_page_load(|view,_|refresh(view.app_handle()))
+            .on_page_load(|view,event|{
+                let mut loading=LOADING.lock().unwrap();
+                if event.event()==tauri::webview::PageLoadEvent::Started{
+                    loading.insert(view.label().to_owned());
+                }else{loading.remove(view.label());}
+                drop(loading);
+                refresh(view.app_handle())
+            })
             .on_document_title_changed(|view,title|{
                 TITLES.lock().unwrap().insert(view.label().to_string(),title.chars().take(100).collect());
                 refresh(view.app_handle())
@@ -202,6 +210,7 @@ impl Reader{
             if tab.is_some_and(|wanted|wanted!=id){return true}
             if let Some(v)=app.get_webview(id){let _=v.hide();let _=v.close();}
             TITLES.lock().unwrap().remove(id);
+            LOADING.lock().unwrap().remove(id);
             false
         });
         if !self.tabs.is_empty(){
@@ -232,11 +241,12 @@ impl Reader{
             let v=app.get_webview(id)?;
             let address=v.url().ok().filter(external).map(|u|u.to_string()).unwrap_or_else(||"about:blank".into());
             let title=TITLES.lock().unwrap().get(id).cloned();
-            Some(json!({"id":id,"address":address,"title":title}))
+            Some(json!({"id":id,"address":address,"title":title,"loading":LOADING.lock().unwrap().contains(id)}))
         }).collect::<Vec<_>>();
         let prefs=crate::settings(app);
         json!({"active":self.active,"tabs":tabs,"docked":DOCKED.load(SeqCst),"collapsed":collapsed(),
-            "pin":self.pin,"dark":prefs["dark"],"it":prefs["language"]=="it","demo":*crate::diagnostics::DEMO})
+            "maximized":app.get_window("reader").is_some_and(|w|w.is_maximized().unwrap_or(false)),
+            "hardReload":cfg!(windows),"pin":self.pin,"dark":prefs["dark"],"it":prefs["language"]=="it","demo":*crate::diagnostics::DEMO})
     }
 }
 static COLLAPSED:AtomicBool=AtomicBool::new(false);
@@ -361,7 +371,33 @@ pub async fn reference_action(webview:Webview,action:String,id:String)->Result<V
                 let u=address(&id)?;
                 if !*crate::diagnostics::DEMO{active.navigate(u).map_err(err)?;}
             }
-            "stop"=>active.eval("window.stop()").map_err(err)?,
+            "minimize" if win=="reader"=>root_window(&app)?.minimize().map_err(err)?,
+            "maximize" if win=="reader"=>{
+                let w=root_window(&app)?;
+                if w.is_maximized().map_err(err)?{w.unmaximize()}else{w.maximize()}.map_err(err)?;
+            }
+            #[cfg(windows)]
+            "reload-menu"=>{
+                let input:Value=serde_json::from_str(&id).map_err(err)?;
+                if input["tab"]!=s.active{return Err("Tab changed".into())}
+                drop(s);
+                let it=crate::settings(&app)["language"]=="it";
+                let menu=json!({"x":input["x"],"y":input["y"],"items":[
+                    {"icon":"reload","text":if it{"Ricarica ignorando la cache"}else{"Hard reload"}},
+                    {"icon":"delete","text":if it{"Svuota cache e ricarica"}else{"Clear cache and hard reload"}}
+                ]});
+                let choice=crate::shell::popup::open(&app,&win,menu)?;
+                let current=STATE.lock().unwrap();
+                if (choice==0||choice==1)&&current.active==active.label()&&win==host(){
+                    drop(current);
+                    crate::browser::hard_reload_reference(&active,choice==1)?;
+                }else{drop(current);}
+                return Ok(STATE.lock().unwrap().state(&app))
+            }
+            "stop"=>{
+                active.eval("window.stop()").map_err(err)?;
+                LOADING.lock().unwrap().remove(active.label());
+            }
             "back"=>active.eval("history.back()").map_err(err)?,
             "forward"=>active.eval("history.forward()").map_err(err)?,
             "reload"=>active.reload().map_err(err)?,

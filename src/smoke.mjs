@@ -25,11 +25,14 @@ try {
     return
    }
    if(location.search==='?reader'){
-    const state={active:'a',tabs:[{id:'a',title:'Example',address:'https://example.org/'}],docked:false,collapsed:false,pin:false,dark:false,it:false,demo:false}
+    const state={active:'a',tabs:[{id:'a',title:'Example',address:'https://example.org/',loading:false}],hardReload:true,docked:false,collapsed:false,pin:false,dark:false,it:false,demo:false}
     window.readerActions=[]
     window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,id}={})=>{
      if(cmd!=='reference_action')return 1
      if(action!=='state')window.readerActions.push({action,id})
+     if(action==='maximize')state.maximized=!state.maximized
+     if(action==='reload')state.tabs[0].loading=true
+     if(action==='stop')state.tabs[0].loading=false
      if(action==='pin')state.pin=!state.pin
      if(action==='navigate')state.tabs[0].address=id
      if(action==='dock')state.docked=true
@@ -302,8 +305,11 @@ try {
    await address.fill(url)
    await address.press('Enter')
    await expect.poll(()=>page.evaluate(()=>window.readerActions)).toEqual([{action:'navigate',id:url}])
-   const expected=['navigate']
-   for(const [title,action] of [['New tab','new'],['Always on top','pin'],['Stop','stop'],['Reload','reload'],['Back','back'],['Forward','forward'],['Dock','dock']]){
+   await expect(page.getByTitle('Stop',{exact:true})).toHaveCount(0)
+   await page.getByTitle('Reload',{exact:true}).click({button:'right'})
+   await expect.poll(()=>page.evaluate(()=>window.readerActions[1]?.action)).toBe('reload-menu')
+   const expected=['navigate','reload-menu']
+   for(const [title,action] of [['New tab','new'],['Always on top','pin'],['Minimize','minimize'],['Maximize','maximize'],['Restore','maximize'],['Reload','reload'],['Stop','stop'],['Back','back'],['Forward','forward'],['Dock','dock']]){
     await page.getByTitle(title,{exact:true}).click()
     expected.push(action)
     await expect.poll(()=>page.evaluate(()=>window.readerActions.map(call=>call.action))).toEqual(expected)

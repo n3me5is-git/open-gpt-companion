@@ -277,6 +277,24 @@ pub(super) fn navigate(v:&Webview, back:bool)->Result<bool>{
     rx.recv_timeout(std::time::Duration::from_secs(3)).map_err(err)?
 }
 
+pub(super) fn hard_reload(v:&Webview)->Result{
+    let (tx,rx)=mpsc::channel();
+    v.with_webview(move |platform| unsafe {
+        let done=tx.clone();
+        let op=|| -> windows_core::Result<()> {
+            platform.controller().CoreWebView2()?.CallDevToolsProtocolMethod(
+                &windows_core::HSTRING::from("Page.reload"),
+                &windows_core::HSTRING::from(r#"{"ignoreCache":true}"#),
+                &webview2_com::CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |result,_| {
+                    let _=done.send(result.map_err(err));
+                    Ok(())
+                })))
+        };
+        if let Err(e)=op(){let _=tx.send(Err(err(e)));}
+    }).map_err(err)?;
+    rx.recv_timeout(std::time::Duration::from_secs(10)).map_err(err)?
+}
+
 pub(super) fn clear(v: &Webview, data: DataKind) -> Result {
     let (tx, rx) = mpsc::channel();
     v.with_webview(move |platform| unsafe {
