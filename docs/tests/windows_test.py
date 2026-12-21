@@ -17,20 +17,18 @@ class Distribution(unittest.TestCase):
             (out / (prefix + '-setup.exe')).write_bytes(b'MZ' + b'A'*128)
             (out / 'SHA256SUMS.txt').touch()
             b = root / 'src-tauri/target/release'
-            nsis = b / 'bundle/nsis'
-            nsis.mkdir(parents=True)
-            machine = nsis / 'Demo_1.2.3_x64-setup.exe'
-            machine.write_bytes(b'MZ' + b'A'*128)
-            (b / 'open-gpt-companion.exe').write_bytes(b'MZ' + b'C'*128)
-            (b / 'settings.json').touch()
+            b.mkdir(parents=True)
+            binary = b / "open-gpt-companion.exe"
+            binary.write_bytes(b"invalid")
+            (b / "settings.json").touch()
             with self.assertRaises(ValueError):
                 package(root)
-            machine.write_bytes(b'MZ' + b'B'*128)
+            binary.write_bytes(b'MZ' + b'B'*128)
             package(root)
             with ZipFile(out / (prefix + '-portable.zip')) as archive:
                 self.assertEqual(set(archive.namelist()), {'Open-GPT-Companion-Portable.exe','README.txt','LICENSE.txt'})
                 self.assertIsNone(archive.testzip())
-            self.assertEqual(len((out / 'SHA256SUMS.txt').read_text().splitlines()), 3)
+            self.assertEqual(len((out / 'SHA256SUMS.txt').read_text().splitlines()), 2)
 
 
 if __name__ == '__main__':

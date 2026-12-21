@@ -4,7 +4,8 @@
     "main",
     "first",
     "second",
-    "reader"
+    "reader",
+    "commands"
   ],
   "permissions": [
     "core:default",

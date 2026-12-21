@@ -67,14 +67,26 @@ jobs:
           name: ${{ matrix.name }}-preview
           path: packages/*
           if-no-files-found: error
-      - name: Offline native WebKit smoke
+      - name: Offline native window and WebKit smoke
+        shell: bash
         timeout-minutes: 3
         env:
           WEBKIT_DISABLE_DMABUF_RENDERER: "1"
         run: |
           if [[ "$RUNNER_OS" == "Linux" ]]; then
-            dbus-run-session -- xvfb-run -a bash -ec 'openbox & sleep 2; src-tauri/target/release/open-gpt-companion --demo --self-test' | tee smoke.log
+            dbus-run-session -- xvfb-run -a bash -ec '
+              openbox >&2 &
+              for attempt in {1..100}; do
+                if wmctrl -m >/dev/null 2>&1; then break; fi
+                sleep 0.1
+              done
+              wmctrl -m
+              exec src-tauri/target/release/open-gpt-companion --demo --self-test
+            ' 2>&1 | tee smoke.log
           else
-            "src-tauri/target/release/bundle/macos/Open GPT Companion.app/Contents/MacOS/open-gpt-companion" --demo --self-test | tee smoke.log
+            "src-tauri/target/release/bundle/macos/Open GPT Companion.app/Contents/MacOS/open-gpt-companion" --demo --self-test 2>&1 | tee smoke.log
           fi
-          grep -q 'OGC desktop smoke passed' smoke.log
+          for phase in 'native visibility' 'tab switching' 'companion reparenting' 'floating composer'; do
+            grep -Fxq "OGC smoke: $phase" smoke.log || { echo "Missing smoke phase $phase"; exit 1; }
+          done
+          grep -Fxq 'OGC desktop smoke passed' smoke.log

@@ -26,7 +26,7 @@ fn release(data:&Value,mode:&str)->Result<Option<Asset>>{
     let v=Version::parse(tag.strip_prefix('v').ok_or(BAD)?).map_err(|_|BAD)?;
     if !v.pre.is_empty() || !v.build.is_empty() {return Err(BAD.into())}
     if v<=*CURRENT{return Ok(None)}
-    let suffix=match mode{"portable"=>"portable.zip","all-users"=>"all-users-setup.exe","personal"=>"setup.exe",_=>return Err(BAD.into())};
+    let suffix=match mode{"portable"=>"portable.zip","all-users"|"personal"=>"setup.exe",_=>return Err(BAD.into())};
     let name=format!("Open-GPT-Companion-{tag}-x64-{suffix}");
     let url=format!("https://github.com/{REPO}/releases/download/{tag}/{name}");
     let a=data["assets"].as_array().ok_or(BAD)?.iter().find(|a|a["name"]==name).ok_or(BAD)?;
@@ -110,8 +110,13 @@ fn launch(app:&AppHandle,a:&Asset,bytes:&[u8])->Result<()>{
     locked.read_to_end(&mut copy).map_err(|_|FILE)?;
     if !verified(a,&copy){return Err(BAD.into())}
     let name=installer.as_os_str().encode_wide().chain([0]).collect::<Vec<_>>();
-    let rc=unsafe{ShellExecuteW(std::ptr::null_mut(),windows_sys::w!("open"),name.as_ptr(),
-        windows_sys::w!("/P /UPDATE /R /NS"),std::ptr::null(),1)};
+    // Elevate before exiting so cancelling UAC leaves the running app intact.
+    let (verb,args)=match storage::mode(){
+        "personal"=>(windows_sys::w!("open"),windows_sys::w!("/CurrentUser /P /UPDATE /R /NS /ARGS --ogc-main")),
+        "all-users"=>(windows_sys::w!("runas"),windows_sys::w!("/AllUsers /P /UPDATE /R /NS /ARGS --ogc-main")),
+        _=>return Err(BAD.into()),
+    };
+    let rc=unsafe{ShellExecuteW(std::ptr::null_mut(),verb,name.as_ptr(),args,std::ptr::null(),1)};
     if rc as isize<=32{return Err("Installer cancelled or blocked".into())}
     Ok(())
 }
@@ -153,7 +158,8 @@ mod tests{
         let a=release(&r,"personal").unwrap().unwrap();
         assert!(verified(&a,&bytes));
         assert!(!verified(&a,&[41u8;123]));
-        assert!(release(&r,"all-users").is_err());
+        assert_eq!(release(&r,"all-users").unwrap().unwrap().url,a.url);
+        assert!(release(&r,"unknown").is_err());
         assert!(release(&r,"portable").is_err());
         r["assets"][0]["browser_download_url"]=json!("https://unrelated.example/test.exe");
         assert!(release(&r,"personal").is_err());

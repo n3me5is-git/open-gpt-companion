@@ -162,7 +162,7 @@
   const rect=(e.currentTarget as HTMLElement).getBoundingClientRect()
   try{
    const index=await invoke<number|null>('dispatch',{action:'popup',data:{
-    items:[{text:label('new')},{text:label('temp')}],x:rect.left,y:rect.bottom,right:false
+    items:[{text:label('new'),icon:'new'},{text:label('temp'),icon:'temp'}],x:rect.left,y:rect.bottom,right:false
    }})
    if(index===0)await act('new',{temporary:false})
    if(index===1)await act('temp')
@@ -174,23 +174,25 @@
   if(busy||panel||!await send('state')||!snapshot)return
   const tab=snapshot.tabs.find(v=>v.id===(id??snapshot?.active))
   if(!tab)return
-  const items:{text:string;run?:()=>unknown}[]=[]
-  const add=(text:string,run?:()=>unknown)=>items.push({text,run})
-  const command=(a:string)=>add(label(a),()=>act(a))
+  const items:{text:string;group:string;icon:string;run:()=>unknown}[]=[]
+  let group=''
+  const add=(icon:string,text:string,run:()=>unknown)=>items.push({icon,text,group,run})
+  const command=(a:string)=>add(a,label(a),()=>act(a))
   const selected=tab.id===snapshot.active
   if(!id){
-   add(label('new'),()=>act('new',{temporary:false}));command('temp')
-   add('')
+   group=t('Chat','Chat')
+   add('new',label('new'),()=>act('new',{temporary:false}));command('temp')
   }else if(selected){
+   group=t('Navigation','Navigazione')
    if(snapshot.settings.navigation){
-    add(t('Back','Indietro'),()=>act('back',{id:tab.id}))
-    add(t('Forward','Avanti'),()=>act('forward',{id:tab.id}))
+    add('back',t('Back','Indietro'),()=>act('back',{id:tab.id}))
+    add('forward',t('Forward','Avanti'),()=>act('forward',{id:tab.id}))
    }
-   add(label('reload'),()=>act('reload',{id:tab.id}))
-   add('')
+   add('reload',label('reload'),()=>act('reload',{id:tab.id}))
   }
+  group=id?t('Tab','Scheda'):t('Active tab','Scheda attiva')
   if(snapshot.settings.accounts.length>1){
-   add(t('Switch profile','Cambia profilo')+' · '+tab.account+'…',()=>{
+   add('profile',t('Switch profile','Cambia profilo')+' · '+tab.account+'…',()=>{
     changeTab=tab.id
     changeProfile=snapshot?.settings.accounts.find(a=>a!==tab.account)??''
     void show('profile')
@@ -198,28 +200,31 @@
   }
   for(const a of ['move','copy']){
    if(a==='copy'&&(!tab.saved||tab.temporary))continue
-   for(const w of targets)add(label(a)+' '+label(w),()=>act(a,{id:tab.id,target:w}))
+   for(const w of targets)add(a,label(a)+' '+label(w),()=>act(a,{id:tab.id,target:w}))
   }
+  add('close',label('close'),()=>act('close',{id:tab.id}))
   if(tab.saved&&!tab.temporary){
-   if(selected&&canShare)add(t('Load with Context','Carica con contesto'),()=>{
+   group=t('Conversation','Conversazione')
+   if(isWindows)add('chatgpt',t('Open in ChatGPT','Apri in ChatGPT'),()=>act('chatgpt',{id:tab.id}))
+   for(const a of ['codex','reference'])add(a,label(a),()=>act(a,{id:tab.id}))
+   if(selected&&canShare)add('context',t('Load with Context','Carica con contesto'),()=>{
     recipient=recipients[0];sourceTab=tab.id;void show('context')
    })
-   for(const a of ['codex','reference'])add(label(a),()=>act(a,{id:tab.id}))
-   if(selected)add(label('delete'),()=>{if(snapshot?.active===tab.id)void act('delete')})
+   if(selected)add('delete',label('delete'),()=>{if(snapshot?.active===tab.id)void act('delete')})
   }
-  add(label('close'),()=>act('close',{id:tab.id}))
   if(!id){
-   add('')
+   group=t('Windows','Finestre')
    for(const w of windows)if(w!==snapshot.win)command(w)
-   if(companion)add(t('Reset Companion size','Ripristina dimensioni Companion'),()=>act('reset-size'))
+   if(companion)add('reset',t('Reset Companion size','Ripristina dimensioni Companion'),()=>act('reset-size'))
    command('maximize');command('hide')
-   add('');add(label('accounts'),()=>show('accounts'));command('settings');command('quit')
+   group=t('Application','Applicazione')
+   add('accounts',label('accounts'),()=>show('accounts'));command('settings');command('quit')
   }
   try{
    const index=await invoke<number|null>('dispatch',{action:'popup',data:{
-    items:items.map(({text})=>({text})),x:id?e.clientX:rect.right,y:id?e.clientY:rect.bottom,right:!id
+    items:items.map(({text,group,icon})=>({text,group,icon})),x:id?e.clientX:rect.right,y:rect.bottom,right:!id
    }})
-   if(index!=null)items[index]?.run?.()
+   if(index!=null)items[index]?.run()
   }catch(err){error=String(err)}
  }
  async function show(next:string){

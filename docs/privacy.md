@@ -23,4 +23,4 @@ Use fictional accounts, generated fixtures and placeholder conversation IDs. Do 
 
 An update check contacts api.github.com with the client version, without account data or conversation links. The startup check can be disabled. Installation requires a separate user action. The portable Data folder contains sensitive local state. WebView2 logins can be tied to the Windows profile and might require a new sign-in on another PC.
 
-The Windows artifact allowlist consists of both NSIS installers, the portable ZIP and SHA256SUMS.txt. Inspect the bundled resources separately before publication. A checksum detects changed bytes but cannot identify the publisher.
+The Windows artifact allowlist consists of one NSIS installer, the portable ZIP and SHA256SUMS.txt. Inspect the bundled resources separately before publication. A checksum detects changed bytes but cannot identify the publisher.

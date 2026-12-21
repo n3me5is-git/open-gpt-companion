@@ -160,6 +160,7 @@ impl Reader{
             let size=main.inner_size().map_err(err)?.to_logical::<f64>(main.scale_factor().map_err(err)?);
             if size.width<760.{main.set_size(tauri::LogicalSize::new(900.,size.height)).map_err(err)?;}
         }
+        if on{crate::shell::geometry::first_main(&main);}
         let prev=DOCKED.swap(on,SeqCst);
         crate::browser::resize_chat(&main);
         if !self.tabs.is_empty(){

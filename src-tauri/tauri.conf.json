@@ -1,7 +1,7 @@
 {
   "productName": "Open GPT Companion",
   "identifier": "io.github.n3me5is-git.open-gpt-companion",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -58,7 +58,8 @@
     "active": true,
     "windows": {
       "nsis": {
-        "installMode": "currentUser",
+        "installMode": "both",
+        "template": "installer/setup.nsi",
         "installerHooks": "installer/hooks.nsh",
         "languages": ["English", "Italian"]
       }

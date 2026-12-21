@@ -25,44 +25,55 @@ pub mod dock {
     }
 }
 
-pub mod popup {
-    use super::*;
-    use std::sync::{Mutex,mpsc};
-    type Pending=(String,mpsc::Sender<usize>);
-    static SLOT:Mutex<Option<Pending>>=Mutex::new(None);
-    pub fn install(app:&AppHandle){
-        app.on_menu_event(|_,event|{
-            let mut slot=SLOT.lock().unwrap();
-            let Some((prefix,tx))=slot.as_ref() else{return};
-            let id:&str=event.id().as_ref();
-            if let Some(i)=id.strip_prefix(prefix.as_str()).and_then(|v|v.parse().ok()){
-                let _=tx.send(i);
-                slot.take();
-            }
-        });
-    }
-    pub fn open(app:&AppHandle,win:&str,data:Value)->Result<Value,String>{
-        let w=app.get_window(win).ok_or("Missing window")?;
-        let menu=Menu::new(app).map_err(err)?;
-        let prefix=format!("popup-{}-",uuid::Uuid::new_v4());
-        for (i,item) in data["items"].as_array().ok_or("Missing menu")?.iter().take(32).enumerate(){
-            let label=item["text"].as_str().unwrap_or("");
-            if label.is_empty(){
-                menu.append(&PredefinedMenuItem::separator(app).map_err(err)?).map_err(err)?;
-            }else{
-                menu.append(&MenuItem::with_id(app,format!("{prefix}{i}"),label,true,None::<&str>).map_err(err)?).map_err(err)?;
-            }
+// Wait for native events on the worker, leaving the UI thread free to process them.
+fn expect_visible(window: &tauri::Window, expected: bool) -> Result<(), String> {
+    let start = std::time::Instant::now();
+    loop {
+        if window.is_visible().map_err(err)? == expected {
+            return Ok(());
         }
-        let (tx,rx)=mpsc::channel();
-        *SLOT.lock().unwrap()=Some((prefix.clone(),tx));
-        let x=data["x"].as_f64().unwrap_or_default();
-        let y=data["y"].as_f64().unwrap_or_default();
-        let opened=w.popup_menu_at(&menu,tauri::LogicalPosition::new(x,y));
-        let choice=opened.as_ref().ok().and_then(|_|rx.recv_timeout(std::time::Duration::from_secs(60)).ok());
-        let mut slot=SLOT.lock().unwrap();
-        if slot.as_ref().is_some_and(|(key,_)|key==&prefix){slot.take();}
-        opened.map_err(err)?;
-        Ok(json!(choice))
+        if start.elapsed() >= std::time::Duration::from_secs(5) {
+            return Err(format!("{} did not reach visible={expected}", window.label()));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+fn show_demo(app: &AppHandle, window: &tauri::Window) -> Result<String, String> {
+    window.show().map_err(err)?;
+    expect_visible(window, true)?;
+    let state = crate::run(app, window.label(), "shown", json!({}))?;
+    state["active"].as_str().map(str::to_owned)
+        .ok_or_else(|| format!("Missing active tab in {}", window.label()))
+}
+
+// Probe the live demo page. Only the initial probe writes the draft.
+fn check_editor(app: &AppHandle, host: &str, id: &str, predicate: &str) -> Result<(), String> {
+    use std::time::{Duration, Instant};
+    let state = crate::run(app, host, "state", json!({}))?;
+    if state["active"] != id {
+        return Err(format!("Wrong active tab in {host}, expected {id}"));
+    }
+    let view = app.get_webview(id).ok_or("Missing WebKit view")?;
+    if view.window().label() != host {
+        return Err(format!("Tab {id} did not attach to {host}"));
+    }
+    let script = format!("(() => {{
+        const editor = document.getElementById('prompt-textarea');
+        return document.readyState === 'complete' && !!editor &&
+            editor.clientWidth > 0 && Boolean({predicate});
+    }})()");
+    let start = Instant::now();
+    loop {
+        let (tx, rx) = std::sync::mpsc::channel();
+        view.eval_with_callback(script.clone(), move |s| { let _ = tx.send(s); }).map_err(err)?;
+        if rx.recv_timeout(Duration::from_secs(1)).is_ok_and(|s| s == "true") {
+            return Ok(());
+        }
+        if start.elapsed() >= Duration::from_secs(15) {
+            return Err(format!("Editor check timed out in {host}/{id}: {predicate}"));
+        }
+        std::thread::sleep(Duration::from_millis(100));
     }
 }
 
@@ -71,29 +82,56 @@ pub fn self_test(app:AppHandle){
     tauri::async_runtime::spawn_blocking(move ||{
         let check=||->Result<(),String>{
             let main=app.get_window("main").ok_or("Missing main window")?;
-            main.show().map_err(err)?;
-            let initial=crate::run(&app,"main","shown",json!({}))?;
-            let first=initial["active"].as_str().ok_or("Missing tab")?;
-            let v=app.get_webview(first).ok_or("Missing WebKit view")?;
-            let mut ready=false;
-            for _ in 0..60{
-                let (tx,rx)=std::sync::mpsc::channel();
-                v.eval_with_callback("!!document.getElementById('prompt-textarea')",move|s|{let _=tx.send(s);}).map_err(err)?;
-                if rx.recv_timeout(std::time::Duration::from_secs(1)).is_ok_and(|s|s=="true"){ready=true;break}
-                std::thread::sleep(std::time::Duration::from_millis(200));
-            }
-            if !ready{return Err("Offline editor failed to load".into())}
+            let first = show_demo(&app, &main)?;
+            check_editor(&app, "main", &first, "editor.value = 'original'")?;
+            crate::run(&app, "main", "hide", json!({}))?;
+            expect_visible(&main, false)?;
+            show_demo(&app, &main)?;
+            check_editor(&app, "main", &first, "editor.value === 'original'")?;
+            println!("OGC smoke: native visibility");
+
             let second=crate::run(&app,"main","temp",json!({}))?;
             if second["tabs"].as_array().map(Vec::len)!=Some(2){return Err("Expected two tabs".into())}
-            let after=crate::run(&app,"main","close",json!({"id":second["active"]}))?;
-            if after["active"]!=first{return Err("Selection was lost".into())}
-            for name in ["first","second"]{
-                app.get_window(name).ok_or("Missing companion")?.show().map_err(err)?;
-                crate::run(&app,name,"shown",json!({}))?;
-            }
+            let temp = second["active"].as_str().ok_or("Missing temporary tab")?;
+            check_editor(&app, "main", temp, "editor.value = 'temporary'")?;
+            crate::run(&app, "main", "select", json!({"id": first}))?;
+            check_editor(&app, "main", &first, "editor.value === 'original'")?;
+            crate::run(&app, "main", "next", json!({}))?;
+            check_editor(&app, "main", temp, "editor.value === 'temporary'")?;
+            crate::run(&app, "main", "close", json!({"id": temp}))?;
+            check_editor(&app, "main", &first, "editor.value === 'original'")?;
+            println!("OGC smoke: tab switching");
+
+            let one = app.get_window("first").ok_or("Missing first companion")?;
+            let two = app.get_window("second").ok_or("Missing second companion")?;
+            let a = show_demo(&app, &one)?;
+            check_editor(&app, "first", &a, "editor.value = 'alpha'")?;
+            let b = show_demo(&app, &two)?;
+            check_editor(&app, "second", &b, "editor.value = 'beta'")?;
             let pair=crate::run(&app,"second","state",json!({}))?;
             if pair["tabs"].as_array().map(Vec::len)!=Some(2){return Err("Missing shared strip".into())}
+            crate::run(&app, "second", "select", json!({"id": a}))?;
+            check_editor(&app, "second", &a, "editor.value === 'alpha'")?;
+            check_editor(&app, "first", &b, "editor.value === 'beta'")?;
             crate::run(&app,"second","close",json!({}))?;
+            expect_visible(&two, false)?;
+            expect_visible(&one, true)?;
+            check_editor(&app, "first", &b, "editor.value === 'beta'")?;
+            println!("OGC smoke: companion reparenting");
+
+            // Exercise the composer without persisting settings or moving other apps.
+            check_editor(&app, "first", &b,
+                "editor.dataset.baseShadow = getComputedStyle(editor).boxShadow")?;
+            crate::browser::layout(&app, &b, &json!({"floating": true}));
+            check_editor(&app, "first", &b,
+                "document.getElementById('ogc-composer-card') &&
+                 getComputedStyle(editor).boxShadow !== editor.dataset.baseShadow")?;
+            crate::browser::layout(&app, &b, &json!({"floating": false}));
+            check_editor(&app, "first", &b,
+                "!document.getElementById('ogc-composer-card') &&
+                 getComputedStyle(editor).boxShadow === editor.dataset.baseShadow &&
+                 editor.value === 'beta'")?;
+            println!("OGC smoke: floating composer");
             Ok(())
         };
         match check(){

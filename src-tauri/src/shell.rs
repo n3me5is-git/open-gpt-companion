@@ -1,12 +1,11 @@
 //! Window activation, notification area and native Windows shell integration.
 #[cfg(windows)]
 pub(crate) mod dock;
-#[cfg(windows)]
 pub(crate) mod popup;
 #[cfg(not(windows))]
 pub(crate) mod portable;
 #[cfg(not(windows))]
-pub(crate) use portable::{dock,popup};
+pub(crate) use portable::dock;
 
 pub fn reset_size(w:&tauri::Window)->Result<(),String>{
     let monitor=w.current_monitor().map_err(err)?.ok_or("Missing display")?;
@@ -25,10 +24,25 @@ pub fn reset_size(w:&tauri::Window)->Result<(),String>{
         p.y.clamp(y,y+(area.size.height-height) as i32)
     )).map_err(err)
 }
-mod geometry;
+pub(crate) mod geometry;
 mod gestures;
 #[cfg(windows)]
 mod jump;
+#[cfg(windows)]
+pub fn official(link:&str)->Result<(),()>{
+    // Match the Windows AppUriHandler registered by ChatGPT, not Classic.
+    let link=crate::private_url(url::Url::parse(link).map_err(|_|())?).ok_or(())?;
+    std::thread::spawn(move||unsafe{
+        use windows::{core::HSTRING,Win32::{System::Com::*,UI::Shell::{IApplicationActivationManager,ApplicationActivationManager,AO_NONE}}};
+        CoInitializeEx(None,COINIT_APARTMENTTHREADED).ok().map_err(|_|())?;
+        let result=CoCreateInstance::<_,IApplicationActivationManager>(&ApplicationActivationManager,None,CLSCTX_INPROC_SERVER)
+            .and_then(|manager|manager.ActivateApplication(
+                &HSTRING::from("OpenAI.Codex_2p2nqsd0c76g0!App"),
+                &HSTRING::from(format!("--app-uri-handler --single-argument {link}")),AO_NONE));
+        CoUninitialize();
+        result.map(|_|()).map_err(|_|())
+    }).join().map_err(|_|())?
+}
 
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
@@ -109,6 +123,7 @@ pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
     let candidate = unsafe { GetForegroundWindow() } as usize;
     if !visible {
         geometry::place(app, &w);
+        geometry::first_main(&w);
     }
     if i > 0 {
         let _ = w.set_skip_taskbar(true);
@@ -328,8 +343,7 @@ pub fn ready(app: &AppHandle) -> bool {
 }
 
 pub fn setup(app: &AppHandle,reload_main:bool) -> Result<(), String> {
-    #[cfg(not(windows))]
-    portable::popup::install(app);
+
     if !app.manage(Shell::default()) {
         return Ok(());
     }
@@ -338,6 +352,8 @@ pub fn setup(app: &AppHandle,reload_main:bool) -> Result<(), String> {
         let w = app
             .get_window(label)
             .ok_or_else(|| format!("Missing {label} window"))?;
+        #[cfg(windows)]
+        if let Some(icon)=app.default_window_icon(){let _=w.set_icon(icon.clone());}
         if i==1 {dock::watch(&w)}
         if !*crate::diagnostics::DEMO { geometry::watch(&w); }
         let a = app.clone();

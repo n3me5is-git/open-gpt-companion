@@ -53,3 +53,10 @@ Open the same temporary session in a wide main window and a narrow companion. Ve
 ## Performance
 
 Measure cold launch to usable composer and warm toggle to focused input over ten runs. Report median and worst latency. Record aggregate working set and CPU for the app and its WebView2 processes after 60 seconds idle with 1, 5 and 10 tabs. Compare visible and hidden windows, then repeat while streaming. Check memory after 30 open/close cycles. Compare against the previous build on the same machine.
+
+### Unified Windows setup
+
+- As a standard user and a split-token administrator, check the personal default, no UAC, HKCU and custom path reuse. Check Finish opens the main window unelevated and unchecking it leaves the app closed. Test tray startup separately.
+- Cancel All users elevation and verify setup stays on the choice page. Approve with administrator credentials and check Program Files, HKLM, machine.install and shortcuts across accounts. Check personal and machine conflicts before upgrading.
+- Update each scope with startup on and off. Verify paths and profiles survive, only machine updates request UAC, cancellation leaves the running app open and successful restart opens the main window. Check uninstall with and without profile removal.
+- Verify exactly one setup EXE and one portable ZIP in checksum order. Recheck template compatibility with the bundled NSIS includes whenever Tauri CLI changes.

@@ -55,13 +55,9 @@ jobs:
       - name: Stage installer and SHA-256
         if: inputs.package_windows
         run: node docs/tests/package.mjs
-      - name: Bundle all-users installer and portable ZIP
+      - name: Package portable ZIP and finalize checksums
         if: inputs.package_windows
-        run: |
-          Move-Item -LiteralPath src-tauri/target/release/bundle/nsis -Destination "$env:RUNNER_TEMP/personal-nsis"
-          npm run tauri bundle -- --bundles nsis --config src-tauri/installer/all-users.json
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -B docs/tests/windows.py
+        run: python -B docs/tests/windows.py
       - uses: actions/upload-artifact@v4
         if: inputs.package_windows
         with:

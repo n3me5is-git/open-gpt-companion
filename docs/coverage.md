@@ -62,11 +62,11 @@ Windows VM checks passed for the personal installer upgrade from 0.1.3, the port
 
 | Feature | First review | Second review | Evidence | Remaining checks |
 | --- | --- | --- | --- | --- |
-| Personal setup | Current-user scope | Old installation path and passive flags | Verified asInvoker and upgraded 0.1.2 in place on a non-admin Windows VM account | Interactive startup opt-in and uninstall data checkbox |
-| Machine setup | Separate perMachine config | Cross-scope registry check | Verified distinct artifact and requireAdministrator manifest | Elevated installation and multiple Windows accounts |
+| Personal setup | Current-user scope | Old installation path and passive flags | Earlier personal-only installer verified asInvoker and upgraded 0.1.2 in place on a non-admin Windows VM account | Interactive startup opt-in and uninstall data checkbox |
+| Machine setup | All users via UAC | HKLM and machine.install | Unified setup pending VM verification | Elevated installation and multiple Windows accounts |
 | Portable ZIP | Explicit file list and local data root | Preserved Data and disabled startup integration | Extracted package ran in the VM with WebView2 data under Data. ZIP allowlist and extraction tests passed. | Removable media and update after a live release |
 | GitHub updates | Stable releases, exact version and scope | SHA-256, size, URL, confirmation and restart | VM check found no newer release. Synthetic UI preview and cancel, digest fixture, package rejection and Windows replacement probe passed. | End-to-end upgrade from a newer published release, UAC cancellation |
-| Publication | Approval gate | Check all three assets and checksum order | Windows build generated both installers, portable ZIP and manifest | Publish only with explicit owner confirmation |
+| Publication | Approval gate | Check both packages and checksum order | Unified release pending CI | Publish only with explicit owner confirmation |
 
 ## 0.1.2 development
 

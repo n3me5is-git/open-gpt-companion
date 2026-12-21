@@ -357,7 +357,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         }
         return Ok(report);
     }
-    if *diagnostics::DEMO && matches!(action, "open-url" | "google-cookies" | "cookies" | "cache" | "local-storage" | "factory-reset" | "delete" | "reference" | "codex" | "context") {
+    if *diagnostics::DEMO && matches!(action, "open-url" | "google-cookies" | "cookies" | "cache" | "local-storage" | "factory-reset" | "delete" | "reference" | "chatgpt" | "codex" | "context") {
         return Err("Unavailable in offline demo".into());
     }
     if matches!(action,"cache"|"google-cookies"|"cookies"|"local-storage"|"factory-reset") && data["confirmed"]!=true {
@@ -601,13 +601,18 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 browser::delete(a, &id)
             }
         }
-        "codex" | "reference" => {
+        "chatgpt" | "codex" | "reference" => {
             let url = saved().ok_or(if it {
                 "Salva prima la conversazione"
             } else {
                 "Save the conversation first"
             })?;
-            if action == "reference" {
+            if action=="chatgpt" {
+                #[cfg(windows)]
+                shell::official(&url).map_err(|_| if it {"Apertura non riuscita. Verifica che la nuova app ChatGPT sia installata."}else{"Could not open the new ChatGPT app. Check your installation."})?;
+                #[cfg(not(windows))]
+                return Err("ChatGPT desktop activation requires Windows".into());
+            } else if action == "reference" {
                 arboard::Clipboard::new()
                     .and_then(|mut c| c.set_text(url))
                     .map_err(|e| e.to_string())?;
@@ -736,12 +741,13 @@ fn main() {
             }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
+                if w.label()=="commands"{shell::popup::cancel(w.app_handle());return}
                 if w.label()=="reader"{reader::close_all(w.app_handle(),true);return}
                 let _ = w.hide();
                 shell::dock::undock(w);
             }
         })
-        .invoke_handler(tauri::generate_handler![dispatch,reader::reference_action])
+        .invoke_handler(tauri::generate_handler![dispatch,reader::reference_action,shell::popup::menu_input])
         .setup(move |app|{
             #[cfg(windows)]
             if !*diagnostics::DEMO {

@@ -10,6 +10,19 @@ try {
   page.on('pageerror',console.error)
   await page.route('http://localhost/**',route=>route.fulfill({path:resolve('dist','.'+(new URL(route.request().url()).pathname.replace(/^\/$/,'/index.html')))}))
   await page.addInitScript(()=>{
+   if(location.search==='?commands'){
+    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,p={})=>{
+     if(cmd!=='menu_input')return 1
+     if(p.action==='choose')window.picked=p.value
+     if(p.action==='show')window.menuHeight=p.value
+     if(p.action==='read')return {token:1,dark:window.innerWidth>500,items:[
+      {text:'New chat',icon:'new',group:'Chat'},{text:'New temporary chat',icon:'temp',group:'Chat'},
+      {text:'Move to Companion Main',icon:'move',group:'Active tab'},
+      {text:'Open in ChatGPT',icon:'chatgpt',group:'Conversation'},
+      {text:'Delete chat',icon:'delete',group:'Conversation'}]}
+    }}
+    return
+   }
    if(location.search==='?reader'){
     const state={active:'a',tabs:[{id:'a',title:'Example',address:'https://example.org/'}],docked:false,collapsed:false,pin:false,dark:false,it:false,demo:false}
     window.readerActions=[]
@@ -266,6 +279,15 @@ try {
     await expect.poll(()=>page.evaluate(()=>window.readerActions.map(call=>call.action))).toEqual(expected)
    }
   }
+  await page.goto('http://localhost/?commands')
+  await expect(page.getByRole('menuitem')).toHaveCount(5)
+  await expect(page.locator('#popup svg')).toHaveCount(5)
+  await expect.poll(()=>page.evaluate(()=>window.menuHeight)).toBeLessThan(330)
+  await expect(page.getByRole('menuitem').first()).toBeFocused()
+  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Enter')
+  await expect.poll(()=>page.evaluate(()=>window.picked)).toBe(3)
   await page.close()
   console.log(width,'OK')
  }

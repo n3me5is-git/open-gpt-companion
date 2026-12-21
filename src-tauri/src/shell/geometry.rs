@@ -82,6 +82,12 @@ fn apply(w: &Window, Rect(x, y, width, height): Rect) {
     }
 }
 
+pub(crate) fn first_main(w:&Window){
+    if w.label()=="main" && file(w).is_some_and(|p|!p.exists()) && !w.is_minimized().unwrap_or(true){
+        let _=w.maximize();
+    }
+}
+
 pub(super) fn place(app: &AppHandle, w: &Window) {
     if w.is_minimized().unwrap_or(false) || w.is_maximized().unwrap_or(false) {
         return;
