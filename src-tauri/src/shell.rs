@@ -323,6 +323,7 @@ pub fn launch(app: &AppHandle, args: Vec<String>) {
         }
         match args.get(1).map(String::as_str) {
             Some("--tray") => {}
+            Some("--ogc-send"|"--ogc-ask-main"|"--ogc-ask-first"|"--ogc-ask-second")=>crate::files::offer(&app,&args),
             Some(arg) if arg.starts_with("--ogc-") => {
                 let id = &arg[6..];
                 if TASKS.iter().any(|t| t.0 == id) {

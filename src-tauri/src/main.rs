@@ -1,6 +1,7 @@
 #![recursion_limit = "256"]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod browser;
+mod files;
 mod i18n;
 mod reader;
 mod diagnostics;
@@ -590,7 +591,8 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             {
                 return Err("Invalid account".into());
             }
-            if let Err(e) = shell::configure(a, p).and_then(|_| persist(a, p)) {
+            if let Err(e) = shell::configure(a, p).and_then(|_| files::menu::configure(a,p)).and_then(|_| persist(a, p)) {
+                let _=files::menu::configure(a,&old.prefs);
                 let _ = shell::configure(a, &old.prefs);
                 return Err(e);
             }
@@ -668,6 +670,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         "reset-size" if i>0 => shell::reset_size(&window)?,
         #[cfg(windows)]
         "factory-reset" => {
+            files::menu::configure(a,&json!({}))?;
             storage::request_reset(a).map_err(|e|e.to_string())?;
             shell::dock::stop();
             drop(guard);
@@ -852,6 +855,7 @@ fn main() {
                 if matches!(w.label(),"main"|"reader"){reader::resize(w)}
             }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if w.label()=="files"{files::cancel();return}
                 api.prevent_close();
                 if w.label()=="commands"{shell::popup::cancel(w.app_handle());return}
                 if w.label()=="reader"{reader::close_all(w.app_handle(),true);return}
@@ -860,7 +864,7 @@ fn main() {
                 shell::dock::undock(w);
             }
         })
-        .invoke_handler(tauri::generate_handler![dispatch,reader::reference_action,shell::popup::menu_input])
+        .invoke_handler(tauri::generate_handler![dispatch,files::file_action,reader::reference_action,shell::popup::menu_input])
         .setup(move |app|{
             #[cfg(windows)]
             if !*diagnostics::DEMO {
@@ -869,7 +873,7 @@ fn main() {
             reader::sweep(app.handle());
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"nnSeconds":3,"newOnClose":false,"temporary":false,
               "browserWidth":100,"browserHome":"about:blank","references":false,"referenceCache":false,"cacheHours":1,"allowPopups":false,"dockMain":true,"collapseOnSide":false,
-              "pins":[true,true],"secondEnabled":true,"nnKey":"n","nn":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
+              "fileIntegration":false,"pins":[true,true],"secondEnabled":true,"nnKey":"n","nn":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
               "checkUpdates":update::supported(),"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",

@@ -5,7 +5,7 @@
     "first",
     "second",
     "reader",
-    "commands"
+    "files", "commands"
   ],
   "permissions": [
     "core:default",

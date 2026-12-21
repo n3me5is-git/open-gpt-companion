@@ -2492,6 +2492,7 @@ name = "open-gpt-companion"
 version = "0.1.9"
 dependencies = [
  "arboard",
+ "base64 0.21.7",
  "open",
  "reqwest",
  "semver",
@@ -2510,6 +2511,7 @@ dependencies = [
  "windows",
  "windows-core",
  "windows-sys 0.61.2",
+ "winreg",
  "zip 4.6.1",
 ]
 

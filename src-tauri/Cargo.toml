@@ -9,6 +9,7 @@ publish = false
 tauri-build = "2"
 
 [dependencies]
+base64="0.21"
 sha2 = "0.11"
 semver = "1"
 zip = { version = "4.6", default-features = false }
@@ -26,6 +27,7 @@ arboard = {version="3", default-features=false}
 [target.'cfg(not(windows))'.dependencies]
 tauri-plugin-updater = "2"
 [target.'cfg(windows)'.dependencies]
+winreg="0.56"
 windows-sys = {version="0.61", features=["Win32_Foundation","Win32_Security_Cryptography","Win32_Storage_FileSystem","Win32_Graphics_Dwm","Win32_Graphics_Gdi","Win32_UI_WindowsAndMessaging","Win32_UI_Input_KeyboardAndMouse","Win32_UI_Shell"]}
 webview2-com = "0.39"
 windows-core = "0.62"

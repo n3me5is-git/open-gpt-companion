@@ -44,6 +44,12 @@
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
+  ReadRegStr $0 HKCU "Software\Classes\*\shell\OpenGPTCompanion" "Owner"
+  ${If} $0 == "$INSTDIR\${MAINBINARYNAME}.exe"
+  ${AndIf} $UpdateMode != 1
+    Delete "$APPDATA\Microsoft\Windows\SendTo\Open GPT Companion.lnk"
+    DeleteRegKey HKCU "Software\Classes\*\shell\OpenGPTCompanion"
+  ${EndIf}
   ${If} $MultiUser.InstallMode == "AllUsers"
     Delete "$INSTDIR\machine.install"
   ${EndIf}
