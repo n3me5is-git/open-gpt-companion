@@ -214,6 +214,17 @@ try {
   await expect(page.getByRole('dialog')).toContainText('cookies')
   await page.getByRole('dialog').getByText('Cancel').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  if(width===960){
+   await page.getByLabel('Profile name').fill('Default')
+   const duplicate=page.getByRole('button',{name:'Add',exact:true})
+   await duplicate.click()
+   await expect(page.locator('.error')).toBeVisible()
+   await page.waitForTimeout(2800)
+   await duplicate.click()
+   await page.waitForTimeout(2700)
+   await expect(page.locator('.error')).toBeVisible()
+   await expect(page.locator('.error')).toBeHidden({timeout:4000})
+  }
   await page.getByLabel('Profile name').fill('Work')
   await page.getByRole('button',{name:'Add',exact:true}).click()
   const accounts=page.locator('[data-sort="account"]')

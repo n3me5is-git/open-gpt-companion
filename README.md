@@ -19,7 +19,7 @@ Docking does not reserve desktop space. A newly maximized foreground window on t
 
 With two or more profiles, open a saved conversation, use ChatGPT’s Share dialog to review the audience and copy a shared link. In Window menu → Active tab actions → Load with Context, choose another profile, paste the link and open a new tab. Verify the destination profile is signed into the intended account. The selected profile name is a local label. ChatGPT controls access and continuation. A personal share link may be readable by anyone who obtains it. The app checks the link format but cannot verify that it represents the current conversation. No cookies are copied between profiles. The original stays open.
 
-[![Windows build](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml/badge.svg)](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml) · [MIT](LICENSE) · Windows x64 · English and Italian
+[![Windows build](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml/badge.svg)](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml) · [MIT](LICENSE) · Windows x64 · English, Italian, Spanish, German, French and Portuguese
 
 Keep ChatGPT Web nearby while you work. Bring up a floating window, ask a quick question and hide it without closing the page. A second companion can keep another conversation in view.
 
@@ -43,9 +43,24 @@ On Windows, Companion Main can resize the main app window when side placement is
 
 ## Desktop previews
 
-GitHub Actions builds a [Linux x64](docs/linux.md) Debian package and a [macOS 14+ Apple Silicon and Intel](docs/macos.md) application ZIP. See [Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/desktop-preview.yml) for the status of each platform. Artifacts are staged before the offline WebKit smoke test. Check the result for the exact build before installing. The macOS preview uses an ad hoc signature and has no Apple notarization.
+GitHub Actions builds a [Linux x64](docs/linux.md) Debian package and AppImage plus a [macOS 14+ Apple Silicon and Intel](docs/macos.md) DMG and application ZIP. See [Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/desktop-preview.yml) for the status of each platform. Artifacts are staged before the offline WebKit smoke test. Check the result for the exact build before installing. The macOS preview uses an ad hoc signature and has no Apple notarization.
 
-Both previews use WebKit, share the Rust tab model and offer an optional side panel. The shortcut defaults to Alt+Shift+Space (Option+Shift+Space on macOS). The second activation is timing based. Local remapped shortcuts are limited to the shell when focus is inside a remote page. WebView2 memory controls, granular cache and localStorage clearing, factory reset, Jump Lists and in-app package installation remain Windows features. The Linux package needs a tray host for tray integration. Use X11 for docking. On macOS docking requires Accessibility access.
+Both previews use WebKit, share the Rust tab model and offer an optional side panel. The shortcut defaults to Alt+Shift+Space (Option+Shift+Space on macOS). The second activation is timing based. Local remapped shortcuts are limited to the shell when focus is inside a remote page. WebView2 memory controls, granular cache and localStorage clearing, factory reset and Jump Lists remain Windows features. The Linux package needs a tray host for tray integration. Use X11 for docking. On macOS docking requires Accessibility access.
+
+The macOS app and Linux AppImage support user-confirmed updates from a stable release with a signed Tauri payload and `latest.json`. Move the app to a writable location first. For Debian packages use the system package manager. The AppImage and extracted macOS app can run without an installer. They keep profiles in the standard user data directory. An updater signature verifies a package against the embedded public key. Apple notarization and Windows publisher certificates are separate.
+
+## Files from the desktop
+
+Enable **Settings → General → File manager context menu** and save. Disable it and save to unregister before moving or deleting a standalone copy. The integration is per user and off by default.
+
+- In Windows Explorer, right-click one local file. Look under **Show more options** on Windows 11. Choose **Ask Open GPT Companion** and a window to start a new tab with your default profile and temporary chat preference. A starter prompt is editable.
+- **Send to → Open GPT Companion** and **Send to Chat** let you pick an existing tab. The selected tab in each window appears first. Shared Companion tabs appear once. Check the full path and profile before choosing **Attach file**. Close the picker to cancel.
+- Linux previews provide Nautilus scripts and a Dolphin service menu. macOS previews provide Finder Services. File manager discovery, permissions and menu layouts vary. Restart the file manager if needed.
+- Attaching can immediately upload data to ChatGPT. The app does not submit the message. Check the attachment in the composer before sending. The handoff depends on ChatGPT's web controls, which can change. One file up to 512 MB per action. [OpenAI limits](https://help.openai.com/en/articles/8555545-file-uploads-faq) include lower caps for images and spreadsheets. Large files can take time and use memory in the WebView.
+
+## Profiles and permissions
+
+Clearing cookies retains the profile entry. Removing a profile closes its tabs and clears local browsing data after confirmation. Windows protects saved session URLs with user-scoped DPAPI. WebView cookies remain under the browser engine's control. Keep profile directories private. In **Permissions**, Windows users can reset or change WebView2 permissions for ChatGPT per profile. System privacy settings still apply.
 
 ## Windows packages
 
@@ -60,7 +75,7 @@ Personal setup offers a destination. Finish offers a desktop shortcut and a sepa
 
 Settings → Advanced includes a manual check and an optional startup check, enabled by default. A newer stable GitHub release adds an update arrow to the toolbar. Review the version, save any drafts and confirm **Update and restart** to download the matching package. A personal installation stays personal. A machine installation prompts for elevation. Older all-users builds looking for a separate installer need one manual upgrade using All users. Portable updates replace the executable and keep Data. If a replacement fails, close all copies and extract the new ZIP over the old folder. Keep the Data folder private.
 
-Updates use GitHub’s release API and SHA-256 asset digest over HTTPS. This trusts the repository and GitHub. Packages lack an independent publisher signature. Only stable releases qualify. Development builds in Actions are excluded.
+Windows updates use GitHub’s release API and SHA-256 asset digest over HTTPS. This trusts the repository and GitHub. Packages lack an independent publisher signature. Only stable releases qualify. Development builds in Actions are excluded.
 
 ## Install a development build
 

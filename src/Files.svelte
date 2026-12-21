@@ -1,7 +1,6 @@
 <script lang="ts">
  import {onMount} from 'svelte'
  import {invoke} from '@tauri-apps/api/core'
- import {getCurrentWindow} from '@tauri-apps/api/window'
  import Paperclip from '@lucide/svelte/icons/paperclip'
  import X from '@lucide/svelte/icons/x'
  import {translate} from './i18n'
@@ -9,7 +8,7 @@
  type Request={token:string,theme:boolean,ask:boolean,valid:boolean,file:string,language:string,rows:Row[]}
  let data=$state<Request>(), selected=$state(-1), busy=$state(false), failed=$state(false)
  const t=(en:string,it:string)=>translate(data?.language,en,it)
- const close=()=>getCurrentWindow().close()
+ const close=()=>invoke('file_action',{action:'close',token:data?.token??'',index:0})
  onMount(()=>{void invoke<Request>('file_action',{action:'list',token:'',index:0}).then(r=>{data=r;if(r.ask)selected=0}).catch(()=>failed=true)})
  async function attach(){
   if(!data||busy||selected<0)return

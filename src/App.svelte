@@ -81,17 +81,17 @@
   busy=true
   const ok=await send('context',{source:sourceTab,target:recipient,link:shared.trim()})
   busy=false
-  if(ok){shared='';panel='';error=''}
+  if(ok){shared='';panel='';showError('')}
  }
  let checking=$state(false),checked=$state(false),versionToInstall=$state('')
  async function checkUpdates(){
   if(checking)return
-  checked=false;checking=true;error=''
+  checked=false;checking=true;showError('')
   try{
    await invoke('dispatch',{action:'check-update',data:{}})
    await send('state')
    checked=true
-  }catch{error=t('Could not verify the latest release. Try again later.','Impossibile verificare la versione più recente. Riprova più tardi.')}
+  }catch{showError(t('Could not verify the latest release. Try again later.','Impossibile verificare la versione più recente. Riprova più tardi.'))}
   finally{checking=false}
  }
  function proposeUpdate(){
@@ -101,15 +101,21 @@
  }
  async function installUpdate(){
   if(busy||!versionToInstall)return
-  busy=true;error=''
+  busy=true;showError('')
   const ok=await send('install-update',{version:versionToInstall})
-  if(!ok){error=t('Update could not be completed. Check your connection, permissions and the latest version.','Aggiornamento non completato. Verifica la connessione, i permessi e la versione disponibile.');pending=''}
+  if(!ok){showError(t('Update could not be completed. Check your connection, permissions and the latest version.','Aggiornamento non completato. Verifica la connessione, i permessi e la versione disponibile.'));pending=''}
   busy=false
  }
  let report=$state('')
  async function inspect(action:'report'|'export'){
   try{report=JSON.stringify(await invoke('dispatch',{action,data:{}}),null,2)}
-  catch(e){error=translate(lang,String(e),String(e))}
+  catch(e){showError(translate(lang,String(e),String(e)))}
+ }
+ let errorTimer:number|undefined
+ function showError(message:string){
+  window.clearTimeout(errorTimer)
+  error=message
+  if(message)errorTimer=window.setTimeout(()=>{error=''},5000)
  }
  let panel=$state(''), error=$state(''), account=$state(''), recording=$state(''), pending=$state('')
  let busy=$state(false),original='', returnFocus:HTMLElement|null=null
@@ -134,20 +140,20 @@
    snapshot=await invoke<Snapshot>('dispatch',{action,data})
    if(!snapshot.diagnostics)report=""
    return true
-  }).catch(e=>{error=translate(lang,String(e),String(e));return false})
+  }).catch(e=>{showError(translate(lang,String(e),String(e)));return false})
   queue=task.then(()=>{})
   return task
  }
  onMount(()=>{
   let stopped=false
-  const stop=listen('refresh',()=>{if(!stopped)void send('state')}).catch(e=>{error=translate(lang,String(e),String(e))})
+  const stop=listen('refresh',()=>{if(!stopped)void send('state')}).catch(e=>{showError(translate(lang,String(e),String(e)))})
   void send('state')
   const open=listen<string>('open-settings',async e=>{
    await show(e.payload==='logout'?'accounts':e.payload==='accounts'?'accounts':'general')
    if(e.payload==='logout'&&panel==='accounts'&&snapshot){cookieTarget=active?.account??snapshot.settings.account;pending='cookies'}
   })
-  const notice=listen<string>('shell-error',e=>error=translate(lang,e.payload,e.payload))
-  return ()=>{stopped=true;for(const listener of [stop,open,notice])void listener.then(fn=>fn?.())}
+  const notice=listen<string>('shell-error',e=>showError(translate(lang,e.payload,e.payload)))
+  return ()=>{stopped=true;window.clearTimeout(errorTimer);for(const listener of [stop,open,notice])void listener.then(fn=>fn?.())}
  })
   let changeTab=$state('')
  const target=$derived(snapshot?.tabs.find(v=>v.id===changeTab))
@@ -181,7 +187,7 @@
    if(op<2)return act(op?'close':'select',{id:tab.id})
    const target=tabs[i+(op===2?-1:1)]
    if(target)reorder('tab',tab.id,target.id)
-  }catch(err){error=translate(lang,String(err),String(err))}
+  }catch(err){showError(translate(lang,String(err),String(err)))}
  }
  async function newTabMenu(e:MouseEvent){
   e.preventDefault()
@@ -193,7 +199,7 @@
    }})
    if(index===0)await act('new',{temporary:false})
    if(index===1)await act('temp')
-  }catch(err){error=translate(lang,String(err),String(err))}
+  }catch(err){showError(translate(lang,String(err),String(err)))}
  }
  async function popup(e:MouseEvent,id?:string){
   e.preventDefault()
@@ -260,11 +266,11 @@
     items:items.map(({text,group,icon})=>({text,group,icon})),x:id?e.clientX:rect.right,y:rect.bottom,right:!id
    }})
    if(index!=null)items[index]?.run()
-  }catch(err){error=translate(lang,String(err),String(err))}
+  }catch(err){showError(translate(lang,String(err),String(err)))}
  }
  async function show(next:string){
   if(busy||!snapshot)return
-  error='';recording='';pending=''
+  showError('');recording='';pending=''
   if(!panel&&next){
    returnFocus=document.activeElement as HTMLElement
    busy=true
@@ -299,12 +305,12 @@
    if(pending!==action)return
    data={account:cookieTarget,confirmed:true,accounts:snapshot?.settings.accounts}
   }
-  pending='';error=''
+  pending='';showError('')
   if(action==='save'&&draft){
    const conflict=duplicate(draft)
-   if(conflict){error=t('Shortcut in use','Scorciatoia in uso')+' · '+conflict;return}
-   try{Intl.getCanonicalLocales(draft.webLanguage);if(!draft.webLanguage)throw Error()}catch{error=t('Enter a language tag such as en-US.','Inserisci un codice lingua come it-IT.');return}
-   if(JSON.stringify(snapshot?.settings)!==original){error=t('Settings changed elsewhere. Cancel and reopen.','Impostazioni cambiate altrove. Annulla e riapri.');return}
+   if(conflict){showError(t('Shortcut in use','Scorciatoia in uso')+' · '+conflict);return}
+   try{Intl.getCanonicalLocales(draft.webLanguage);if(!draft.webLanguage)throw Error()}catch{showError(t('Enter a language tag such as en-US.','Inserisci un codice lingua come it-IT.'));return}
+   if(JSON.stringify(snapshot?.settings)!==original){showError(t('Settings changed elsewhere. Cancel and reopen.','Impostazioni cambiate altrove. Annulla e riapri.'));return}
    data={settings:$state.snapshot(draft)}
   }
   if(panel&&!['save',...clearActions].includes(action)){await show('');if(panel)return}
@@ -326,10 +332,10 @@
    const value=chord(e)
    if(!value||e.repeat)return
    if(recording==='global'){
-    if(!e.altKey&&!e.ctrlKey&&!e.metaKey){error=t('Include Alt, Ctrl or Super.','Includi Alt, Ctrl o Super.');return}
+    if(!e.altKey&&!e.ctrlKey&&!e.metaKey){showError(t('Include Alt, Ctrl or Super.','Includi Alt, Ctrl o Super.'));return}
     draft.hotkey=value
    }else draft.shortcuts[recording]=value
-   recording='';error='';return
+   recording='';showError('');return
   }
   if(panel){
    if(e.key==='Escape'&&!busy){e.preventDefault();if(pending)cancelConfirmation();else void show('')}
@@ -342,8 +348,8 @@
  function add(){
   if(!draft||!account.trim())return
   const value=account.trim()
-  if(draft.accounts.some(a=>a.toLowerCase()===value.toLowerCase())){error=t('Account already exists.','Account già presente.');return}
-  draft.accounts.push(value);account='';error=''
+  if(draft.accounts.some(a=>a.toLowerCase()===value.toLowerCase())){showError(t('Account already exists.','Account già presente.'));return}
+  draft.accounts.push(value);account='';showError('')
  }
 </script>
 <svelte:window onkeydown={key} oncontextmenu={event=>event.preventDefault()}/>
@@ -636,7 +642,7 @@
 {#if draft&&!pending}<footer><button onclick={()=>show('')}>{label('cancel')}</button><button class="primary" disabled={!dirty||busy||!!recording} onclick={()=>act('save')}>{label('save')}</button></footer>{/if}
 {/if}
 {/if}
-{#if error}<div class="error" role="alert" title={error}><span>{error}</span><button title="OK" onclick={()=>{error='';if(!snapshot)send('state')}}><X/></button></div>{/if}
+{#if error}<div class="error" role="alert" title={error}><span>{error}</span><button title="OK" onclick={()=>{showError('');if(!snapshot)send('state')}}><X/></button></div>{/if}
 </div>
 
 

@@ -77,5 +77,9 @@ mod tests {
         assert!(!super::permitted("account","move"));
         assert!(!super::permitted("second","https://chatgpt.com/c/fictional"));
         assert!(!super::permitted("main","state"));
+        for value in ["Bearer synthetic-token","Cookie: test","profile@example.invalid","test.pdf","/c/fake","nav-google?code=fake"] {
+            assert!(!super::permitted("main",value));
+            assert!(!super::permitted(value,"new"));
+        }
     }
 }

@@ -52,12 +52,12 @@ pub fn offer(a:&AppHandle,args:&[String]){
     let lang=i18n::index(s.prefs["language"].as_str().unwrap_or("en"));
     for (i,win) in NAMES.iter().enumerate(){
         if (i==2 && s.prefs["secondEnabled"]==false) || dst.is_some_and(|d|d!=i){continue}
-        let mut tabs=if dst.is_some(){vec![json!({"id":"","account":s.prefs["account"],"temporary":s.prefs["temporary"],"title":if s.prefs["temporary"]==true{i18n::tr(lang,"New temporary chat","Nuova chat temporanea")}else{i18n::tr(lang,"New chat","Nuova chat")}})]}
+        let mut tabs=if dst.is_some() || s.tabs.is_empty(){vec![json!({"id":"","account":s.prefs["account"],"temporary":s.prefs["temporary"],"title":if s.prefs["temporary"]==true{i18n::tr(lang,"New temporary chat","Nuova chat temporanea")}else{i18n::tr(lang,"New chat","Nuova chat")}})]}
             else{snapshot(a,&s,i)["tabs"].as_array().cloned().unwrap_or_default()};
         tabs.sort_by_key(|t|t["selectedIn"]!=*win);
         for tab in tabs{
             if tab["selectedIn"].is_string() && tab["selectedIn"]!=*win{continue}
-            if i==2 && tab["selectedIn"].is_null() && dst.is_none(){continue}
+            if i==2 && tab["selectedIn"].is_null() && dst.is_none() && !s.tabs.is_empty(){continue}
             let id=tab["id"].as_str().unwrap_or_default().to_owned();
             let url=a.get_webview(&id).and_then(|v|v.url().ok()).map(String::from);
             rows.push(json!({"index":choices.len(),"win":win,"active":tab["selectedIn"]==*win,"account":tab["account"],"title":tab["title"]}));
@@ -81,6 +81,7 @@ pub fn offer(a:&AppHandle,args:&[String]){
 pub async fn file_action(webview:Webview,action:String,token:String,index:usize)->Outcome{
     if webview.label()!="files" || webview.window().label()!="files"{return Err("Denied".into())}
     let a=webview.app_handle().clone();
+    if action=="close"{cancel();webview.window().destroy().map_err(|e|e.to_string())?;return Ok(Value::Null)}
     let offer={
         let mut p=PENDING.lock().unwrap();
         let offer=p.as_ref().ok_or("Expired")?;
@@ -113,7 +114,7 @@ fn deliver(a:&AppHandle,offer:Offer,index:usize)->Outcome{
     if !ask && id!=c.id{return Err("Changed".into())}
     shell::toggle(a,win,true);
     let lang=i18n::index(s.prefs["language"].as_str().unwrap_or("en"));
-    let prompt=if ask{i18n::tr(lang,"Summarize this file and highlight the key points.","Riassumi questo file ed evidenzia i punti principali.")}else{""};
+    let prompt=if ask && offer.data["ask"]==true{i18n::tr(lang,"Summarize this file and highlight the key points.","Riassumi questo file ed evidenzia i punti principali.")}else{""};
     for _ in 0..80{
         std::thread::sleep(Duration::from_millis(250));
         let current=state.0.lock().unwrap().clone();
