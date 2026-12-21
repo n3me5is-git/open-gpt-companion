@@ -31,11 +31,12 @@
  import Power from '@lucide/svelte/icons/power'
  import AppWindow from '@lucide/svelte/icons/app-window'
  const icons={reader:Globe,new:SquarePen,temp:MessageCircleDashed,back:ArrowLeft,forward:ArrowRight,reload:RotateCw,profile:UserRound,move:ArrowRightLeft,copy:Copy,context:MessagesSquare,codex:Terminal,reference:Link,delete:Trash2,close:X,main:PanelsTopLeft,first:PanelTop,second:PanelRight,maximize:Maximize2,reset:Minimize2,hide:Minus,accounts:Users,settings:Settings,quit:Power,chatgpt:AppWindow}
- type Spec={finder?:{title:string,account:string,owner:string,current:boolean}[],token:number,it?:boolean,dark:boolean,items:{text:string,icon:keyof typeof icons,group:string}[]}
+ type Spec={language?:string,finder?:{title:string,account:string,owner:string,current:boolean}[],token:number,it?:boolean,dark:boolean,items:{text:string,icon:keyof typeof icons,group:string}[]}
  let menu=$state<Spec>(),body=$state<HTMLDivElement>(),active=0
  let query=$state('')
- const it=$derived(menu?.it)
- const hint=$derived(it?'Cerca scheda o profilo':'Find a tab or profile')
+ import {translate} from './i18n'
+ const t=(en:string,it:string)=>translate(menu?.language,en,it)
+ const hint=$derived(t('Find a tab or profile','Cerca scheda o profilo'))
  const matches=$derived((menu?.finder??[]).map((tab,index)=>({...tab,index,base:2+4*index})).filter(tab=>
   (tab.account+' '+tab.title).toLowerCase().includes(query.trim().toLowerCase())))
  let more=$state(false)
@@ -120,12 +121,12 @@
         <span>{tab.title}</span><small>{tab.account}{tab.owner?' · '+tab.owner:''}</small>
        </button>
        {#if !query&&matches.length>1}
-        <button title={it?'Sposta su':'Move up'} disabled={!tab.index} onclick={()=>choose(tab.base+2)}><ChevronUp/></button>
-        <button title={it?'Sposta giù':'Move down'} disabled={tab.index===matches.length-1} onclick={()=>choose(tab.base+3)}><ChevronDown/></button>
+        <button title={t('Move up','Sposta su')} disabled={!tab.index} onclick={()=>choose(tab.base+2)}><ChevronUp/></button>
+        <button title={t('Move down','Sposta giù')} disabled={tab.index===matches.length-1} onclick={()=>choose(tab.base+3)}><ChevronDown/></button>
        {/if}
-       <button title={it?'Chiudi scheda':'Close tab'} onclick={()=>choose(tab.base+1)}><X/></button>
+       <button title={t('Close tab','Chiudi scheda')} onclick={()=>choose(tab.base+1)}><X/></button>
       </div>
-     {:else}<p>{it?'Nessuna scheda trovata':'No matching tabs'}</p>{/each}
+     {:else}<p>{t('No matching tabs','Nessuna scheda trovata')}</p>{/each}
     </div>
     <div class="actions">
      {#each menu.items as item,index}
@@ -136,7 +137,7 @@
   {:else}
   <div id="popup" role="menu" bind:this={body}>
    {#if more}
-    <button role="menuitem" onclick={()=>page(false)}><ArrowLeft/><span>{menu.it?'Menu finestra':'Window menu'}</span></button>
+    <button role="menuitem" onclick={()=>page(false)}><ArrowLeft/><span>{t('Window menu','Menu finestra')}</span></button>
    {/if}
    {#each rows as item,index}
     {#if item.group&&item.group!==rows[index-1]?.group}
@@ -145,7 +146,7 @@
 
     <button role="menuitem" class={{danger:item.icon==='delete'||item.icon==='quit',accent:item.icon==='new'}} onclick={()=>choose(item.index)} title={item.text}>{@render draw(icons[item.icon]||SquarePen)}<span>{item.text}</span></button>
     {#if windowMenu&&!more&&item.icon==='temp'}
-     <button role="menuitem" data-more onclick={()=>page(true)}><PanelsTopLeft/><span>{menu.it?'Azioni scheda attiva':'Active tab actions'}</span><ChevronRight/></button>
+     <button role="menuitem" data-more onclick={()=>page(true)}><PanelsTopLeft/><span>{t('Active tab actions','Azioni scheda attiva')}</span><ChevronRight/></button>
     {/if}
    {/each}
   </div>

@@ -154,7 +154,7 @@ try {
   await expect(page.locator('#popup')).toContainText('Main Window')
   await expect(page.getByText('Copy to')).toHaveCount(0)
   await page.keyboard.press('Escape')
-  const plus=page.getByTitle('New chat',{exact:true})
+  const plus=page.getByTitle(/Right-click for chat type/)
   await plus.click({button:'right'})
   await expect(page.locator('#popup button')).toHaveText(['New chat','New temporary chat'])
   await page.locator('#popup button').last().click()
@@ -175,7 +175,7 @@ try {
   await expect(page.locator('#popup')).not.toContainText('Copy to')
   await expect(page.locator('[data-item="b"]')).toHaveAttribute('aria-pressed','true')
   await page.keyboard.press('Escape')
-  await page.getByTitle('Tabs',{exact:true}).click()
+  await page.getByTitle('Search tabs by title or profile').click()
   if(width<640){
    await page.getByLabel('Find a tab or profile').fill('draft')
    await expect(page.locator('section .row')).toHaveCount(1)
@@ -259,7 +259,13 @@ try {
   await expect(keepReady).toBeChecked()
   await keepReady.uncheck()
   await keepReady.check()
-  await page.getByLabel('App language').selectOption('it')
+  const uiLanguage=page.locator('select').filter({has:page.locator('option[value="it"]')}).first()
+  for(const [code,name] of [['es','Permisos'],['de','Berechtigungen'],['fr','Autorisations'],['pt','Permissões']]){
+   await uiLanguage.selectOption(code)
+   await expect(page.getByRole('button',{name,exact:true})).toBeVisible()
+   expect(await page.locator('section').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+  }
+  await uiLanguage.selectOption('it')
   for(const name of ['Account','Scorciatoie','Avanzate','Generali']){
    await page.getByRole('button',{name,exact:true}).click()
    expect(await page.locator('section').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
@@ -348,10 +354,10 @@ try {
    await address.press('Enter')
    await expect.poll(()=>page.evaluate(()=>window.readerActions)).toEqual([{action:'navigate',id:url}])
    await expect(page.getByTitle('Stop',{exact:true})).toHaveCount(0)
-   await page.getByTitle('Reload',{exact:true}).click({button:'right'})
+   await page.getByTitle('Right-click for cache options').click({button:'right'})
    await expect.poll(()=>page.evaluate(()=>window.readerActions[1]?.action)).toBe('reload-menu')
    const expected=['navigate','reload-menu']
-   for(const [title,action] of [['New tab','new'],['Always on top','pin'],['Minimize','minimize'],['Maximize','maximize'],['Restore','maximize'],['Reload','reload'],['Stop','stop'],['Back','back'],['Forward','forward'],['Dock','dock']]){
+   for(const [title,action] of [['New tab','new'],['Always on top','pin'],['Minimize','minimize'],['Maximize','maximize'],['Restore','maximize'],['Right-click for cache options','reload'],['Stop','stop'],['Back','back'],['Forward','forward'],['Dock','dock']]){
     await page.getByTitle(title,{exact:true}).click()
     expected.push(action)
     await expect.poll(()=>page.evaluate(()=>window.readerActions.map(call=>call.action))).toEqual(expected)
@@ -374,7 +380,7 @@ try {
    await page.mouse.move(900,box.y+40,{steps:5})
    await page.mouse.up()
    await expect(grip).toHaveAttribute('aria-valuenow','50')
-   await page.getByTitle('Collapse panel').click()
+   await page.getByTitle('Collapse without closing tabs').click()
    await expect(grip).toHaveCount(0)
    await panel.click()
    await page.getByTitle('Close Companion Browser').click()

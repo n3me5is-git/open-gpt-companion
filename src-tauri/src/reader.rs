@@ -252,7 +252,7 @@ impl Reader{
             Some(json!({"id":id,"address":address,"title":title,"loading":LOADING.lock().unwrap().contains(id)}))
         }).collect::<Vec<_>>();
         let prefs=crate::settings(app);
-        json!({"enabled":prefs["references"]==true,"scale":SCALE.load(SeqCst),"active":self.active,"tabs":tabs,"docked":DOCKED.load(SeqCst),"collapsed":collapsed(),
+        json!({"language":prefs["language"],"enabled":prefs["references"]==true,"scale":SCALE.load(SeqCst),"active":self.active,"tabs":tabs,"docked":DOCKED.load(SeqCst),"collapsed":collapsed(),
             "maximized":app.get_window("reader").is_some_and(|w|w.is_maximized().unwrap_or(false)),
             "hardReload":cfg!(windows),"pin":self.pin,"dark":prefs["dark"],"it":prefs["language"]=="it","demo":*crate::diagnostics::DEMO})
     }
@@ -416,10 +416,10 @@ pub async fn reference_action(webview:Webview,action:String,id:String)->Result<V
                 let input:Value=serde_json::from_str(&id).map_err(err)?;
                 if input["tab"]!=s.active{return Err("Tab changed".into())}
                 drop(s);
-                let it=crate::settings(&app)["language"]=="it";
+                let lang=crate::i18n::index(crate::settings(&app)["language"].as_str().unwrap_or("en"));
                 let menu=json!({"x":input["x"],"y":input["y"],"items":[
-                    {"icon":"reload","text":if it{"Ricarica ignorando la cache"}else{"Hard reload"}},
-                    {"icon":"delete","text":if it{"Svuota cache e ricarica"}else{"Clear cache and hard reload"}}
+                    {"icon":"reload","text":crate::i18n::tr(lang,"Hard reload","Ricarica ignorando la cache")},
+                    {"icon":"delete","text":crate::i18n::tr(lang,"Clear cache and hard reload","Svuota cache e ricarica")}
                 ]});
                 let choice=crate::shell::popup::open(&app,&win,menu)?;
                 let current=STATE.lock().unwrap();

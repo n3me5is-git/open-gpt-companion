@@ -2,6 +2,7 @@
  import {onMount,tick} from 'svelte'
  import {invoke} from '@tauri-apps/api/core'
  import {listen} from '@tauri-apps/api/event'
+ import {translate} from './i18n'
  import ArrowLeft from '@lucide/svelte/icons/arrow-left'
  import ArrowRight from '@lucide/svelte/icons/arrow-right'
  import RotateCw from '@lucide/svelte/icons/rotate-cw'
@@ -17,7 +18,7 @@
  import PanelRight from '@lucide/svelte/icons/panel-right'
  import AppWindow from '@lucide/svelte/icons/app-window'
  let {floating=false}:{floating?:boolean}=$props()
- type State={enabled:boolean,scale:number,active:string,tabs:{id:string,title:string,address:string,loading:boolean}[],it:boolean,docked:boolean,collapsed:boolean,dark:boolean,pin:boolean,demo:boolean,maximized:boolean,hardReload:boolean}
+ type State={language:string,enabled:boolean,scale:number,active:string,tabs:{id:string,title:string,address:string,loading:boolean}[],it:boolean,docked:boolean,collapsed:boolean,dark:boolean,pin:boolean,demo:boolean,maximized:boolean,hardReload:boolean}
  let s=$state<State>()
  let field=$state<HTMLInputElement>(),bar=$state<HTMLDivElement>()
  let viewport=$state(window.innerWidth)
@@ -45,7 +46,7 @@
  }
  let failed=$state(false)
  let seq=0,previous='',last=''
- const t=(en:string,it:string)=>s?.it?it:en
+ const t=(en:string,it:string)=>translate(s?.language,en,it)
  const active=$derived(s?.tabs.find(v=>v.id===s?.active))
  async function reloadMenu(e:MouseEvent){
   e.preventDefault()
@@ -90,13 +91,13 @@
 </script>
 <svelte:window bind:innerWidth={viewport}/>
 {#if !floating && s?.enabled}
-  <button title={s.docked&&!s.collapsed?t('Collapse panel','Comprimi pannello'):t('Open panel','Apri pannello')} onclick={()=>run(s?.docked?'collapse':'panel')}>{#if s.docked&&!s.collapsed}<PanelRightClose/>{:else}<PanelRightOpen/>{/if}</button>
+  <button title={s.docked&&!s.collapsed?t('Collapse without closing tabs','Comprimi senza chiudere le schede'):t('Open panel','Apri pannello')} onclick={()=>run(s?.docked?'collapse':'panel')}>{#if s.docked&&!s.collapsed}<PanelRightClose/>{:else}<PanelRightOpen/>{/if}</button>
   <button title={s.docked?t('Undock','Sgancia'):t('Open Companion Browser window','Apri finestra Companion Browser')} onclick={()=>run('window')}><AppWindow/></button>
 {/if}
 {#if s && active && s.docked!==floating}
  {#if floating||!s.collapsed}
  {#if !floating}
-  <div class={['splitter',{dragging}]} role="slider" tabindex="0" aria-label={t('Panel width','Larghezza pannello')} aria-valuemin="50" aria-valuemax="150" aria-valuenow={scale} aria-valuetext={scale+'%'} style:right={width+'px'}
+  <div class={['splitter',{dragging}]} role="slider" title={t('Drag to resize, double-click for 100%','Trascina per ridimensionare, doppio clic per il 100%')} tabindex="0" aria-label={t('Panel width','Larghezza pannello')} aria-valuemin="50" aria-valuemax="150" aria-valuenow={scale} aria-valuetext={scale+'%'} style:right={width+'px'}
     onpointerdown={e=>{if(e.button===0){e.currentTarget.setPointerCapture(e.pointerId);dragging=true}}}
     onpointermove={drag} onlostpointercapture={()=>dragging=false}
     ondblclick={()=>resize(100)}
@@ -133,7 +134,7 @@
    {#if active.loading}
     <button title={t('Stop','Interrompi')} onclick={()=>run('stop')}><X/></button>
    {:else}
-    <button title={t('Reload','Ricarica')} onclick={()=>run('reload')} oncontextmenu={reloadMenu}><RotateCw/></button>
+    <button aria-label={t('Reload','Ricarica')} title={s.hardReload?t('Right-click for cache options','Clic destro per le opzioni della cache'):t('Reload','Ricarica')} onclick={()=>run('reload')} oncontextmenu={reloadMenu}><RotateCw/></button>
    {/if}
    {#if failed}<button aria-live="polite" title={t('Reload failed','Ricarica non riuscita')} onclick={()=>failed=false}>!</button>{/if}
    <input bind:this={field} disabled={s.demo} aria-label={t('Address','Indirizzo')} autocomplete="off" spellcheck="false" placeholder={t('Address','Indirizzo')} onfocus={e=>e.currentTarget.select()} oninput={e=>e.currentTarget.setCustomValidity('')} onkeydown={e=>{

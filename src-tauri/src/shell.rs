@@ -142,9 +142,7 @@ pub fn toggle_from(app:&AppHandle,win:&str,force_show:bool,_from_main:bool){
         let Ok(paired)=result else{return};
         crate::diagnostics::record(win,"dock",paired,0);
         if !paired {
-            let _=app.emit_to(win,"shell-error",if prefs["language"]=="it"{
-                "Affiancamento non disponibile. Finestra libera."
-            }else{"Could not resize the active window. Using free placement."});
+            let _=app.emit_to(win,"shell-error",crate::i18n::tr(crate::i18n::index(prefs["language"].as_str().unwrap_or("en")),"Could not resize the active window. Using free placement.","Affiancamento non disponibile. Finestra libera."));
         }
     }else if geometry::show(&w).is_err(){return}
     let _ = w.set_focus();
@@ -222,13 +220,13 @@ fn command(app: &AppHandle, id: &str) {
     }
 }
 
-fn menu(app: &AppHandle, it: bool, auto: bool, browser:bool, second:bool) -> tauri::Result<Menu<tauri::Wry>> {
+fn menu(app: &AppHandle, lang:usize, auto: bool, browser:bool, second:bool) -> tauri::Result<Menu<tauri::Wry>> {
     let m = Menu::new(app)?;
     let add = |id: &str, en: &str, italian: &str| {
         m.append(&MenuItem::with_id(
             app,
             format!("ogc-{id}"),
-            if it { italian } else { en },
+            crate::i18n::tr(lang,en,italian),
             true,
             None::<&str>,
         )?)
@@ -237,7 +235,7 @@ fn menu(app: &AppHandle, it: bool, auto: bool, browser:bool, second:bool) -> tau
     let v = &app.package_info().version;
     add(
         "info",
-        &format!("Copy app info: Open GPT Companion {v}"),
+        &format!("{}: Open GPT Companion {v}",crate::i18n::tr(lang,"Copy app info","Copia informazioni")),
         &format!("Copia informazioni: Open GPT Companion {v}"),
     )?;
     add("reload", "Reload", "Ricarica")?;
@@ -255,11 +253,7 @@ fn menu(app: &AppHandle, it: bool, auto: bool, browser:bool, second:bool) -> tau
     m.append(&CheckMenuItem::with_id(
         app,
         "ogc-autostart",
-        if it {
-            if cfg!(windows){"Avvia con Windows"}else{"Avvia all’accesso"}
-        } else {
-            if cfg!(windows){"Start with Windows"}else{"Start at login"}
-        },
+        if cfg!(windows){crate::i18n::tr(lang,"Start with Windows","Avvia con Windows")}else{crate::i18n::tr(lang,"Start at login","Avvia all’accesso")},
         !*crate::diagnostics::DEMO && crate::storage::portable_dir().is_none(),
         auto,
         None::<&str>,
@@ -279,12 +273,12 @@ pub fn configure(app: &AppHandle, s: &Value) -> Result<(), String> {
     for (i, label) in ["first", "second"].iter().enumerate() {
         pin(app, label, s["pins"][i] != false);
     }
-    let it = s["language"] == "it";
+    let lang=crate::i18n::index(s["language"].as_str().unwrap_or("en"));
     #[cfg(windows)]
-    let language = (if it { 2 } else { 1 }) + if s["secondEnabled"]==false{2}else{0};
+    let language = 1+lang + if s["secondEnabled"]==false{6}else{0};
     #[cfg(windows)]
     if crate::storage::portable_dir().is_none() && !*crate::diagnostics::DEMO && state.language.swap(language, SeqCst) != language {
-        jump::publish(app.config().identifier.clone(), it,s["secondEnabled"]!=false);
+        jump::publish(app.config().identifier.clone(), lang,s["secondEnabled"]!=false);
     }
     let auto = app.autolaunch();
     let enabled = s["autostart"] == true;
@@ -300,7 +294,7 @@ pub fn configure(app: &AppHandle, s: &Value) -> Result<(), String> {
     })};
     if let Some(tray) = app.tray_by_id(TRAY) {
         tray.set_menu(Some(
-            menu(app, it, !portable && auto.is_enabled().unwrap_or(false),s["references"]==true,s["secondEnabled"]!=false).map_err(err)?,
+            menu(app, lang, !portable && auto.is_enabled().unwrap_or(false),s["references"]==true,s["secondEnabled"]!=false).map_err(err)?,
         ))
         .map_err(err)?;
     }

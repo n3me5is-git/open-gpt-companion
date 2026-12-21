@@ -1,8 +1,9 @@
 <script lang="ts">
  import {onMount} from 'svelte'
  import {invoke} from '@tauri-apps/api/core'
- let {accounts,initial,it}:{accounts:string[],initial:string,it:boolean}=$props()
- const t=(en:string,italian:string)=>it?italian:en
+ import {translate} from './i18n'
+ let {accounts,initial,lang}:{accounts:string[],initial:string,lang:string}=$props()
+ const t=(en:string,italian:string)=>translate(lang,en,italian)
  const permissions=[
   ['microphone','Microphone','Microfono'],['camera','Camera','Fotocamera'],
   ['notifications','Notifications','Notifiche'],['location','Location','Posizione'],

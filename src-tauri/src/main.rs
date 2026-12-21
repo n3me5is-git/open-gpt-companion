@@ -1,6 +1,7 @@
 #![recursion_limit = "256"]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod browser;
+mod i18n;
 mod reader;
 mod diagnostics;
 mod storage;
@@ -244,7 +245,7 @@ fn snapshot(a: &AppHandle, s: &Session, i: usize) -> Value {
         let waiting = view.is_none() && t.initial.as_ref()
             .and_then(|u|u.parse().ok()).and_then(private_url).is_some();
         let saved=!t.temporary&&(waiting || location.clone().and_then(private_url).is_some());
-        let it=s.prefs["language"]=="it";
+
         let title=match (t.temporary,saved,it){
           (true,_,true)=>"Temporanea",(true,_,false)=>"Temporary",
           (_,true,_)=>"Chat",(_,_,true)=>"Nuova chat",_=>"New chat"
@@ -253,7 +254,7 @@ fn snapshot(a: &AppHandle, s: &Session, i: usize) -> Value {
             .filter(|url|url.host_str()!=Some("chatgpt.com") && browser::custom_url(url))
             .and_then(|url|url.host_str().map(str::to_owned));
         let caption = if domain.is_some(){domain}else if waiting {
-            Some(format!("{} · {}", if it {"Salvata"} else {"Saved"}, t.account))
+            Some(format!("{} · {}", i18n::tr(i18n::index(s.prefs["language"].as_str().unwrap_or("en")),"Saved","Salvata"), t.account))
         } else { browser::title(&t.id).filter(|_| saved) };
         json!({"selectedIn":s.selected.iter().position(|v|v==&t.id).map(|p|NAMES[p]),"id":t.id,"account":t.account,"title":caption.as_deref().unwrap_or(title),"temporary":t.temporary,"saved":saved})
     }).collect::<Vec<_>>();
@@ -349,26 +350,20 @@ fn visibility(a:&AppHandle)->[bool;3]{
 }
 
 #[cfg(not(windows))]
-fn confirm_other(_:&tauri::Window,other:usize,it:bool)->Result<bool,String>{
+fn confirm_other(_:&tauri::Window,other:usize,lang:usize)->Result<bool,String>{
     let name=if other==1{"Companion Main"}else{"Companion Twice"};
-    let text=if it {format!("Vuoi chiudere la scheda selezionata in {name}?")}
-        else{format!("Close the tab selected in {name}?")};
+    let text=format!("{} {name}?",i18n::tr(lang,"Close the tab selected in","Vuoi chiudere la scheda selezionata in"));
     shell::portable::confirm(&text)
 }
 #[cfg(not(windows))]
-fn confirm(it:bool)->bool{
-    shell::portable::confirm(if it {"Le chat temporanee e le bozze potrebbero andare perse. Continuare?"}
-        else{"Temporary chats and unsent drafts may be lost. Continue?"}).unwrap_or(false)
+fn confirm(lang:usize)->bool{
+    shell::portable::confirm(i18n::tr(lang,"Temporary chats and unsent drafts may be lost. Continue?","Le chat temporanee e le bozze potrebbero andare perse. Continuare?")).unwrap_or(false)
 }
 #[cfg(windows)]
-fn confirm_other(w:&tauri::Window,other:usize,it:bool)->Result<bool,String>{
+fn confirm_other(w:&tauri::Window,other:usize,lang:usize)->Result<bool,String>{
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
     let name=if other==1{"Companion Main"}else{"Companion Twice"};
-    let message=if it {
-        format!("Vuoi chiudere la scheda selezionata in {name}?")
-    }else{
-        format!("Close the tab selected in {name}?")
-    };
+    let message=format!("{} {name}?",i18n::tr(lang,"Close the tab selected in","Vuoi chiudere la scheda selezionata in"));
     let text:Vec<_>=message.encode_utf16().chain([0]).collect();
     let hwnd=w.hwnd().map_err(|e|e.to_string())?;
     Ok(unsafe{MessageBoxW(hwnd.0,text.as_ptr(),windows_sys::w!("Open GPT Companion"),
@@ -376,13 +371,9 @@ fn confirm_other(w:&tauri::Window,other:usize,it:bool)->Result<bool,String>{
 }
 
 #[cfg(windows)]
-fn confirm(it: bool) -> bool {
+fn confirm(lang: usize) -> bool {
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
-    let text = if it {
-        "Le chat temporanee e le bozze potrebbero andare perse. Continuare?"
-    } else {
-        "Temporary chats and unsent drafts may be lost. Continue?"
-    };
+    let text = i18n::tr(lang,"Temporary chats and unsent drafts may be lost. Continue?","Le chat temporanee e le bozze potrebbero andare perse. Continuare?");
     let msg: Vec<_> = text.encode_utf16().chain([0]).collect();
     unsafe {
         MessageBoxW(
@@ -458,7 +449,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         let key=data["id"].as_str().unwrap_or(&before.selected[i]);
         if let Some(other)=before.other_viewer(i,key){
             let parent=a.get_window(win).ok_or("Window unavailable")?;
-            if !confirm_other(&parent,other,before.prefs["language"]=="it")? {
+            if !confirm_other(&parent,other,i18n::index(before.prefs["language"].as_str().unwrap_or("en")))? {
                 return run(a,win,"state",json!({}));
             }
             approved=Some((other,key.to_owned()));
@@ -742,7 +733,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             if action=="reload" && data["all"]!=true && id!=active {
                 return Ok(snapshot(a,&old,i));
             }
-            if confirm(it) {
+            if confirm(i18n::index(s.prefs["language"].as_str().unwrap_or("en"))) {
                 if action=="quit" || data["all"]==true {
                     shell::dock::stop();
                     if session::save(a,&s).is_err() {

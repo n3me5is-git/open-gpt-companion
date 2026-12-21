@@ -61,7 +61,7 @@
         "installMode": "both",
         "template": "installer/setup.nsi",
         "installerHooks": "installer/hooks.nsh",
-        "languages": ["English", "Italian"]
+        "languages": ["English", "Italian", "Spanish", "German", "French", "PortugueseBR"]
       }
     },
     "targets": [

@@ -40,7 +40,7 @@ pub fn open(app:&AppHandle,win:&str,data:Value)->Result<Value,String>{
               .build().map_err(err)?;
         }
         let prefs=crate::settings(app);
-        let spec=json!({"token":NEXT.fetch_add(1,Ordering::Relaxed),"items":items,"finder":data["finder"],"it":prefs["language"]=="it","dark":prefs["dark"],
+        let spec=json!({"token":NEXT.fetch_add(1,Ordering::Relaxed),"items":items,"language":prefs["language"],"finder":data["finder"],"it":prefs["language"]=="it","dark":prefs["dark"],
           "x":x,"y":y,"width":width,"top":area.position.y+6,"bottom":area.position.y+area.size.height as i32-6,
           "cap":cap,"dpi":dpi});
         *MENU.lock().unwrap()=Some(Pending{spec,answer:tx});

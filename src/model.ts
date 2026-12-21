@@ -1,6 +1,6 @@
 export type Win = 'main'|'first'|'second'
 export type Settings = {
- language:'en'|'it'; webLanguage:string; dark:boolean; temporary:boolean; newOnClose?:boolean; pins:boolean[]
+ language:import('./i18n').Language; webLanguage:string; dark:boolean; temporary:boolean; newOnClose?:boolean; pins:boolean[]
  references?:boolean;referenceCache?:boolean;cacheHours?:number;browserWidth?:number;browserHome?:string;allowPopups?:boolean;dockMain?:boolean;collapseOnSide?:boolean
  dock?:'off'|'left'|'right'; dockWidth?:number; floating?:boolean; navigation?:boolean; memorySaver?:boolean; keepSelectedReady?:boolean
  checkUpdates?:boolean; restore?:boolean; customEnabled?:boolean; duplicateSaved?:boolean; secondEnabled?:boolean; nnKey?:string; nnSeconds?:number; nn:boolean; hotkey:string; autostart:boolean; clickMain:boolean; css:string; js:string

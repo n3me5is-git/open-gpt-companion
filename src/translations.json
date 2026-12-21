@@ -1,0 +1,1346 @@
+{
+  "Could not verify the latest release. Try again later.": [
+    "No se pudo verificar la versión. Reinténtalo.",
+    "Version konnte nicht geprüft werden. Erneut versuchen.",
+    "Vérification impossible. Réessayez.",
+    "Não foi possível verificar a versão. Tente novamente."
+  ],
+  "Update could not be completed. Check your connection, permissions and the latest version.": [
+    "Error al actualizar. Comprueba conexión, permisos y versión.",
+    "Update fehlgeschlagen. Verbindung, Rechte und Version prüfen.",
+    "Échec de la mise à jour. Vérifiez la connexion, les droits et la version.",
+    "Falha na atualização. Confira conexão, permissões e versão."
+  ],
+  "Chat": [
+    "Chat",
+    "Chat",
+    "Discussion",
+    "Conversa"
+  ],
+  "Navigation": [
+    "Navegación",
+    "Navigation",
+    "Navigation",
+    "Navegação"
+  ],
+  "Back": [
+    "Atrás",
+    "Zurück",
+    "Retour",
+    "Voltar"
+  ],
+  "Forward": [
+    "Adelante",
+    "Vorwärts",
+    "Suivant",
+    "Avançar"
+  ],
+  "Tab": [
+    "Pestaña",
+    "Tab",
+    "Onglet",
+    "Aba"
+  ],
+  "Active tab": [
+    "Pestaña activa",
+    "Aktiver Tab",
+    "Onglet actif",
+    "Aba ativa"
+  ],
+  "Switch profile": [
+    "Cambiar perfil",
+    "Profil wechseln",
+    "Changer de profil",
+    "Trocar perfil"
+  ],
+  "Conversation": [
+    "Conversación",
+    "Unterhaltung",
+    "Conversation",
+    "Conversa"
+  ],
+  "Open in ChatGPT": [
+    "Abrir en ChatGPT",
+    "In ChatGPT öffnen",
+    "Ouvrir dans ChatGPT",
+    "Abrir no ChatGPT"
+  ],
+  "Load with Context": [
+    "Cargar con contexto",
+    "Mit Kontext laden",
+    "Charger avec le contexte",
+    "Carregar com contexto"
+  ],
+  "Windows": [
+    "Ventanas",
+    "Fenster",
+    "Fenêtres",
+    "Janelas"
+  ],
+  "Reset Companion size": [
+    "Restablecer tamaño",
+    "Größe zurücksetzen",
+    "Rétablir la taille",
+    "Restaurar tamanho"
+  ],
+  "Application": [
+    "Aplicación",
+    "Anwendung",
+    "Application",
+    "Aplicativo"
+  ],
+  "Shortcut in use": [
+    "Atajo en uso",
+    "Tastenkürzel belegt",
+    "Raccourci déjà utilisé",
+    "Atalho em uso"
+  ],
+  "Enter a language tag such as en-US.": [
+    "Usa un código como es-ES.",
+    "Sprachcode wie de-DE eingeben.",
+    "Entrez un code tel que fr-FR.",
+    "Use um código como pt-BR."
+  ],
+  "Settings changed elsewhere. Cancel and reopen.": [
+    "Ajustes modificados. Cancela y abre de nuevo.",
+    "Einstellungen geändert. Abbrechen und erneut öffnen.",
+    "Réglages modifiés. Annulez puis rouvrez.",
+    "Configurações alteradas. Cancele e reabra."
+  ],
+  "Include Alt, Ctrl or Super.": [
+    "Incluye Alt, Ctrl o Super.",
+    "Alt, Strg oder Super verwenden.",
+    "Incluez Alt, Ctrl ou Super.",
+    "Inclua Alt, Ctrl ou Super."
+  ],
+  "Account already exists.": [
+    "La cuenta ya existe.",
+    "Konto existiert bereits.",
+    "Ce compte existe déjà.",
+    "A conta já existe."
+  ],
+  "Global shortcut unavailable": [
+    "Atajo global no disponible",
+    "Globales Kürzel nicht verfügbar",
+    "Raccourci global indisponible",
+    "Atalho global indisponível"
+  ],
+  "Update": [
+    "Actualizar",
+    "Aktualisieren",
+    "Mettre à jour",
+    "Atualizar"
+  ],
+  "Update to": [
+    "Actualizar a",
+    "Aktualisieren auf",
+    "Passer à",
+    "Atualizar para"
+  ],
+  "Download from GitHub, verify the package and restart. Temporary chats and unsent drafts may be lost.": [
+    "Descargar de GitHub, verificar y reiniciar. Puedes perder chats temporales y borradores.",
+    "Von GitHub laden, prüfen und neu starten. Temporäre Chats und Entwürfe können verloren gehen.",
+    "Télécharger depuis GitHub, vérifier et redémarrer. Les discussions temporaires et brouillons peuvent être perdus.",
+    "Baixar do GitHub, verificar e reiniciar. Conversas temporárias e rascunhos podem ser perdidos."
+  ],
+  "Windows will request administrator permission.": [
+    "Windows pedirá permisos de administrador.",
+    "Windows fragt nach Administratorrechten.",
+    "Windows demandera les droits administrateur.",
+    "O Windows pedirá permissão de administrador."
+  ],
+  "Updating…": [
+    "Actualizando…",
+    "Aktualisierung…",
+    "Mise à jour…",
+    "Atualizando…"
+  ],
+  "Update and restart": [
+    "Actualizar y reiniciar",
+    "Aktualisieren und neu starten",
+    "Mettre à jour et redémarrer",
+    "Atualizar e reiniciar"
+  ],
+  "Switch profile for this tab": [
+    "Cambiar perfil de esta pestaña",
+    "Tab-Profil wechseln",
+    "Changer le profil de cet onglet",
+    "Trocar o perfil desta aba"
+  ],
+  "New profile": [
+    "Nuevo perfil",
+    "Neues Profil",
+    "Nouveau profil",
+    "Novo perfil"
+  ],
+  "This replaces just this tab with a new chat. Drafts and temporary chats will be lost. Other tabs and the default profile stay unchanged.": [
+    "Solo esta pestaña pasa a un chat nuevo. Se pierden sus borradores y chats temporales. Las demás pestañas y el perfil predeterminado se conservan.",
+    "Nur dieser Tab beginnt einen neuen Chat. Seine Entwürfe und temporären Chats gehen verloren. Andere Tabs und Standardprofil bleiben erhalten.",
+    "Seul cet onglet est remplacé. Ses brouillons et discussions temporaires seront perdus. Les autres onglets et le profil par défaut sont conservés.",
+    "Só esta aba abrirá uma nova conversa. Rascunhos e conversas temporárias serão perdidos. As outras abas e o perfil padrão permanecem."
+  ],
+  "Tab closed": [
+    "Pestaña cerrada",
+    "Tab geschlossen",
+    "Onglet fermé",
+    "Aba fechada"
+  ],
+  "Restart and erase all local profiles, sign-ins, tabs, drafts, settings, custom code and diagnostics. Temporary chats will be lost. Chats saved on ChatGPT are unaffected. This cannot be undone.": [
+    "Reinicia y elimina perfiles locales, sesiones, pestañas, borradores, ajustes, código y diagnósticos. Perderás los chats temporales. Los chats guardados en ChatGPT se conservan. Es irreversible.",
+    "Neustart löscht lokale Profile, Anmeldungen, Tabs, Entwürfe, Einstellungen, Code, Diagnosen und temporäre Chats endgültig. In ChatGPT gespeicherte Chats bleiben erhalten.",
+    "Redémarrer et effacer définitivement profils locaux, connexions, onglets, brouillons, réglages, code, diagnostics et discussions temporaires. Les discussions enregistrées sur ChatGPT restent intactes.",
+    "Reinicia e apaga perfis locais, sessões, abas, rascunhos, configurações, código, diagnósticos e conversas temporárias. As conversas salvas no ChatGPT permanecem. Ação irreversível."
+  ],
+  "Remove localStorage for all sites in this profile. Local preferences and drafts may be lost. Cookies are kept.": [
+    "Borra el almacenamiento local de todos los sitios del perfil. Puedes perder preferencias y borradores. Se conservan las cookies.",
+    "Lokalen Speicher aller Websites im Profil löschen. Einstellungen und Entwürfe können verloren gehen. Cookies bleiben erhalten.",
+    "Effacer le stockage local des sites du profil. Préférences et brouillons peuvent être perdus. Les cookies sont conservés.",
+    "Apaga o armazenamento local dos sites do perfil. Preferências e rascunhos podem ser perdidos. Os cookies permanecem."
+  ],
+  "Remove cookies from all supported Google domains worldwide, including subdomains. Google services may sign out. ChatGPT cookies are kept.": [
+    "Elimina cookies de los dominios y subdominios de Google admitidos en todo el mundo. Puede cerrar sesiones de Google. Se conservan las cookies de ChatGPT.",
+    "Cookies aller unterstützten Google-Domains und Subdomains weltweit löschen. Google kann dich abmelden. ChatGPT-Cookies bleiben erhalten.",
+    "Effacer les cookies de tous les domaines et sous-domaines Google pris en charge. Google peut vous déconnecter. Les cookies ChatGPT restent.",
+    "Apaga cookies dos domínios e subdomínios Google compatíveis no mundo todo. Pode desconectar serviços Google. Cookies do ChatGPT permanecem."
+  ],
+  "Remove cookies from every ChatGPT profile, including Google sign-ins. This can sign you out of all accounts.": [
+    "Borra cookies de todos los perfiles, incluidas las de Google. Puede cerrar todas las sesiones.",
+    "Cookies aller Profile einschließlich Google löschen. Alle Konten können abgemeldet werden.",
+    "Effacer les cookies de tous les profils, y compris Google. Tous les comptes peuvent être déconnectés.",
+    "Apaga cookies de todos os perfis, incluindo Google. Pode desconectar todas as contas."
+  ],
+  "Close this profile’s tabs, discard drafts and clear local browsing data including cookies. The last profile is replaced with a fresh Default profile. Your online account stays active.": [
+    "Cierra las pestañas del perfil, descarta borradores y borra datos locales y cookies. Si es el último, se crea un perfil Default vacío. Tu cuenta en línea sigue activa.",
+    "Tabs dieses Profils schließen, Entwürfe, lokale Daten und Cookies löschen. Das letzte Profil wird durch ein leeres Profil Default ersetzt. Das Onlinekonto bleibt aktiv.",
+    "Fermer les onglets du profil et effacer brouillons, données locales et cookies. Le dernier profil est remplacé par un profil Default vide. Votre compte en ligne reste actif.",
+    "Fecha as abas deste perfil e apaga rascunhos, dados locais e cookies. O último perfil é substituído por um perfil Default vazio. A conta online continua ativa."
+  ],
+  "This signs out every tab using": [
+    "Cierra la sesión en todas las pestañas de",
+    "Abmeldung in allen Tabs von",
+    "Déconnexion de tous les onglets de",
+    "Desconecta todas as abas de"
+  ],
+  "Clear the disk cache for all profiles. Cookies and localStorage are kept.": [
+    "Borra la caché de disco de todos los perfiles. Conserva cookies y almacenamiento local.",
+    "Festplattencache aller Profile leeren. Cookies und lokaler Speicher bleiben erhalten.",
+    "Vider le cache disque de tous les profils. Cookies et stockage local sont conservés.",
+    "Limpa o cache em disco de todos os perfis. Cookies e armazenamento local permanecem."
+  ],
+  "Temporary chats and unsent drafts may be lost.": [
+    "Puedes perder chats temporales y borradores.",
+    "Temporäre Chats und Entwürfe können verloren gehen.",
+    "Les discussions temporaires et brouillons peuvent être perdus.",
+    "Conversas temporárias e rascunhos podem ser perdidos."
+  ],
+  "App language": [
+    "Idioma de la aplicación",
+    "App-Sprache",
+    "Langue de l’application",
+    "Idioma do aplicativo"
+  ],
+  "Web language": [
+    "Idioma web",
+    "Websprache",
+    "Langue du Web",
+    "Idioma da web"
+  ],
+  "ChatGPT may use your account language instead.": [
+    "ChatGPT puede usar el idioma de tu cuenta.",
+    "ChatGPT kann die Kontosprache verwenden.",
+    "ChatGPT peut utiliser la langue du compte.",
+    "O ChatGPT pode usar o idioma da conta."
+  ],
+  "Choose System in ChatGPT appearance to follow this theme. Explicit ChatGPT colors take priority.": [
+    "Elige Sistema en ChatGPT para seguir este tema. El tema explícito de ChatGPT tiene prioridad.",
+    "In ChatGPT „System“ auswählen. Eine feste ChatGPT-Farbauswahl hat Vorrang.",
+    "Sélectionnez Système dans ChatGPT pour suivre ce thème. Un thème explicite est prioritaire.",
+    "Escolha Sistema no ChatGPT para seguir este tema. Um tema explícito tem prioridade."
+  ],
+  "Theme": [
+    "Tema",
+    "Design",
+    "Thème",
+    "Tema"
+  ],
+  "Light": [
+    "Claro",
+    "Hell",
+    "Clair",
+    "Claro"
+  ],
+  "Dark": [
+    "Oscuro",
+    "Dunkel",
+    "Sombre",
+    "Escuro"
+  ],
+  "Allow independent views of saved chats in both companions": [
+    "Vistas independientes de chats guardados en ambas Companion",
+    "Gespeicherte Chats in beiden Fenstern getrennt anzeigen",
+    "Vues indépendantes des discussions enregistrées dans les deux fenêtres",
+    "Exibir conversas salvas separadamente nas duas janelas"
+  ],
+  "New chats are temporary by default": [
+    "Chats temporales por defecto",
+    "Neue Chats standardmäßig temporär",
+    "Discussions temporaires par défaut",
+    "Conversas temporárias por padrão"
+  ],
+  "After closing the active tab": [
+    "Al cerrar la pestaña activa",
+    "Beim Schließen des aktiven Tabs",
+    "À la fermeture de l’onglet actif",
+    "Ao fechar a aba ativa"
+  ],
+  "Switch to another tab": [
+    "Cambiar de pestaña",
+    "Anderen Tab wählen",
+    "Changer d’onglet",
+    "Mudar de aba"
+  ],
+  "Open a new chat": [
+    "Abrir otro chat",
+    "Neuen Chat öffnen",
+    "Ouvrir une discussion",
+    "Abrir nova conversa"
+  ],
+  "With two tabs and both Companions open, closing a tab hides its Companion. New chats follow the temporary chat preference.": [
+    "Con una pestaña por Companion, cerrar una oculta su ventana. Se respeta el modo temporal elegido.",
+    "Bei einem Tab pro Companion wird sein Fenster beim Schließen ausgeblendet. Neue Chats folgen der Einstellung für temporäre Chats.",
+    "Avec un onglet par Companion, sa fermeture masque sa fenêtre. Les nouvelles discussions suivent le mode temporaire choisi.",
+    "Com uma aba por Companion, fechá-la oculta a janela. Novas conversas seguem a preferência de modo temporário."
+  ],
+  "Restore saved tabs on startup": [
+    "Restaurar pestañas guardadas al iniciar",
+    "Gespeicherte Tabs beim Start öffnen",
+    "Restaurer les onglets au démarrage",
+    "Restaurar abas salvas ao iniciar"
+  ],
+  "Stores private chat URLs and profiles locally. Turn off and save to clear this list. Temporary chats and drafts are excluded.": [
+    "Guarda perfiles y URL privadas en el equipo. Desactiva y guarda para borrar la lista. Excluye borradores y chats temporales.",
+    "Private Chat-URLs und Profile lokal speichern. Zum Löschen deaktivieren und speichern. Keine Entwürfe oder temporären Chats.",
+    "Conserve localement les URL privées et profils. Désactivez puis enregistrez pour effacer la liste. Brouillons et discussions temporaires exclus.",
+    "Salva perfis e URLs privadas no dispositivo. Desative e salve para apagar a lista. Exclui rascunhos e conversas temporárias."
+  ],
+  "Start with Windows in the tray": [
+    "Iniciar en la bandeja con Windows",
+    "Mit Windows im Infobereich starten",
+    "Démarrer dans la zone de notification de Windows",
+    "Iniciar na bandeja com o Windows"
+  ],
+  "Start at login": [
+    "Iniciar al entrar",
+    "Bei Anmeldung starten",
+    "Lancer à la connexion",
+    "Iniciar ao entrar"
+  ],
+  "Icon click": [
+    "Clic en el icono",
+    "Symbolklick",
+    "Clic sur l’icône",
+    "Clique no ícone"
+  ],
+  "Companion layout": [
+    "Diseño de Companion",
+    "Companion-Layout",
+    "Disposition Companion",
+    "Layout do Companion"
+  ],
+  "Main companion position": [
+    "Posición de Companion Main",
+    "Position von Companion Main",
+    "Position de Companion Main",
+    "Posição do Companion Main"
+  ],
+  "Free": [
+    "Libre",
+    "Frei",
+    "Libre",
+    "Livre"
+  ],
+  "Dock left": [
+    "Acoplar a la izquierda",
+    "Links andocken",
+    "Ancrer à gauche",
+    "Fixar à esquerda"
+  ],
+  "Dock right": [
+    "Acoplar a la derecha",
+    "Rechts andocken",
+    "Ancrer à droite",
+    "Fixar à direita"
+  ],
+  "Resize the main window too": [
+    "Ajustar también la ventana principal",
+    "Auch Hauptfenster anpassen",
+    "Ajuster aussi la fenêtre principale",
+    "Ajustar também a janela principal"
+  ],
+  "Collapse Companion Browser while paired": [
+    "Contraer Companion Browser al acoplar",
+    "Companion Browser beim Andocken einklappen",
+    "Réduire Companion Browser en mode ancré",
+    "Recolher Companion Browser ao fixar"
+  ],
+  "Preferred width": [
+    "Ancho preferido",
+    "Bevorzugte Breite",
+    "Largeur souhaitée",
+    "Largura preferida"
+  ],
+  "On next open, resize the foreground window to fit. A new maximized window on that monitor takes its place. Hide the companion to restore the previous size.": [
+    "Al abrir, ajusta la ventana activa. Otra ventana maximizada del monitor puede sustituirla. Oculta Companion para restaurar el tamaño.",
+    "Passt das aktive Fenster beim Öffnen an. Ein neues maximiertes Fenster auf dem Monitor übernimmt den Platz. Ausblenden stellt die Größe wieder her.",
+    "Ajuste la fenêtre active à l’ouverture. Une fenêtre agrandie sur cet écran peut la remplacer. Masquer Companion rétablit la taille.",
+    "Ajusta a janela ativa ao abrir. Outra janela maximizada no monitor pode substituí-la. Oculte o Companion para restaurar o tamanho."
+  ],
+  "Floating composer in companions": [
+    "Editor flotante en Companion",
+    "Schwebendes Eingabefeld in Companion",
+    "Éditeur flottant dans Companion",
+    "Editor flutuante no Companion"
+  ],
+  "Browsing": [
+    "Navegación web",
+    "Surfen",
+    "Navigation Web",
+    "Navegação web"
+  ],
+  "Back and forward controls": [
+    "Controles Atrás y Adelante",
+    "Vor- und Zurück-Schaltflächen",
+    "Commandes Retour et Suivant",
+    "Controles Voltar e Avançar"
+  ],
+  "Save memory on inactive tabs": [
+    "Ahorrar memoria en pestañas inactivas",
+    "Speicher bei inaktiven Tabs sparen",
+    "Économiser la mémoire des onglets inactifs",
+    "Economizar memória em abas inativas"
+  ],
+  "Keep selected tabs ready": [
+    "Mantener listas las pestañas seleccionadas",
+    "Ausgewählte Tabs bereithalten",
+    "Garder les onglets sélectionnés prêts",
+    "Manter abas selecionadas prontas"
+  ],
+  "Excludes the selected tab in Main Window and each Companion from memory saving while minimized or hidden. Windows can still reclaim memory.": [
+    "Excluye las pestañas seleccionadas incluso en ventanas ocultas o minimizadas. Windows aún puede recuperar memoria.",
+    "Ausgewählte Tabs bleiben auch bei minimierten oder ausgeblendeten Fenstern ausgenommen. Windows kann weiterhin Speicher freigeben.",
+    "Exclut les onglets sélectionnés des fenêtres masquées ou réduites. Windows peut encore libérer de la mémoire.",
+    "Exclui abas selecionadas em janelas ocultas ou minimizadas. O Windows ainda pode liberar memória."
+  ],
+  "Enable second Companion": [
+    "Activar segunda Companion",
+    "Zweite Companion aktivieren",
+    "Activer la seconde Companion",
+    "Ativar segundo Companion"
+  ],
+  "Turning this off keeps all shared tabs in Companion Main.": [
+    "Al desactivarla, todas las pestañas siguen en Companion Main.",
+    "Alle gemeinsamen Tabs bleiben in Companion Main.",
+    "Les onglets partagés restent dans Companion Main.",
+    "As abas compartilhadas ficam no Companion Main."
+  ],
+  "Open external links in private tabs": [
+    "Abrir enlaces externos en pestañas privadas",
+    "Externe Links in privaten Tabs öffnen",
+    "Ouvrir les liens externes dans des onglets privés",
+    "Abrir links externos em abas privadas"
+  ],
+  "Default panel width": [
+    "Ancho predeterminado del panel",
+    "Standardbreite des Bereichs",
+    "Largeur par défaut du panneau",
+    "Largura padrão do painel"
+  ],
+  "New tab page": [
+    "Página de nueva pestaña",
+    "Neue Tab-Seite",
+    "Page de nouvel onglet",
+    "Página da nova aba"
+  ],
+  "Custom": [
+    "Personalizada",
+    "Eigene",
+    "Personnalisée",
+    "Personalizada"
+  ],
+  "Home address": [
+    "Dirección inicial",
+    "Startadresse",
+    "Adresse d’accueil",
+    "Endereço inicial"
+  ],
+  "Invalid or non-external addresses open a blank page.": [
+    "Si la dirección no es externa o válida, se abre una página en blanco.",
+    "Ungültige oder interne Adressen öffnen eine leere Seite.",
+    "Une adresse invalide ou interne ouvre une page vide.",
+    "Endereços internos ou inválidos abrem uma página em branco."
+  ],
+  "Keep cached resources after closing tabs": [
+    "Conservar caché al cerrar pestañas",
+    "Cache nach dem Schließen behalten",
+    "Garder le cache après fermeture",
+    "Manter cache ao fechar abas"
+  ],
+  "Hours after closing the last tab": [
+    "Horas tras cerrar la última pestaña",
+    "Stunden nach Schließen des letzten Tabs",
+    "Heures après fermeture du dernier onglet",
+    "Horas após fechar a última aba"
+  ],
+  "Cache expires when you quit the app at the latest.": [
+    "La caché caduca como máximo al salir.",
+    "Der Cache verfällt spätestens beim Beenden.",
+    "Le cache expire au plus tard en quittant l’application.",
+    "O cache expira no máximo ao sair."
+  ],
+  "Choose the default for new tabs. Right-click a tab to switch only its profile.": [
+    "Elige el perfil predeterminado. Clic derecho para cambiar solo una pestaña.",
+    "Standardprofil wählen. Rechtsklick ändert das Profil eines einzelnen Tabs.",
+    "Choisissez le profil par défaut. Un clic droit change le profil d’un seul onglet.",
+    "Escolha o perfil padrão. Clique com o botão direito para mudar uma aba."
+  ],
+  "Move up": [
+    "Subir",
+    "Nach oben",
+    "Monter",
+    "Subir"
+  ],
+  "Move down": [
+    "Bajar",
+    "Nach unten",
+    "Descendre",
+    "Descer"
+  ],
+  "Profile name": [
+    "Nombre de perfil",
+    "Profilname",
+    "Nom du profil",
+    "Nome do perfil"
+  ],
+  "Add": [
+    "Añadir",
+    "Hinzufügen",
+    "Ajouter",
+    "Adicionar"
+  ],
+  "Profile cookies": [
+    "Cookies por perfil",
+    "Profil-Cookies",
+    "Cookies des profils",
+    "Cookies dos perfis"
+  ],
+  "The system could not register the global shortcut. Another app may be using it. Choose a different combination or quit the other app and restart Companion.": [
+    "Atajo global ocupado. Elige otro o cierra la otra aplicación y reinicia Companion.",
+    "Globales Kürzel belegt. Anderes Kürzel wählen oder die andere App schließen und Companion neu starten.",
+    "Raccourci global indisponible. Choisissez-en un autre ou fermez l’autre application et redémarrez Companion.",
+    "Atalho global indisponível. Escolha outro ou feche o outro app e reinicie o Companion."
+  ],
+  "Double-tap a key for a new tab after opening a Companion": [
+    "Doble pulsación para abrir pestaña al mostrar Companion",
+    "Nach Öffnen von Companion eine Taste zweimal für neuen Tab drücken",
+    "Double frappe pour ouvrir un onglet à l’ouverture de Companion",
+    "Toque duplo para nova aba ao abrir o Companion"
+  ],
+  "Double-tap key": [
+    "Tecla de doble pulsación",
+    "Taste für Doppeldruck",
+    "Touche à doubler",
+    "Tecla de toque duplo"
+  ],
+  "Time window (seconds)": [
+    "Intervalo (segundos)",
+    "Zeitfenster (Sekunden)",
+    "Délai (secondes)",
+    "Intervalo (segundos)"
+  ],
+  "Select a key binding and press the new combination. Escape cancels. Tap the final key twice for Companion Twice.": [
+    "Selecciona un atajo y pulsa la combinación. Esc cancela. Repite la última tecla para Companion Twice.",
+    "Kürzel wählen und Kombination drücken. Esc bricht ab. Letzte Taste zweimal für Companion Twice drücken.",
+    "Sélectionnez un raccourci et tapez la combinaison. Échap annule. Doublez la dernière touche pour Companion Twice.",
+    "Selecione um atalho e pressione a combinação. Esc cancela. Repita a última tecla para Companion Twice."
+  ],
+  "Global shortcut": [
+    "Atajo global",
+    "Globales Kürzel",
+    "Raccourci global",
+    "Atalho global"
+  ],
+  "Press keys…": [
+    "Pulsa teclas…",
+    "Tasten drücken…",
+    "Tapez les touches…",
+    "Pressione as teclas…"
+  ],
+  "Off": [
+    "No",
+    "Aus",
+    "Non",
+    "Não"
+  ],
+  "Disable": [
+    "Desactivar",
+    "Deaktivieren",
+    "Désactiver",
+    "Desativar"
+  ],
+  "Updates": [
+    "Actualizaciones",
+    "Updates",
+    "Mises à jour",
+    "Atualizações"
+  ],
+  "Portable · data stored beside the app": [
+    "Portátil · datos junto a la aplicación",
+    "Portabel · Daten neben der App",
+    "Portable · données à côté de l’application",
+    "Portátil · dados junto do app"
+  ],
+  "Installed for all users": [
+    "Para todos los usuarios",
+    "Für alle Benutzer",
+    "Pour tous les utilisateurs",
+    "Todos os usuários"
+  ],
+  "Personal installation": [
+    "Instalación personal",
+    "Persönliche Installation",
+    "Installation personnelle",
+    "Instalação pessoal"
+  ],
+  "Check GitHub at startup": [
+    "Buscar en GitHub al iniciar",
+    "Beim Start auf GitHub prüfen",
+    "Vérifier sur GitHub au démarrage",
+    "Consultar GitHub ao iniciar"
+  ],
+  "Checking…": [
+    "Comprobando…",
+    "Prüfung…",
+    "Vérification…",
+    "Verificando…"
+  ],
+  "Check for updates": [
+    "Buscar actualizaciones",
+    "Nach Updates suchen",
+    "Rechercher des mises à jour",
+    "Verificar atualizações"
+  ],
+  "Save settings before updating.": [
+    "Guarda los ajustes antes de actualizar.",
+    "Vor dem Update Einstellungen speichern.",
+    "Enregistrez avant la mise à jour.",
+    "Salve as configurações antes de atualizar."
+  ],
+  "No newer stable release.": [
+    "No hay una versión estable más reciente.",
+    "Keine neuere stabile Version.",
+    "Aucune version stable plus récente.",
+    "Nenhuma versão estável mais recente."
+  ],
+  "Preview build. Download updates from GitHub.": [
+    "Versión preliminar. Actualiza desde GitHub.",
+    "Vorschauversion. Updates von GitHub laden.",
+    "Version préliminaire. Téléchargez les mises à jour sur GitHub.",
+    "Prévia. Baixe atualizações no GitHub."
+  ],
+  "Sign-in troubleshooting": [
+    "Problemas de acceso",
+    "Anmeldeprobleme",
+    "Problèmes de connexion",
+    "Problemas de acesso"
+  ],
+  "Allow web pop-ups until restart": [
+    "Permitir ventanas emergentes hasta reiniciar",
+    "Pop-ups bis zum Neustart erlauben",
+    "Autoriser les fenêtres contextuelles jusqu’au redémarrage",
+    "Permitir pop-ups até reiniciar"
+  ],
+  "Use only for trusted sign-in pages. Pop-ups use your profile and bypass Companion Browser.": [
+    "Solo para inicios de sesión fiables. Usan tu perfil sin pasar por Companion Browser.",
+    "Nur für vertrauenswürdige Anmeldeseiten. Pop-ups nutzen dein Profil außerhalb von Companion Browser.",
+    "Uniquement pour les connexions fiables. Ces fenêtres utilisent votre profil hors de Companion Browser.",
+    "Apenas para sites de acesso confiáveis. Os pop-ups usam seu perfil fora do Companion Browser."
+  ],
+  "Open a website": [
+    "Abrir sitio web",
+    "Website öffnen",
+    "Ouvrir un site",
+    "Abrir site"
+  ],
+  "Only open trusted HTTPS addresses. The site uses the selected profile.": [
+    "Abre solo sitios HTTPS de confianza. Usan el perfil elegido.",
+    "Nur vertrauenswürdige HTTPS-Seiten öffnen. Sie verwenden das gewählte Profil.",
+    "Ouvrez uniquement des sites HTTPS fiables. Ils utilisent le profil choisi.",
+    "Abra apenas sites HTTPS confiáveis. Usam o perfil selecionado."
+  ],
+  "Profile": [
+    "Perfil",
+    "Profil",
+    "Profil",
+    "Perfil"
+  ],
+  "Open in new tab": [
+    "Abrir en nueva pestaña",
+    "In neuem Tab öffnen",
+    "Ouvrir dans un nouvel onglet",
+    "Abrir em nova aba"
+  ],
+  "Save settings before opening a website.": [
+    "Guarda los ajustes antes de abrir un sitio.",
+    "Vor dem Öffnen Einstellungen speichern.",
+    "Enregistrez avant d’ouvrir un site.",
+    "Salve antes de abrir um site."
+  ],
+  "Browsing data": [
+    "Datos de navegación",
+    "Browserdaten",
+    "Données de navigation",
+    "Dados de navegação"
+  ],
+  "Diagnostics": [
+    "Diagnóstico",
+    "Diagnose",
+    "Diagnostic",
+    "Diagnóstico"
+  ],
+  "Records the last 96 window and action events in memory. Turning this off clears them. Export replaces latest.json locally.": [
+    "Guarda los últimos 96 eventos de ventanas y acciones en memoria. Desactivar los borra. Exportar reemplaza latest.json localmente.",
+    "Hält die letzten 96 Fenster- und Aktionsereignisse im Speicher. Ausschalten löscht sie. Export überschreibt latest.json lokal.",
+    "Garde les 96 derniers événements en mémoire. La désactivation les efface. L’export remplace latest.json en local.",
+    "Mantém os últimos 96 eventos de janelas e ações na memória. Desativar apaga os dados. Exportar substitui latest.json localmente."
+  ],
+  "Stop and clear": [
+    "Detener y borrar",
+    "Stoppen und löschen",
+    "Arrêter et effacer",
+    "Parar e limpar"
+  ],
+  "Start diagnostics": [
+    "Iniciar diagnóstico",
+    "Diagnose starten",
+    "Lancer le diagnostic",
+    "Iniciar diagnóstico"
+  ],
+  "Preview report": [
+    "Vista previa del informe",
+    "Bericht anzeigen",
+    "Aperçu du rapport",
+    "Prévia do relatório"
+  ],
+  "Export and open folder": [
+    "Exportar y abrir carpeta",
+    "Exportieren und Ordner öffnen",
+    "Exporter et ouvrir le dossier",
+    "Exportar e abrir pasta"
+  ],
+  "Custom code is blocked for this session.": [
+    "Código personalizado bloqueado en esta sesión.",
+    "Eigener Code ist in dieser Sitzung gesperrt.",
+    "Code personnalisé bloqué pour cette session.",
+    "Código personalizado bloqueado nesta sessão."
+  ],
+  "Enable custom code": [
+    "Activar código personalizado",
+    "Eigenen Code aktivieren",
+    "Activer le code personnalisé",
+    "Ativar código personalizado"
+  ],
+  "Custom scripts can read conversations and act as you. Only use code you trust. Reload tabs to remove previous script effects.": [
+    "Los scripts pueden leer chats y actuar en tu nombre. Usa solo código de confianza. Recarga las pestañas para anular los efectos anteriores.",
+    "Skripte können Chats lesen und in deinem Namen handeln. Nur vertrauenswürdigen Code verwenden. Tabs neu laden, um frühere Änderungen zu entfernen.",
+    "Les scripts peuvent lire vos discussions et agir en votre nom. Utilisez du code fiable. Rechargez les onglets pour annuler les effets précédents.",
+    "Scripts podem ler conversas e agir em seu nome. Só use código confiável. Recarregue as abas para remover efeitos anteriores."
+  ],
+  "Use Share in ChatGPT and copy the link for this chat. Anyone with a personal share link can read it. Workspace access may be restricted.": [
+    "Usa Compartir en ChatGPT y copia el enlace. Cualquiera con un enlace personal puede leer el chat. El espacio de trabajo puede restringir el acceso.",
+    "Über Teilen in ChatGPT den Link kopieren. Jeder mit dem persönlichen Link kann den Chat lesen. Im Arbeitsbereich kann der Zugriff eingeschränkt sein.",
+    "Copiez le lien via Partager dans ChatGPT. Toute personne ayant le lien personnel peut lire la discussion. L’espace de travail peut limiter l’accès.",
+    "Use Compartilhar no ChatGPT e copie o link. Qualquer pessoa com o link pessoal pode ler a conversa. O espaço de trabalho pode limitar o acesso."
+  ],
+  "Source": [
+    "Origen",
+    "Quelle",
+    "Source",
+    "Origem"
+  ],
+  "Open as": [
+    "Abrir como",
+    "Öffnen als",
+    "Ouvrir en tant que",
+    "Abrir como"
+  ],
+  "Shared link": [
+    "Enlace compartido",
+    "Freigabelink",
+    "Lien partagé",
+    "Link compartilhado"
+  ],
+  "Check the link before opening. It may point to a different chat. The original stays open.": [
+    "Comprueba el enlace. Podría abrir otro chat. El original sigue abierto.",
+    "Link prüfen. Er könnte zu einem anderen Chat führen. Das Original bleibt geöffnet.",
+    "Vérifiez le lien. Il peut ouvrir une autre discussion. L’original reste ouvert.",
+    "Confira o link. Ele pode abrir outra conversa. A original continua aberta."
+  ],
+  "Tab or accounts changed. Reopen the menu.": [
+    "La pestaña o las cuentas cambiaron. Abre el menú de nuevo.",
+    "Tab oder Konten geändert. Menü neu öffnen.",
+    "Onglet ou comptes modifiés. Rouvrez le menu.",
+    "Aba ou contas alteradas. Reabra o menu."
+  ],
+  "Find a tab or profile": [
+    "Buscar pestaña o perfil",
+    "Tab oder Profil suchen",
+    "Rechercher un onglet ou profil",
+    "Buscar aba ou perfil"
+  ],
+  "No matching tabs": [
+    "Sin coincidencias",
+    "Keine passenden Tabs",
+    "Aucun onglet trouvé",
+    "Nenhuma aba encontrada"
+  ],
+  "Enter an external HTTPS address or about:blank.": [
+    "Introduce una dirección HTTPS externa o about:blank.",
+    "Externe HTTPS-Adresse oder about:blank eingeben.",
+    "Entrez une adresse HTTPS externe ou about:blank.",
+    "Digite um endereço HTTPS externo ou about:blank."
+  ],
+  "Collapse panel": [
+    "Contraer panel",
+    "Bereich einklappen",
+    "Réduire le panneau",
+    "Recolher painel"
+  ],
+  "Open panel": [
+    "Abrir panel",
+    "Bereich öffnen",
+    "Ouvrir le panneau",
+    "Abrir painel"
+  ],
+  "Undock": [
+    "Desacoplar",
+    "Abdocken",
+    "Détacher",
+    "Desencaixar"
+  ],
+  "Open Companion Browser window": [
+    "Abrir ventana de Companion Browser",
+    "Companion Browser als Fenster öffnen",
+    "Ouvrir la fenêtre Companion Browser",
+    "Abrir janela do Companion Browser"
+  ],
+  "Panel width": [
+    "Ancho del panel",
+    "Bereichsbreite",
+    "Largeur du panneau",
+    "Largura do painel"
+  ],
+  "New tab": [
+    "Nueva pestaña",
+    "Neuer Tab",
+    "Nouvel onglet",
+    "Nova aba"
+  ],
+  "Close tab": [
+    "Cerrar pestaña",
+    "Tab schließen",
+    "Fermer l’onglet",
+    "Fechar aba"
+  ],
+  "Always on top": [
+    "Siempre encima",
+    "Immer im Vordergrund",
+    "Toujours au premier plan",
+    "Sempre no topo"
+  ],
+  "Dock": [
+    "Acoplar",
+    "Andocken",
+    "Ancrer",
+    "Fixar"
+  ],
+  "Minimize": [
+    "Minimizar",
+    "Minimieren",
+    "Réduire",
+    "Minimizar"
+  ],
+  "Restore": [
+    "Restaurar",
+    "Wiederherstellen",
+    "Restaurer",
+    "Restaurar"
+  ],
+  "Maximize": [
+    "Maximizar",
+    "Maximieren",
+    "Agrandir",
+    "Maximizar"
+  ],
+  "Close Companion Browser": [
+    "Cerrar Companion Browser",
+    "Companion Browser schließen",
+    "Fermer Companion Browser",
+    "Fechar Companion Browser"
+  ],
+  "Stop": [
+    "Detener",
+    "Stopp",
+    "Arrêter",
+    "Parar"
+  ],
+  "Reload": [
+    "Recargar",
+    "Neu laden",
+    "Recharger",
+    "Recarregar"
+  ],
+  "Reload failed": [
+    "Error al recargar",
+    "Neuladen fehlgeschlagen",
+    "Échec du rechargement",
+    "Erro ao recarregar"
+  ],
+  "Address": [
+    "Dirección",
+    "Adresse",
+    "Adresse",
+    "Endereço"
+  ],
+  "Open in default browser": [
+    "Abrir en navegador predeterminado",
+    "Im Standardbrowser öffnen",
+    "Ouvrir dans le navigateur par défaut",
+    "Abrir no navegador padrão"
+  ],
+  "Changes apply immediately to chatgpt.com for this profile, even if you cancel other settings. Ask removes the saved decision.": [
+    "Los cambios se aplican de inmediato a chatgpt.com para este perfil, aunque canceles otros ajustes. Preguntar borra la decisión guardada.",
+    "Änderungen gelten sofort für chatgpt.com in diesem Profil, auch beim Abbrechen anderer Einstellungen. Nachfragen entfernt die gespeicherte Entscheidung.",
+    "Les modifications s’appliquent immédiatement à chatgpt.com pour ce profil, même si vous annulez les autres réglages. Demander efface le choix mémorisé.",
+    "As alterações valem imediatamente para chatgpt.com neste perfil, mesmo ao cancelar outras configurações. Perguntar apaga a decisão salva."
+  ],
+  "ChatGPT profile": [
+    "Perfil de ChatGPT",
+    "ChatGPT-Profil",
+    "Profil ChatGPT",
+    "Perfil do ChatGPT"
+  ],
+  "Could not verify permissions. Check WebView2 and try again.": [
+    "No se pudieron verificar los permisos. Comprueba WebView2 y reinténtalo.",
+    "Berechtigungen nicht überprüfbar. WebView2 prüfen und erneut versuchen.",
+    "Vérification des autorisations impossible. Vérifiez WebView2 et réessayez.",
+    "Falha ao verificar permissões. Confira o WebView2 e tente novamente."
+  ],
+  "Ask": [
+    "Preguntar",
+    "Nachfragen",
+    "Demander",
+    "Perguntar"
+  ],
+  "Allow": [
+    "Permitir",
+    "Zulassen",
+    "Autoriser",
+    "Permitir"
+  ],
+  "Block": [
+    "Bloquear",
+    "Blockieren",
+    "Bloquer",
+    "Bloquear"
+  ],
+  "Refresh permissions": [
+    "Actualizar permisos",
+    "Berechtigungen aktualisieren",
+    "Actualiser les autorisations",
+    "Atualizar permissões"
+  ],
+  "Applied": [
+    "Aplicado",
+    "Übernommen",
+    "Appliqué",
+    "Aplicado"
+  ],
+  "End active calls and reload the affected tabs after saving drafts. Windows privacy settings can block devices. Notification delivery also depends on ChatGPT and Windows → System → Notifications.": [
+    "Finaliza llamadas, guarda borradores y recarga las pestañas. Windows puede bloquear dispositivos. Las notificaciones dependen de ChatGPT y de Windows → Sistema → Notificaciones.",
+    "Anrufe beenden, Entwürfe sichern und Tabs neu laden. Windows kann Geräte sperren. Benachrichtigungen hängen von ChatGPT und Windows → System → Benachrichtigungen ab.",
+    "Terminez les appels, enregistrez les brouillons et rechargez les onglets. Windows peut bloquer les appareils. Vérifiez ChatGPT et Windows → Système → Notifications.",
+    "Encerre chamadas, salve rascunhos e recarregue as abas. O Windows pode bloquear dispositivos. Confira o ChatGPT e Windows → Sistema → Notificações."
+  ],
+  "first": [
+    "primera",
+    "erste",
+    "première",
+    "primeira"
+  ],
+  "ChatGPT new chat": [
+    "Nuevo chat de ChatGPT",
+    "Neuer ChatGPT-Chat",
+    "Nouvelle discussion ChatGPT",
+    "Nova conversa no ChatGPT"
+  ],
+  "Main Window": [
+    "Ventana principal",
+    "Hauptfenster",
+    "Fenêtre principale",
+    "Janela principal"
+  ],
+  "Companion Main": [
+    "Companion Main",
+    "Companion Main",
+    "Companion Main",
+    "Companion Main"
+  ],
+  "Companion Twice": [
+    "Companion Twice",
+    "Companion Twice",
+    "Companion Twice",
+    "Companion Twice"
+  ],
+  "New chat": [
+    "Nuevo chat",
+    "Neuer Chat",
+    "Nouvelle discussion",
+    "Nova conversa"
+  ],
+  "New temporary chat": [
+    "Nuevo chat temporal",
+    "Neuer temporärer Chat",
+    "Discussion temporaire",
+    "Nova conversa temporária"
+  ],
+  "Previous tab": [
+    "Pestaña anterior",
+    "Vorheriger Tab",
+    "Onglet précédent",
+    "Aba anterior"
+  ],
+  "Next tab": [
+    "Siguiente pestaña",
+    "Nächster Tab",
+    "Onglet suivant",
+    "Próxima aba"
+  ],
+  "Delete chat": [
+    "Eliminar chat",
+    "Chat löschen",
+    "Supprimer la discussion",
+    "Excluir conversa"
+  ],
+  "Settings": [
+    "Ajustes",
+    "Einstellungen",
+    "Paramètres",
+    "Configurações"
+  ],
+  "Clear Google cookies": [
+    "Borrar cookies de Google",
+    "Google-Cookies löschen",
+    "Effacer les cookies Google",
+    "Apagar cookies do Google"
+  ],
+  "Hide window": [
+    "Ocultar ventana",
+    "Fenster ausblenden",
+    "Masquer la fenêtre",
+    "Ocultar janela"
+  ],
+  "Maximize or restore": [
+    "Maximizar o restaurar",
+    "Maximieren oder wiederherstellen",
+    "Agrandir ou restaurer",
+    "Maximizar ou restaurar"
+  ],
+  "Draft in Codex": [
+    "Borrador en Codex",
+    "Entwurf in Codex",
+    "Brouillon dans Codex",
+    "Rascunho no Codex"
+  ],
+  "Copy chat reference": [
+    "Copiar referencia del chat",
+    "Chat-Verweis kopieren",
+    "Copier la référence",
+    "Copiar referência da conversa"
+  ],
+  "Clear local storage": [
+    "Borrar almacenamiento local",
+    "Lokalen Speicher löschen",
+    "Effacer le stockage local",
+    "Limpar armazenamento local"
+  ],
+  "Reset all app data": [
+    "Restablecer todos los datos",
+    "Alle App-Daten zurücksetzen",
+    "Réinitialiser les données",
+    "Redefinir todos os dados"
+  ],
+  "Quit": [
+    "Salir",
+    "Beenden",
+    "Quitter",
+    "Sair"
+  ],
+  "Clear app cache": [
+    "Vaciar caché de la aplicación",
+    "App-Cache leeren",
+    "Vider le cache de l’application",
+    "Limpar cache do aplicativo"
+  ],
+  "Clear all cookies": [
+    "Borrar todas las cookies",
+    "Alle Cookies löschen",
+    "Effacer tous les cookies",
+    "Apagar todos os cookies"
+  ],
+  "Clear cookies": [
+    "Borrar cookies",
+    "Cookies löschen",
+    "Effacer les cookies",
+    "Apagar cookies"
+  ],
+  "Remove profile": [
+    "Eliminar perfil",
+    "Profil entfernen",
+    "Retirer le profil",
+    "Remover perfil"
+  ],
+  "Permissions": [
+    "Permisos",
+    "Berechtigungen",
+    "Autorisations",
+    "Permissões"
+  ],
+  "General": [
+    "General",
+    "Allgemein",
+    "Général",
+    "Geral"
+  ],
+  "Companion Browser": [
+    "Companion Browser",
+    "Companion Browser",
+    "Companion Browser",
+    "Companion Browser"
+  ],
+  "Accounts": [
+    "Cuentas",
+    "Konten",
+    "Comptes",
+    "Contas"
+  ],
+  "Shortcuts": [
+    "Atajos",
+    "Tastenkürzel",
+    "Raccourcis",
+    "Atalhos"
+  ],
+  "Advanced": [
+    "Avanzado",
+    "Erweitert",
+    "Avancé",
+    "Avançado"
+  ],
+  "Window menu": [
+    "Menú de ventana",
+    "Fenstermenü",
+    "Menu de la fenêtre",
+    "Menu da janela"
+  ],
+  "Tabs": [
+    "Pestañas",
+    "Tabs",
+    "Onglets",
+    "Abas"
+  ],
+  "Save changes": [
+    "Guardar cambios",
+    "Änderungen speichern",
+    "Enregistrer",
+    "Salvar alterações"
+  ],
+  "Cancel": [
+    "Cancelar",
+    "Abbrechen",
+    "Annuler",
+    "Cancelar"
+  ],
+  "Move to": [
+    "Mover a",
+    "Verschieben nach",
+    "Déplacer vers",
+    "Mover para"
+  ],
+  "Copy to": [
+    "Copiar a",
+    "Kopieren nach",
+    "Copier vers",
+    "Copiar para"
+  ],
+  "Camera": [
+    "Cámara",
+    "Kamera",
+    "Caméra",
+    "Câmera"
+  ],
+  "Microphone": [
+    "Micrófono",
+    "Mikrofon",
+    "Microphone",
+    "Microfone"
+  ],
+  "Notifications": [
+    "Notificaciones",
+    "Benachrichtigungen",
+    "Notifications",
+    "Notificações"
+  ],
+  "Location": [
+    "Ubicación",
+    "Standort",
+    "Localisation",
+    "Localização"
+  ],
+  "Read clipboard": [
+    "Leer portapapeles",
+    "Zwischenablage lesen",
+    "Lire le presse-papiers",
+    "Ler área de transferência"
+  ],
+  "Multiple automatic downloads": [
+    "Descargas automáticas múltiples",
+    "Mehrere automatische Downloads",
+    "Téléchargements multiples automatiques",
+    "Vários downloads automáticos"
+  ],
+  "Active tab actions": [
+    "Acciones de la pestaña activa",
+    "Aktionen für aktiven Tab",
+    "Actions de l’onglet actif",
+    "Ações da aba ativa"
+  ],
+  "Hard reload": [
+    "Recargar sin caché",
+    "Ohne Cache neu laden",
+    "Recharger sans cache",
+    "Recarregar sem cache"
+  ],
+  "Clear cache and hard reload": [
+    "Vaciar caché y recargar",
+    "Cache leeren und neu laden",
+    "Vider le cache et recharger",
+    "Limpar cache e recarregar"
+  ],
+  "Open Main Window": [
+    "Abrir ventana principal",
+    "Hauptfenster öffnen",
+    "Ouvrir la fenêtre principale",
+    "Abrir janela principal"
+  ],
+  "Open Companion Main": [
+    "Abrir Companion Main",
+    "Companion Main öffnen",
+    "Ouvrir Companion Main",
+    "Abrir Companion Main"
+  ],
+  "Open Companion Twice": [
+    "Abrir Companion Twice",
+    "Companion Twice öffnen",
+    "Ouvrir Companion Twice",
+    "Abrir Companion Twice"
+  ],
+  "Start with Windows": [
+    "Iniciar con Windows",
+    "Mit Windows starten",
+    "Lancer avec Windows",
+    "Iniciar com Windows"
+  ],
+  "Copy app info": [
+    "Copiar información",
+    "App-Info kopieren",
+    "Copier les informations",
+    "Copiar informações"
+  ],
+  "Log out…": [
+    "Cerrar sesión…",
+    "Abmelden…",
+    "Déconnexion…",
+    "Sair da conta…"
+  ],
+  "Close the tab selected in": [
+    "Cerrar la pestaña seleccionada en",
+    "Ausgewählten Tab schließen in",
+    "Fermer l’onglet sélectionné dans",
+    "Fechar aba selecionada em"
+  ],
+  "Saved": [
+    "Guardada",
+    "Gespeichert",
+    "Enregistrée",
+    "Salva"
+  ],
+  "Could not resize the active window. Using free placement.": [
+    "No se pudo ajustar la ventana. Se usa el modo libre.",
+    "Fenster konnte nicht angepasst werden. Freie Positionierung aktiviert.",
+    "Redimensionnement impossible. Position libre activée.",
+    "Falha ao ajustar a janela. Usando posição livre."
+  ],
+  "Could not save the tab list": [
+    "No se pudo guardar la lista de pestañas",
+    "Tabliste konnte nicht gespeichert werden",
+    "Enregistrement des onglets impossible",
+    "Falha ao salvar a lista de abas"
+  ],
+  "Temporary chats and unsent drafts may be lost. Continue?": [
+    "Puedes perder borradores y chats temporales. ¿Continuar?",
+    "Temporäre Chats und Entwürfe können verloren gehen. Fortfahren?",
+    "Les discussions temporaires et brouillons peuvent être perdus. Continuer ?",
+    "Conversas temporárias e rascunhos podem ser perdidos. Continuar?"
+  ],
+  "Search tabs by title or profile": [
+    "Buscar por título o perfil",
+    "Nach Titel oder Profil suchen",
+    "Rechercher par titre ou profil",
+    "Buscar por título ou perfil"
+  ],
+  "Right-click for chat type": [
+    "Clic derecho para elegir tipo",
+    "Rechtsklick für Chattyp",
+    "Clic droit pour choisir le type",
+    "Clique direito para escolher tipo"
+  ],
+  "Collapse without closing tabs": [
+    "Contraer sin cerrar pestañas",
+    "Einklappen und Tabs behalten",
+    "Réduire sans fermer les onglets",
+    "Recolher sem fechar abas"
+  ],
+  "Right-click for cache options": [
+    "Clic derecho para opciones de caché",
+    "Rechtsklick für Cache-Optionen",
+    "Clic droit pour le cache",
+    "Clique direito para opções de cache"
+  ],
+  "Drag to resize, double-click for 100%": [
+    "Arrastra para ajustar, doble clic al 100%",
+    "Ziehen zum Anpassen, Doppelklick für 100 %",
+    "Glissez pour ajuster, double clic pour 100 %",
+    "Arraste para ajustar, clique duplo para 100%"
+  ],
+  "Close tabs and clear local data": [
+    "Cerrar pestañas y borrar datos locales",
+    "Tabs schließen und lokale Daten löschen",
+    "Fermer les onglets et effacer les données",
+    "Fechar abas e apagar dados locais"
+  ],
+  "Keep this window above others": [
+    "Mantener encima de otras ventanas",
+    "Über anderen Fenstern halten",
+    "Garder au-dessus des autres fenêtres",
+    "Manter acima das outras janelas"
+  ]
+}

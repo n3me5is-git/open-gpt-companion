@@ -21,7 +21,7 @@ const TITLE: PROPERTYKEY = PROPERTYKEY {
     pid: 2,
 };
 
-pub(super) fn publish(id: String, it: bool,second:bool) {
+pub(super) fn publish(id: String, lang:usize,second:bool) {
     std::thread::spawn(move || {
         let Ok(path) = std::env::current_exe() else {
             return;
@@ -32,7 +32,7 @@ pub(super) fn publish(id: String, it: bool,second:bool) {
                 eprintln!("Jump List COM: {e}");
                 return;
             }
-            let result = commit(&HSTRING::from(path.as_os_str()), &HSTRING::from(id), it, second);
+            let result = commit(&HSTRING::from(path.as_os_str()), &HSTRING::from(id), lang, second);
             CoUninitialize();
             result
         };
@@ -42,7 +42,7 @@ pub(super) fn publish(id: String, it: bool,second:bool) {
     });
 }
 
-fn commit(path: &HSTRING, id: &HSTRING, it: bool,second:bool) -> Result<()> {
+fn commit(path: &HSTRING, id: &HSTRING, lang:usize,second:bool) -> Result<()> {
     unsafe {
         let list: ICustomDestinationList =
             CoCreateInstance(&DestinationList, None, CLSCTX_INPROC_SERVER)?;
@@ -59,7 +59,7 @@ fn commit(path: &HSTRING, id: &HSTRING, it: bool,second:bool) -> Result<()> {
                 link.SetIconLocation(path, 0)?;
                 link.SetArguments(&HSTRING::from(format!("--ogc-{action}")))?;
                 let props: IPropertyStore = link.cast()?;
-                props.SetValue(&TITLE, &PROPVARIANT::from(if it { italian } else { en }))?;
+                props.SetValue(&TITLE, &PROPVARIANT::from(crate::i18n::tr(lang,en,italian)))?;
                 props.Commit()?;
                 tasks.AddObject(&link)?;
             }

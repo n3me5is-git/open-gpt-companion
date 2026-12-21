@@ -1,4 +1,5 @@
 <script lang='ts'>
+ import {translate} from './i18n'
  import Permissions from './Permissions.svelte'
  import ShieldCheck from '@lucide/svelte/icons/shield-check'
  import Reader from './Reader.svelte'
@@ -116,16 +117,16 @@
  const icons=[SlidersHorizontal,Globe,Users,ShieldCheck,Keyboard,CodeXml]
  const local=['new','chat','temp','close','previous','next','delete','reload','settings','hide','maximize','pin','codex','reference']
 
- const it=$derived((draft??snapshot?.settings)?.language==='it')
- const t=(en:string,italian:string)=>it?italian:en
- const label=(k:string)=>names[k]?.[it?1:0]??k
+ const lang=$derived((draft??snapshot?.settings)?.language??'en')
+ const t=(en:string,italian:string)=>translate(lang,en,italian)
+ const label=(k:string)=>names[k]?t(...names[k]):k
  const isWindows=$derived(!snapshot?.platform||snapshot.platform==='windows')
  const companion=$derived(snapshot?.win!=='main')
  const pinned=$derived(snapshot?.settings.pins[snapshot.win==='first'?0:1])
  const destinations=$derived(windows.filter(w=>w!=='second'||snapshot?.settings.secondEnabled!==false))
  const targets=$derived(companion?destinations.slice(0,1):destinations.slice(1))
  const dirty=$derived(draft&&JSON.stringify(draft)!==original)
- $effect(()=>{document.documentElement.lang=it?'it':'en'})
+ $effect(()=>{document.documentElement.lang=lang})
  $effect(()=>{if(snapshot?.active)tick().then(()=>document.querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'}))})
  let queue=Promise.resolve()
  function send(action:string,data:object={}){
@@ -353,7 +354,7 @@
   <button title={label('cancel')} onclick={()=>show('')}><ArrowLeft/></button>
   <strong data-tauri-drag-region>{draft?label('settings'):label(snapshot.win)}</strong>
  {:else}
-  <button title={label('tabs')} onclick={findTabs}><ChevronDown/></button>
+  <button aria-label={label('tabs')} title={t('Search tabs by title or profile','Cerca schede per titolo o profilo')} onclick={findTabs}><ChevronDown/></button>
   <div class="strip" data-tauri-drag-region onwheel={e=>{e.currentTarget.scrollLeft+=e.deltaY}}>
   {#each snapshot.tabs as tab(tab.id)}
    <div class={['tab',{selected:tab.id===snapshot.active}]}>
@@ -364,9 +365,9 @@
    </div>
   {/each}
   </div>
-  <button title={label('new')} onclick={()=>act('new')} oncontextmenu={newTabMenu}><Plus/></button>
+  <button aria-label={label('new')} title={label('new')+' · '+t('Right-click for chat type','Clic destro per scegliere il tipo')} onclick={()=>act('new')} oncontextmenu={newTabMenu}><Plus/></button>
   <div class="drag" data-tauri-drag-region></div>
-  {#if companion}<button title={label('pin')} aria-pressed={pinned} onclick={()=>act('pin')}>{#if pinned}<Pin/>{:else}<PinOff/>{/if}</button>{/if}
+  {#if companion}<button title={t('Keep this window above others','Mantieni questa finestra sopra le altre')} aria-pressed={pinned} onclick={()=>act('pin')}>{#if pinned}<Pin/>{:else}<PinOff/>{/if}</button>{/if}
   {#if snapshot.hotkeyReady===false&&snapshot.settings.hotkey}
    <button style="color:#db8618;font-weight:bold" title={t('Global shortcut unavailable','Scorciatoia globale non disponibile')} onclick={()=>show('shortcuts')}>⚠</button>
   {/if}
@@ -434,7 +435,7 @@
   <article>
   <h1 tabindex="-1">{label(panel)}</h1>
   {#if panel==='general'}
-    <label>{t('App language','Lingua app')}<select bind:value={draft.language}><option value="en">English</option><option value="it">Italiano</option></select></label>
+    <label>{t('App language','Lingua app')}<select bind:value={draft.language}><option value="en">English</option><option value="it">Italiano</option><option value="es">Español</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="pt">Português</option></select></label>
     <label>{t('Web language','Lingua web')}<input list="languages" bind:value={draft.webLanguage}/></label>
     <datalist id="languages">{#each ['en-US','it-IT','fr-FR','de-DE','es-ES','pt-BR','ja-JP'] as lang}<option value={lang}></option>{/each}</datalist>
     <p>{t('ChatGPT may use your account language instead.','ChatGPT può dare priorità alla lingua del tuo account.')}</p>
@@ -512,7 +513,7 @@
      {/if}
     {/if}
   {:else if panel==='permissions'&&isWindows}
-    <Permissions accounts={snapshot.settings.accounts} initial={active?.account??snapshot.settings.account} {it}/>
+    <Permissions accounts={snapshot.settings.accounts} initial={active?.account??snapshot.settings.account} {lang}/>
   {:else if panel==='accounts'}
     <p>{t('Choose the default for new tabs. Right-click a tab to switch only its profile.','Scegli il profilo predefinito per le nuove schede. Clic destro su una scheda per cambiarne solo il profilo.')}</p>
     {#each draft.accounts as a,i (a)}
@@ -523,7 +524,7 @@
        <button title={t('Move down','Sposta giù')+' · '+a} disabled={i===draft.accounts.length-1} onclick={()=>reorder('account',a,draft!.accounts[i+1])}>↓</button>
       {/if}
       {#if snapshot.settings.accounts.includes(a)}
-       <button class="danger" disabled={dirty||snapshot.demo} title={label('remove-profile')+' · '+a} onclick={()=>{cookieTarget=a;void act('remove-profile')}}><X/></button>
+       <button class="danger" disabled={dirty||snapshot.demo} title={label('remove-profile')+' · '+a+' · '+t('Close tabs and clear local data','Chiude le schede e cancella i dati locali')} onclick={()=>{cookieTarget=a;void act('remove-profile')}}><X/></button>
       {/if}
      </div>
     {/each}
