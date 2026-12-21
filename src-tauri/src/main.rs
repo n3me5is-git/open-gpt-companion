@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod browser;
 mod diagnostics;
+mod storage;
+mod update;
 mod session;
 mod shell;
 
@@ -157,7 +159,7 @@ fn snapshot(a: &AppHandle, s: &Session, i: usize) -> Value {
         } else { browser::title(&t.id).filter(|_| saved) };
         json!({"selectedIn":s.selected.iter().position(|v|v==&t.id).map(|p|NAMES[p]),"id":t.id,"account":t.account,"title":caption.as_deref().unwrap_or(title),"temporary":t.temporary,"saved":saved})
     }).collect::<Vec<_>>();
-    json!({"win":NAMES[i],"active":s.selected[i],"tabs":tabs,"settings":s.prefs,"diagnostics":diagnostics::enabled(),"safe":*diagnostics::SAFE,"demo":*diagnostics::DEMO,"hotkeyReady":shell::registered(a),"version":env!("CARGO_PKG_VERSION")})
+    json!({"win":NAMES[i],"active":s.selected[i],"tabs":tabs,"settings":s.prefs,"diagnostics":diagnostics::enabled(),"safe":*diagnostics::SAFE,"demo":*diagnostics::DEMO,"hotkeyReady":shell::registered(a),"installation":storage::mode(),"available":update::available(),"version":env!("CARGO_PKG_VERSION")})
 }
 
 fn persist(a: &AppHandle, p: &Value) -> Result<(), String> {
@@ -230,6 +232,11 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         .position(|w| *w == win)
         .ok_or("Unknown window")?;
     let state = a.try_state::<State>().ok_or("Desktop is still starting")?;
+    if action=="check-update" || action=="install-update" {
+        if action=="check-update" {update::check(a)?}
+        else {update::install(a,data["version"].as_str().ok_or("Missing version")?)?}
+        return run(a,win,"state",json!({}))
+    }
     if action == "trace" {
         diagnostics::reset(data["enabled"] == true);
         let _ = a.emit("refresh", ());
@@ -540,6 +547,11 @@ async fn dispatch(webview: tauri::Webview, action: String, data: Value) -> Outco
         .map_err(|e| e.to_string())?
 }
 fn main() {
+    let mut context=tauri::generate_context!();
+    if let Some(dir)=storage::portable_dir(){
+        context.config_mut().app.app_directories_override=Some(tauri::utils::config::AppDirectoriesOverride::Root(dir));
+        context.config_mut().identifier.push_str(".portable");
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app,args,_|shell::launch(app,args)))
         .plugin(tauri_plugin_autostart::Builder::new().arg("--tray").build())
@@ -555,7 +567,7 @@ fn main() {
         .setup(|app|{
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":true,"temporary":false,
               "pins":[true,true],"nn":true,"hotkey":"Alt+Space","autostart":false,"clickMain":false,
-              "dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
+              "checkUpdates":true,"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",
               "hide":"","maximize":"","pin":"","codex":"","reference":""}});
@@ -563,6 +575,13 @@ fn main() {
                 if let Ok(Value::Object(map))=serde_json::from_slice(&bytes){
                     prefs.as_object_mut().unwrap().extend(map);
                 }
+            }
+            let startup=app.path().app_config_dir()?.join("startup.once");
+            if storage::portable_dir().is_some(){prefs["autostart"]=json!(false)}
+            else if !*diagnostics::DEMO && startup.is_file(){
+                prefs["autostart"]=json!(true);
+                persist(app.handle(),&prefs).map_err(std::io::Error::other)?;
+                std::fs::remove_file(startup)?;
             }
             if *diagnostics::DEMO {
                 prefs["accounts"]=json!(["Demo"]);
@@ -574,9 +593,13 @@ fn main() {
             session::load(app.handle(), &mut session);
             app.manage(State(Mutex::new(session),Mutex::new(())));
             shell::setup(app.handle()).map_err(std::io::Error::other)?;
+            if !*diagnostics::DEMO && settings(app.handle())["checkUpdates"]==true {
+                let handle=app.handle().clone();
+                tauri::async_runtime::spawn_blocking(move ||{let _=update::check(&handle);});
+            }
             Ok(())
         })
-        .run(tauri::generate_context!()).expect("Desktop runtime failed")
+        .run(context).expect("Desktop runtime failed")
 }
 #[cfg(test)]
 mod tests {

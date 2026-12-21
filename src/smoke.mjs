@@ -13,6 +13,8 @@ try {
    const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',settings:{language:'en',webLanguage:'en-US',dark:true,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,data})=>{
     if(cmd!=='dispatch')return 1
+    if(action==='check-update')state.available='1.2.3'
+    if(action==='install-update')throw Error('Updates must not start on preview')
     if(action==='trace')state.diagnostics=data.enabled
     if(action==='report')return {events:[]}
     if(action==='reorder'){
@@ -34,6 +36,10 @@ try {
   await page.getByTitle('Global shortcut unavailable').click()
   await expect(page.getByRole('alert')).toContainText('Windows')
   await page.getByRole('button',{name:'Advanced',exact:true}).click()
+  await page.getByText('Check for updates').click()
+  await page.getByText('Update · 1.2.3').click()
+  await expect(page.getByText('Update and restart')).toBeVisible()
+  await page.getByRole('button',{name:'Cancel',exact:true}).last().click()
   await page.getByText('Start diagnostics').click()
   await page.getByText('Preview report').click()
   await expect(page.getByLabel('JSON')).toHaveValue(/events/)

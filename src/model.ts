@@ -2,10 +2,10 @@ export type Win = 'main'|'first'|'second'
 export type Settings = {
  language:'en'|'it'; webLanguage:string; dark:boolean; temporary:boolean; pins:boolean[]
  dock?:'off'|'left'|'right'; dockWidth?:number; floating?:boolean; navigation?:boolean; memorySaver?:boolean
- restore?:boolean; customEnabled?:boolean; duplicateSaved?:boolean; nn:boolean; hotkey:string; autostart:boolean; clickMain:boolean; css:string; js:string
+ checkUpdates?:boolean; restore?:boolean; customEnabled?:boolean; duplicateSaved?:boolean; nn:boolean; hotkey:string; autostart:boolean; clickMain:boolean; css:string; js:string
  accounts:string[]; account:string; shortcuts:Record<string,string>
 }
-export type Snapshot = {diagnostics?:boolean;demo?:boolean;safe?:boolean;hotkeyReady?:boolean;version?:string;win:Win; tabs:{selectedIn?:Win;id:string;title:string;account:string;temporary:boolean;saved:boolean}[];active:string;settings:Settings}
+export type Snapshot = {installation?:string;available?:string;diagnostics?:boolean;demo?:boolean;safe?:boolean;hotkeyReady?:boolean;version?:string;win:Win; tabs:{selectedIn?:Win;id:string;title:string;account:string;temporary:boolean;saved:boolean}[];active:string;settings:Settings}
 export const windows:Win[]=['main','first','second']
 export function chord(e: KeyboardEvent) {
  const key=e.key

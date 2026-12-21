@@ -81,6 +81,29 @@
   busy=false
   if(ok){shared='';panel='';error=''}
  }
+ let checking=$state(false),checked=$state(false),versionToInstall=$state('')
+ async function checkUpdates(){
+  if(checking)return
+  checked=false;checking=true;error=''
+  try{
+   await invoke('dispatch',{action:'check-update',data:{}})
+   await send('state')
+   checked=true
+  }catch{error=t('Could not verify the latest release. Try again later.','Impossibile verificare la versione più recente. Riprova più tardi.')}
+  finally{checking=false}
+ }
+ function proposeUpdate(){
+  if(!snapshot?.available||dirty||busy)return
+  versionToInstall=snapshot.available
+  pending='install-update'
+ }
+ async function installUpdate(){
+  if(busy||!versionToInstall)return
+  busy=true;error=''
+  const ok=await send('install-update',{version:versionToInstall})
+  if(!ok){error=t('Update could not be completed. Check your connection, permissions and the latest version.','Aggiornamento non completato. Verifica la connessione, i permessi e la versione disponibile.');pending=''}
+  busy=false
+ }
  let report=$state('')
  async function inspect(action:'report'|'export'){
   try{report=JSON.stringify(await invoke('dispatch',{action,data:{}}),null,2)}
@@ -177,7 +200,7 @@
    recording='';error='';return
   }
   if(panel){
-   if(e.key==='Escape'){if(pending)pending='';else void show('')}
+   if(e.key==='Escape'&&!busy){if(pending)pending='';else void show('')}
    return
   }
   if(!snapshot||e.defaultPrevented||e.isComposing)return
@@ -220,6 +243,9 @@
   {#if snapshot.hotkeyReady===false&&snapshot.settings.hotkey}
    <button style="color:#db8618;font-weight:bold" title={t('Global shortcut unavailable','Scorciatoia globale non disponibile')} onclick={()=>show('shortcuts')}>⚠</button>
   {/if}
+  {#if snapshot.available}
+   <button style="color:var(--accent);font-size:19px" title={t('Update','Aggiorna')+' · '+snapshot.available} onclick={()=>show('advanced')}>↑</button>
+  {/if}
   <button title={label('actions')} onclick={()=>show('actions')}><Ellipsis/></button>
   <button class="wide" title={label('settings')} onclick={()=>show('general')}><Settings2/></button>
   <button class="wide" title={label('maximize')} onclick={()=>act('maximize')}><Square/></button>
@@ -229,7 +255,13 @@
 
 {#if panel}
 <section>
- {#if pending}
+ {#if pending==='install-update'}
+  <h1 tabindex="-1">{t('Update to','Aggiorna alla versione')} {versionToInstall}?</h1>
+  <p>{t('Download from GitHub, verify the package and restart. Temporary chats and unsent drafts may be lost.','Scarica da GitHub, verifica il pacchetto e riavvia. Le chat temporanee e le bozze potrebbero andare perse.')}</p>
+  {#if snapshot.installation==='all-users'}<p>{t('Windows will request administrator permission.','Windows richiederà i privilegi di amministratore.')}</p>{/if}
+  <div class="row"><button disabled={busy} onclick={()=>pending=''}>{label('cancel')}</button>
+   <button class="primary" disabled={busy} onclick={installUpdate}>{busy?t('Updating…','Aggiornamento…'):t('Update and restart','Aggiorna e riavvia')}</button></div>
+ {:else if pending}
   <h1 tabindex="-1">{label(pending)}?</h1>
   <p>{pending==='cookies'?t('This signs out every tab using','Disconnette tutte le schede di')+' '+snapshot.settings.account:pending==='delete'?active?.title:pending==='quit'?t('Temporary chats and unsent drafts may be lost.','Le chat temporanee e le bozze potrebbero andare perse.'):t('Cached files will be removed for all profiles.','Verranno rimossi i file in cache di tutti i profili.')}</p>
   <div class="row"><button onclick={()=>pending=''}>{label('cancel')}</button><button class="danger" onclick={()=>act(pending)}>{label(pending)}</button></div>
@@ -252,7 +284,7 @@
     <label>{t('New chats are temporary by default','Nuove chat temporanee per impostazione predefinita')}<input type="checkbox" bind:checked={draft.temporary}/></label>
     <label>{t('Restore saved tabs on startup','Ripristina schede salvate all’avvio')}<input type="checkbox" bind:checked={draft.restore}/></label>
     <p>{t('Stores private chat URLs and profiles locally. Turn off and save to clear this list. Temporary chats and drafts are excluded.','Salva sul dispositivo gli URL privati e i profili. Disattiva e salva per eliminare l’elenco. Chat temporanee e bozze sono escluse.')}</p>
-    <label>{t('Start with Windows in the tray','Avvia con Windows nell’area di notifica')}<input type="checkbox" disabled={snapshot.demo} bind:checked={draft.autostart}/></label>
+    <label>{t('Start with Windows in the tray','Avvia con Windows nell’area di notifica')}<input type="checkbox" disabled={snapshot.demo||snapshot.installation==='portable'} bind:checked={draft.autostart}/></label>
     <label>{t('Icon click','Clic sull’icona')}<select bind:value={draft.clickMain}><option value={false}>Companion</option><option value={true}>{label('main')}</option></select></label>
     <h2>{t('Companion layout','Layout Companion')}</h2>
     <label>{t('Main companion position','Posizione Companion principale')}
@@ -302,6 +334,14 @@
      </div>
     {/each}
   {:else}
+    <h2>{t('Updates','Aggiornamenti')} · {snapshot.version}</h2>
+    <p>{snapshot.installation==='portable'?t('Portable · data stored beside the app','Portable · dati accanto all’app'):snapshot.installation==='all-users'?t('Installed for all users','Installata per tutti gli utenti'):t('Personal installation','Installazione personale')}</p>
+    <label>{t('Check GitHub at startup','Controlla GitHub all’avvio')}<input type="checkbox" disabled={snapshot.demo} bind:checked={draft.checkUpdates}/></label>
+    <button class="line" disabled={checking||snapshot.demo||busy} onclick={checkUpdates}>{checking?t('Checking…','Verifica…'):t('Check for updates','Controlla aggiornamenti')}</button>
+    {#if snapshot.available}
+     <button class="primary" disabled={dirty||busy||checking} onclick={proposeUpdate}>{t('Update','Aggiorna')} · {snapshot.available}</button>
+     {#if dirty}<p>{t('Save settings before updating.','Salva le impostazioni prima di aggiornare.')}</p>{/if}
+    {:else if checked}<p role="status">{t('No newer stable release.','Nessuna versione stabile più recente.')}</p>{/if}
     <h2>{t('Diagnostics','Diagnostica')} · {snapshot.version}</h2>
     <p>{t('Records the last 96 window and action events in memory. Turning this off clears them. Export replaces latest.json locally.','Conserva in memoria gli ultimi 96 eventi di finestre e comandi. Disattiva per cancellarli. Esporta sostituisce latest.json in locale.')}</p>
     <button class="line" aria-pressed={!!snapshot.diagnostics} onclick={()=>send('trace',{enabled:!snapshot?.diagnostics})}>{snapshot.diagnostics?t('Stop and clear','Ferma e cancella'):t('Start diagnostics','Avvia diagnostica')}</button>

@@ -59,6 +59,11 @@ tests/private/
 !index.html
 !public/demo.html
 diagnostics/
+__pycache__/
+Data/
+*.exe.previous
+*.new
+startup.once
 tabs.json
 settings.json
 !tests/fixtures/**/*.html

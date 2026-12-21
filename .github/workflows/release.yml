@@ -73,12 +73,14 @@ jobs:
         run: |
           set -euo pipefail
           installer="Open-GPT-Companion-${TAG}-x64-setup.exe"
-          [[ -f "$installer" && -f SHA256SUMS.txt ]]
-          sha256sum "$installer" | cmp - SHA256SUMS.txt
+          machine="Open-GPT-Companion-${TAG}-x64-all-users-setup.exe"
+          portable="Open-GPT-Companion-${TAG}-x64-portable.zip"
+          sha256sum "$installer" "$machine" "$portable" | cmp - SHA256SUMS.txt
+          unzip -t "$portable"
           printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
           gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" |
             jq -e --arg ref "refs/tags/$TAG" 'all(.[]; .ref != $ref)'
-          gh release create "$TAG" "$installer" SHA256SUMS.txt \
+          gh release create "$TAG" "$installer" "$machine" "$portable" SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Open GPT Companion $TAG" --notes-file "$RUNNER_TEMP/notes.md"
 

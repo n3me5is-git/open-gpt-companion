@@ -199,7 +199,7 @@ fn menu(app: &AppHandle, it: bool, auto: bool) -> tauri::Result<Menu<tauri::Wry>
         } else {
             "Start with Windows"
         },
-        !*crate::diagnostics::DEMO,
+        !*crate::diagnostics::DEMO && crate::storage::portable_dir().is_none(),
         auto,
         None::<&str>,
     )?)?;
@@ -217,12 +217,13 @@ pub fn configure(app: &AppHandle, s: &Value) -> Result<(), String> {
     }
     let it = s["language"] == "it";
     let language = if it { 2 } else { 1 };
-    if !*crate::diagnostics::DEMO && state.language.swap(language, SeqCst) != language {
+    if crate::storage::portable_dir().is_none() && !*crate::diagnostics::DEMO && state.language.swap(language, SeqCst) != language {
         jump::publish(app.config().identifier.clone(), it);
     }
     let auto = app.autolaunch();
     let enabled = s["autostart"] == true;
-    let result = auto.is_enabled().and_then(|v| {
+    let portable=crate::storage::portable_dir().is_some();
+    let result = if portable {Ok(())} else {auto.is_enabled().and_then(|v| {
         if v == enabled || *crate::diagnostics::DEMO {
             Ok(())
         } else if enabled {
@@ -230,10 +231,10 @@ pub fn configure(app: &AppHandle, s: &Value) -> Result<(), String> {
         } else {
             auto.disable()
         }
-    });
+    })};
     if let Some(tray) = app.tray_by_id(TRAY) {
         tray.set_menu(Some(
-            menu(app, it, auto.is_enabled().unwrap_or(false)).map_err(err)?,
+            menu(app, it, !portable && auto.is_enabled().unwrap_or(false)).map_err(err)?,
         ))
         .map_err(err)?;
     }
