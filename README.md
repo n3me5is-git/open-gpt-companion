@@ -29,7 +29,11 @@ This independent desktop client uses the ChatGPT website. It is not affiliated w
 
 Choose **Companion Browser** in the window menu or enable it in **Settings → Companion Browser** to open external HTTPS links in private tabs. Use the tray entry to return to the current tab. When there are no tabs, the tray opens your configured new tab page. Choose a blank page (default), Google or a custom external HTTPS address. The selected home address is stored in settings. Avoid private links and tokens there.
 
-Use the address field to enter a domain or HTTPS URL and press Enter. The toolbar provides Back, Forward, Stop, Reload and Open in default browser. The floating window starts unpinned. Dock it to the right of the main window, then use the two header buttons to collapse the panel or detach it. Collapsing keeps pages alive. Closing the browser ends the session. Opening a page in the system browser uses that browser's regular privacy settings.
+While Companion Browser is enabled, Main Window keeps two buttons available even after the last browser tab closes. The panel button opens, docks or collapses the browser. The window button opens, detaches or raises it. Collapsing keeps pages alive. Closing the browser ends the session. The floating window starts unpinned and has its own minimize and maximize/restore controls.
+
+Drag the divider or use the arrow keys to adjust panel width. Double-click the divider for 100%. Settings → Companion Browser sets the starting width for future sessions between 50% and 150% of the responsive layout. At 100% the panel normally occupies 40% of Main Window. The divider takes another eight logical pixels.
+
+Enter a domain or HTTPS URL and press Enter. Stop replaces Reload while the page loads. On Windows, right-click Reload to bypass the cache or clear the private browser profile’s disk cache before reloading. The latter affects resources shared across Companion Browser tabs. It leaves ChatGPT account data alone. Opening a page in the system browser uses that browser's regular privacy settings.
 
 Browser tabs are separate from ChatGPT profiles and session restore. The app does not extract citations or maintain a browsing history. Private mode does not hide traffic from websites or networks. Downloaded files remain on disk. Windows can optionally retain cached resources for 1–24 hours of inactivity within the same process. Site data is cleared before reuse. Failure to clear discards the cache. Temporary profile folders are removed on a best-effort basis, including a cleanup attempt at startup.
 
@@ -81,6 +85,8 @@ Stable installers will appear under [Releases](https://github.com/n3me5is-git/op
 When each Companion has one of the only two tabs selected, closing one hides its window if visible and leaves the other selection intact. Closing the other Companion’s selected tab asks for confirmation even if that window is hidden or minimized. Reopening the hidden Companion creates a tab if there is no spare.
 
 **Settings → General → After closing the active tab** selects another tab by default or starts a new chat using the default profile and temporary mode preference. Closing an unselected background tab keeps the current selection. The two-window rule takes priority over this setting.
+
+Open the chevron at the start of the tab strip to search by title or profile. At 640 logical pixels and above, search opens over the current page. Narrow windows use the full tab list. The presentation is chosen when you open the list.
 
 Click **+** to follow your default. Right-click **+** to choose a regular or temporary chat explicitly. The last tab is replaced automatically. The main window has its own tabs. Each companion remembers its position and pin state. Inside the app, key assignments are listed under **Settings → Shortcuts**. Choose another global binding if Windows or another app has already registered it.
 
