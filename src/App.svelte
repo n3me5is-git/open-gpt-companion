@@ -116,6 +116,7 @@
  const it=$derived((draft??snapshot?.settings)?.language==='it')
  const t=(en:string,italian:string)=>it?italian:en
  const label=(k:string)=>names[k]?.[it?1:0]??k
+ const isWindows=$derived(!snapshot?.platform||snapshot.platform==='windows')
  const companion=$derived(snapshot?.win!=='main')
  const pinned=$derived(snapshot?.settings.pins[snapshot.win==='first'?0:1])
  const targets=$derived(companion?windows.slice(0,1):windows.slice(1))
@@ -278,7 +279,7 @@
    const value=chord(e)
    if(!value||e.repeat)return
    if(recording==='global'){
-    if(!e.altKey&&!e.ctrlKey&&!e.metaKey){error=t('Include Alt, Ctrl or Windows.','Includi Alt, Ctrl o Windows.');return}
+    if(!e.altKey&&!e.ctrlKey&&!e.metaKey){error=t('Include Alt, Ctrl or Super.','Includi Alt, Ctrl o Super.');return}
     draft.hotkey=value
    }else draft.shortcuts[recording]=value
    recording='';error='';return
@@ -397,7 +398,7 @@
     <p>{t('With two tabs and both Companions open, closing a tab hides its Companion. New chats follow the temporary chat preference.','Con due schede ed entrambe le Companion aperte, chiudere una scheda nasconde la sua Companion. Le nuove chat seguono la preferenza per le chat temporanee.')}</p>
     <label>{t('Restore saved tabs on startup','Ripristina schede salvate all’avvio')}<input type="checkbox" bind:checked={draft.restore}/></label>
     <p>{t('Stores private chat URLs and profiles locally. Turn off and save to clear this list. Temporary chats and drafts are excluded.','Salva sul dispositivo gli URL privati e i profili. Disattiva e salva per eliminare l’elenco. Chat temporanee e bozze sono escluse.')}</p>
-    <label>{t('Start with Windows in the tray','Avvia con Windows nell’area di notifica')}<input type="checkbox" disabled={snapshot.demo||snapshot.installation==='portable'} bind:checked={draft.autostart}/></label>
+    <label>{isWindows?t('Start with Windows in the tray','Avvia con Windows nell’area di notifica'):t('Start at login','Avvia all’accesso')}<input type="checkbox" disabled={snapshot.demo||snapshot.installation==='portable'} bind:checked={draft.autostart}/></label>
     <label>{t('Icon click','Clic sull’icona')}<select bind:value={draft.clickMain}><option value={false}>Companion</option><option value={true}>{label('main')}</option></select></label>
     <h2>{t('Companion layout','Layout Companion')}</h2>
     <label>{t('Main companion position','Posizione Companion principale')}
@@ -414,8 +415,10 @@
     <label>{t('Floating composer in companions','Editor flottante nelle Companion')}<input type="checkbox" bind:checked={draft.floating}/></label>
     <h2>{t('Browsing','Navigazione')}</h2>
     <label>{t('Back and forward controls','Comandi Indietro e Avanti')}<input type="checkbox" bind:checked={draft.navigation}/></label>
+    {#if isWindows}
     <label>{t('Save memory on inactive tabs','Risparmia memoria sulle schede inattive')}<input type="checkbox" bind:checked={draft.memorySaver}/></label>
     <p>{t('WebView2 can reduce memory use without closing tabs. Both selected companion tabs stay ready.','WebView2 può ridurre la memoria senza chiudere le schede. Le due schede selezionate nelle Companion restano pronte.')}</p>
+    {/if}
     <h2>{label('pin')}</h2>
     {#each ['first','second'] as w,i}<label>{label(w)}<input type="checkbox" bind:checked={draft.pins[i]}/></label>{/each}
   {:else if panel==='accounts'}
@@ -432,7 +435,7 @@
     <form onsubmit={e=>{e.preventDefault();add()}}><input aria-label={t('Profile name','Nome profilo')} placeholder={t('Profile name','Nome profilo')} maxlength="40" bind:value={account}/><button disabled={!account.trim()}><Plus/>{t('Add','Aggiungi')}</button></form>
   {:else if panel==='shortcuts'}
     {#if snapshot.hotkeyReady===false&&snapshot.settings.hotkey}
-     <p role="alert">{t('Windows could not register the global shortcut. Another app may be using it. Choose a different combination or quit the other app and restart Companion.','Windows non ha registrato la scorciatoia globale. Potrebbe usarla un’altra app. Cambia combinazione oppure chiudi l’altra app e riavvia Companion.')}</p>
+     <p role="alert">{t('The system could not register the global shortcut. Another app may be using it. Choose a different combination or quit the other app and restart Companion.','Il sistema non ha registrato la scorciatoia globale. Potrebbe usarla un’altra app. Cambia combinazione oppure chiudi l’altra app e riavvia Companion.')}</p>
     {/if}
     <label>{t('Open a new tab with NN after showing a Companion','Apri una scheda con NN alla comparsa di una Companion')}<input type="checkbox" bind:checked={draft.nn}/></label>
     {#if draft.nn}<label>{t('NN time window (seconds)','Intervallo NN (secondi)')}<select value={draft.nnSeconds??3} onchange={e=>draft!.nnSeconds=Number(e.currentTarget.value)}>{#each [1,2,3,4,5,6,7,8] as n}<option value={n}>{n}</option>{/each}</select></label>{/if}
@@ -445,6 +448,7 @@
      </div>
     {/each}
   {:else}
+    {#if isWindows}
     <h2>{t('Updates','Aggiornamenti')} · {snapshot.version}</h2>
     <p>{snapshot.installation==='portable'?t('Portable · data stored beside the app','Portable · dati accanto all’app'):snapshot.installation==='all-users'?t('Installed for all users','Installata per tutti gli utenti'):t('Personal installation','Installazione personale')}</p>
     <label>{t('Check GitHub at startup','Controlla GitHub all’avvio')}<input type="checkbox" disabled={snapshot.demo} bind:checked={draft.checkUpdates}/></label>
@@ -453,6 +457,10 @@
      <button class="primary" disabled={dirty||busy||checking} onclick={proposeUpdate}>{t('Update','Aggiorna')} · {snapshot.available}</button>
      {#if dirty}<p>{t('Save settings before updating.','Salva le impostazioni prima di aggiornare.')}</p>{/if}
     {:else if checked}<p role="status">{t('No newer stable release.','Nessuna versione stabile più recente.')}</p>{/if}
+    {:else}
+     <h2>{snapshot.platform} · {snapshot.version}</h2>
+     <p>{t('Preview build. Download updates from GitHub.','Versione di prova. Scarica gli aggiornamenti da GitHub.')}</p>
+    {/if}
     <h2>{t('Open a website','Apri un sito')}</h2>
     <p>{t('Only open trusted HTTPS addresses. The site uses the selected profile.','Apri solo indirizzi HTTPS affidabili. Il sito usa il profilo selezionato.')}</p>
     <label>{t('Profile','Profilo')}<select bind:value={urlProfile}>{#each snapshot.settings.accounts as profile}<option>{profile}</option>{/each}</select></label>
@@ -465,13 +473,13 @@
     </form>
     {#if dirty}<p>{t('Save settings before opening a website.','Salva le impostazioni prima di aprire un sito.')}</p>{/if}
     <h2>{t('Browsing data','Dati di navigazione')}</h2>
-    <button class="line" disabled={snapshot.demo} onclick={()=>act('cache')}>{label('cache')}</button>
+    {#if isWindows}<button class="line" disabled={snapshot.demo} onclick={()=>act('cache')}>{label('cache')}</button>{/if}
     {#each snapshot.settings.accounts as profile}
-     <button class="line" disabled={snapshot.demo} onclick={()=>{cookieTarget=profile;void act('local-storage')}}>{label('local-storage')} · {profile}</button>
+    {#if isWindows}<button class="line" disabled={snapshot.demo} onclick={()=>{cookieTarget=profile;void act('local-storage')}}>{label('local-storage')} · {profile}</button>{/if}
      <button class="line" disabled={snapshot.demo} onclick={()=>{cookieTarget=profile;void act('google-cookies')}}>{label('google-cookies')} · {profile}</button>
      <button class="line danger" disabled={snapshot.demo} onclick={()=>{cookieTarget=profile;void act('cookies')}}>{label('cookies')} · {profile}</button>
     {/each}
-    <button class="line danger" disabled={snapshot.demo} onclick={()=>act('factory-reset')}>{label('factory-reset')}</button>
+    {#if isWindows}<button class="line danger" disabled={snapshot.demo} onclick={()=>act('factory-reset')}>{label('factory-reset')}</button>{/if}
     <h2>{t('Diagnostics','Diagnostica')} · {snapshot.version}</h2>
     <p>{t('Records the last 96 window and action events in memory. Turning this off clears them. Export replaces latest.json locally.','Conserva in memoria gli ultimi 96 eventi di finestre e comandi. Disattiva per cancellarli. Esporta sostituisce latest.json in locale.')}</p>
     <button class="line" aria-pressed={!!snapshot.diagnostics} onclick={()=>send('trace',{enabled:!snapshot?.diagnostics})}>{snapshot.diagnostics?t('Stop and clear','Ferma e cancella'):t('Start diagnostics','Avvia diagnostica')}</button>

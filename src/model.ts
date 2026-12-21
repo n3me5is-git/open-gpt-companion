@@ -5,7 +5,7 @@ export type Settings = {
  checkUpdates?:boolean; restore?:boolean; customEnabled?:boolean; duplicateSaved?:boolean; nnSeconds?:number; nn:boolean; hotkey:string; autostart:boolean; clickMain:boolean; css:string; js:string
  accounts:string[]; account:string; shortcuts:Record<string,string>
 }
-export type Snapshot = {installation?:string;available?:string;diagnostics?:boolean;demo?:boolean;safe?:boolean;hotkeyReady?:boolean;version?:string;win:Win; tabs:{selectedIn?:Win;id:string;title:string;account:string;temporary:boolean;saved:boolean}[];active:string;settings:Settings}
+export type Snapshot = {platform?:string;installation?:string;available?:string;diagnostics?:boolean;demo?:boolean;safe?:boolean;hotkeyReady?:boolean;version?:string;win:Win; tabs:{selectedIn?:Win;id:string;title:string;account:string;temporary:boolean;saved:boolean}[];active:string;settings:Settings}
 export const windows:Win[]=['main','first','second']
 export function chord(e: KeyboardEvent) {
  const key=e.key

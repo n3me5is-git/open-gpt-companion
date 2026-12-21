@@ -61,7 +61,7 @@ try {
   await page.goto('http://localhost/')
   await expect(page.locator('header')).toHaveCSS('height','44px')
   await page.getByTitle('Global shortcut unavailable').click()
-  await expect(page.getByRole('alert')).toContainText('Windows')
+  await expect(page.getByRole('alert')).toContainText('system')
   await page.getByRole('button',{name:'Advanced',exact:true}).click()
   await page.getByText('Check for updates').click()
   await page.getByText('Update · 1.2.3').click()

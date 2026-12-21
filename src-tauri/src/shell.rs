@@ -1,6 +1,12 @@
 //! Window activation, notification area and native Windows shell integration.
+#[cfg(windows)]
 pub(crate) mod dock;
+#[cfg(windows)]
 pub(crate) mod popup;
+#[cfg(not(windows))]
+pub(crate) mod portable;
+#[cfg(not(windows))]
+pub(crate) use portable::{dock,popup};
 
 pub fn reset_size(w:&tauri::Window)->Result<(),String>{
     let monitor=w.current_monitor().map_err(err)?.ok_or("Missing display")?;
@@ -21,6 +27,7 @@ pub fn reset_size(w:&tauri::Window)->Result<(),String>{
 }
 mod geometry;
 mod gestures;
+#[cfg(windows)]
 mod jump;
 
 use serde_json::{json, Value};
@@ -31,6 +38,7 @@ use tauri::{
     AppHandle, Emitter, Manager, WindowEvent,
 };
 use tauri_plugin_autostart::ManagerExt;
+#[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
 
 const LABELS: [&str; 3] = ["main", "first", "second"];
@@ -82,6 +90,9 @@ pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
     let Some(w) = app.get_window(win) else { return };
     let state = app.state::<Shell>();
     let pinned = i > 0 && state.pins[i - 1].load(SeqCst);
+    #[cfg(not(windows))]
+    let foreground=w.is_focused().unwrap_or(false);
+    #[cfg(windows)]
     let foreground = w
         .hwnd()
         .is_ok_and(|h| unsafe { GetForegroundWindow() == h.0 });
@@ -92,6 +103,9 @@ pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
         dock::undock(&w);
         return;
     }
+    #[cfg(not(windows))]
+    let candidate=0;
+    #[cfg(windows)]
     let candidate = unsafe { GetForegroundWindow() } as usize;
     if !visible {
         geometry::place(app, &w);
@@ -113,6 +127,7 @@ pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
         }
     }else if w.show().is_err(){return}
     let _ = w.set_focus();
+    #[cfg(windows)]
     if let Ok(h) = w.hwnd() {
         unsafe {
             SetForegroundWindow(h.0);
@@ -218,15 +233,16 @@ fn menu(app: &AppHandle, it: bool, auto: bool) -> tauri::Result<Menu<tauri::Wry>
         app,
         "ogc-autostart",
         if it {
-            "Avvia con Windows"
+            if cfg!(windows){"Avvia con Windows"}else{"Avvia all’accesso"}
         } else {
-            "Start with Windows"
+            if cfg!(windows){"Start with Windows"}else{"Start at login"}
         },
         !*crate::diagnostics::DEMO && crate::storage::portable_dir().is_none(),
         auto,
         None::<&str>,
     )?)?;
     sep()?;
+    #[cfg(windows)]
     add("logout", "Log out…", "Disconnetti…")?;
     add("quit", "Quit", "Esci")?;
     Ok(m)
@@ -239,7 +255,9 @@ pub fn configure(app: &AppHandle, s: &Value) -> Result<(), String> {
         pin(app, label, s["pins"][i] != false);
     }
     let it = s["language"] == "it";
+    #[cfg(windows)]
     let language = if it { 2 } else { 1 };
+    #[cfg(windows)]
     if crate::storage::portable_dir().is_none() && !*crate::diagnostics::DEMO && state.language.swap(language, SeqCst) != language {
         jump::publish(app.config().identifier.clone(), it);
     }
@@ -306,6 +324,8 @@ pub fn ready(app: &AppHandle) -> bool {
 }
 
 pub fn setup(app: &AppHandle,reload_main:bool) -> Result<(), String> {
+    #[cfg(not(windows))]
+    portable::popup::install(app);
     if !app.manage(Shell::default()) {
         return Ok(());
     }
@@ -341,7 +361,7 @@ pub fn setup(app: &AppHandle,reload_main:bool) -> Result<(), String> {
     TrayIconBuilder::with_id(TRAY)
         .icon(icon)
         .tooltip("Open GPT Companion")
-        .show_menu_on_left_click(false)
+        .show_menu_on_left_click(cfg!(target_os="linux"))
         .on_menu_event(|app, event| {
             if let Some(id) = event.id().as_ref().strip_prefix("ogc-") {
                 command(app, id);
@@ -370,6 +390,11 @@ pub fn setup(app: &AppHandle,reload_main:bool) -> Result<(), String> {
     let args: Vec<_> = std::env::args_os()
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
+    #[cfg(not(windows))]
+    if *crate::diagnostics::DEMO && args.iter().any(|a|a=="--self-test"){
+        portable::self_test(app.clone());
+        return Ok(());
+    }
     if reload_main {
         toggle(app,"main",true);
     } else if args

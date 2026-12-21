@@ -2,7 +2,20 @@
 mod browser;
 mod diagnostics;
 mod storage;
+#[cfg(target_os="macos")]
+#[path="macos.rs"]
+mod platform;
+#[cfg(target_os="linux")]
+#[path="linux.rs"]
+mod platform;
+#[cfg(windows)]
 mod update;
+#[cfg(not(windows))]
+mod update {
+    pub fn available()->Option<String>{None}
+    pub fn check(_: &tauri::AppHandle)->Result<(),String>{Ok(())}
+    pub fn install(_: &tauri::AppHandle,_:&str)->Result<(),String>{Err("Use the download page".into())}
+}
 mod session;
 mod shell;
 
@@ -216,7 +229,7 @@ fn snapshot(a: &AppHandle, s: &Session, i: usize) -> Value {
         } else { browser::title(&t.id).filter(|_| saved) };
         json!({"selectedIn":s.selected.iter().position(|v|v==&t.id).map(|p|NAMES[p]),"id":t.id,"account":t.account,"title":caption.as_deref().unwrap_or(title),"temporary":t.temporary,"saved":saved})
     }).collect::<Vec<_>>();
-    json!({"win":NAMES[i],"active":s.selected[i],"tabs":tabs,"settings":s.prefs,"diagnostics":diagnostics::enabled(),"safe":*diagnostics::SAFE,"demo":*diagnostics::DEMO,"hotkeyReady":shell::registered(a),"installation":storage::mode(),"available":update::available(),"version":env!("CARGO_PKG_VERSION")})
+    json!({"platform":std::env::consts::OS,"win":NAMES[i],"active":s.selected[i],"tabs":tabs,"settings":s.prefs,"diagnostics":diagnostics::enabled(),"safe":*diagnostics::SAFE,"demo":*diagnostics::DEMO,"hotkeyReady":shell::registered(a),"installation":storage::mode(),"available":update::available(),"version":env!("CARGO_PKG_VERSION")})
 }
 
 fn persist(a: &AppHandle, p: &Value) -> Result<(), String> {
@@ -264,6 +277,19 @@ fn visibility(a:&AppHandle)->[bool;3]{
         w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false)))
 }
 
+#[cfg(not(windows))]
+fn confirm_other(_:&tauri::Window,other:usize,it:bool)->Result<bool,String>{
+    let name=if other==1{"Companion Main"}else{"Companion Twice"};
+    let text=if it {format!("Vuoi chiudere la scheda visualizzata in {name}?")}
+        else{format!("Close the tab currently displayed in {name}?")};
+    shell::portable::confirm(&text)
+}
+#[cfg(not(windows))]
+fn confirm(it:bool)->bool{
+    shell::portable::confirm(if it {"Le chat temporanee e le bozze potrebbero andare perse. Continuare?"}
+        else{"Temporary chats and unsent drafts may be lost. Continue?"}).unwrap_or(false)
+}
+#[cfg(windows)]
 fn confirm_other(w:&tauri::Window,other:usize,it:bool)->Result<bool,String>{
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
     let name=if other==1{"Companion Main"}else{"Companion Twice"};
@@ -278,6 +304,7 @@ fn confirm_other(w:&tauri::Window,other:usize,it:bool)->Result<bool,String>{
         MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)==IDYES})
 }
 
+#[cfg(windows)]
 fn confirm(it: bool) -> bool {
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
     let text = if it {
@@ -544,6 +571,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             }
         }
         "reset-size" if i>0 => shell::reset_size(&window)?,
+        #[cfg(windows)]
         "factory-reset" => {
             storage::request_reset(a).map_err(|e|e.to_string())?;
             shell::dock::stop();
@@ -701,12 +729,13 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![dispatch])
         .setup(move |app|{
+            #[cfg(windows)]
             if !*diagnostics::DEMO {
                 storage::finish_reset(app.handle())?;
             }
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"nnSeconds":3,"newOnClose":false,"temporary":false,
-              "pins":[true,true],"nn":true,"hotkey":"Alt+Space","autostart":false,"clickMain":false,
-              "checkUpdates":true,"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
+              "pins":[true,true],"nn":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
+              "checkUpdates":cfg!(windows),"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",
               "hide":"","maximize":"","pin":"","codex":"","reference":""}});

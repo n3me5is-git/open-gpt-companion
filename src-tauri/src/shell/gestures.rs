@@ -6,6 +6,7 @@ use std::{
 };
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+#[cfg(windows)]
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
 
 #[derive(Default)]
@@ -16,9 +17,13 @@ pub(super) struct Keys {
 
 const DELAY: Duration = Duration::from_millis(320);
 
+#[cfg(windows)]
 fn down(code: u16) -> bool {
     unsafe { GetAsyncKeyState(code as i32) < 0 }
 }
+#[cfg(not(windows))]
+fn held(mods:Modifiers)->bool{!mods.is_empty()}
+#[cfg(windows)]
 fn held(mods: Modifiers) -> bool {
     (!mods.contains(Modifiers::ALT) || down(VK_MENU))
         && (!mods.contains(Modifiers::CONTROL) || down(VK_CONTROL))
