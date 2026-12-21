@@ -277,6 +277,84 @@ pub(super) fn navigate(v:&Webview, back:bool)->Result<bool>{
     rx.recv_timeout(std::time::Duration::from_secs(3)).map_err(err)?
 }
 
+const KINDS:[(&str,COREWEBVIEW2_PERMISSION_KIND);6]=[
+    ("microphone",COREWEBVIEW2_PERMISSION_KIND_MICROPHONE),
+    ("camera",COREWEBVIEW2_PERMISSION_KIND_CAMERA),
+    ("notifications",COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS),
+    ("location",COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION),
+    ("clipboard",COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ),
+    ("downloads",COREWEBVIEW2_PERMISSION_KIND_MULTIPLE_AUTOMATIC_DOWNLOADS),
+];
+fn permission_change(data:&Value)->Result<Option<(COREWEBVIEW2_PERMISSION_KIND,COREWEBVIEW2_PERMISSION_STATE)>>{
+    if data.get("kind").is_none() && data.get("choice").is_none(){return Ok(None)}
+    let kind=KINDS.iter().find(|(name,_)|data["kind"]==*name).ok_or("Unknown permission")?.1;
+    let choice=match data["choice"].as_str(){
+        Some("ask")=>COREWEBVIEW2_PERMISSION_STATE_DEFAULT,
+        Some("allow")=>COREWEBVIEW2_PERMISSION_STATE_ALLOW,
+        Some("block")=>COREWEBVIEW2_PERMISSION_STATE_DENY,
+        _=>return Err("Unknown permission state".into())
+    };
+    Ok(Some((kind,choice)))
+}
+
+fn profile_permissions(v:&Webview,change:Option<(COREWEBVIEW2_PERMISSION_KIND,COREWEBVIEW2_PERMISSION_STATE)>)->Result<Value>{
+    let (tx,rx)=mpsc::channel();
+    v.with_webview(move |platform|unsafe{
+        let done=tx.clone();
+        let start=|| -> windows_core::Result<()>{
+            let profile=platform.controller().CoreWebView2()?.cast::<ICoreWebView2_13>()?.Profile()?.cast::<ICoreWebView2Profile4>()?;
+            if let Some((kind,choice))=change{
+                return profile.SetPermissionState(kind,&windows_core::HSTRING::from("https://chatgpt.com"),choice,
+                    &webview2_com::SetPermissionStateCompletedHandler::create(Box::new(move|result|{
+                        let _=done.send(result.map(|_|Value::Null).map_err(err));
+                        Ok(())
+                    })))
+            }
+            profile.GetNonDefaultPermissionSettings(&webview2_com::GetNonDefaultPermissionSettingsCompletedHandler::create(Box::new(move|result,list|{
+                let read=||->Result<Value>{
+                    result.map_err(err)?;
+                    let list=list.ok_or("Missing permission collection")?;
+                    let mut count=0;
+                    list.Count(&mut count).map_err(err)?;
+                    let mut out=json!({});
+                    for i in 0..count{
+                        let item=list.GetValueAtIndex(i).map_err(err)?;
+                        let mut raw=windows_core::PWSTR::null();
+                        item.PermissionOrigin(&mut raw).map_err(err)?;
+                        if !Url::parse(&webview2_com::take_pwstr(raw)).is_ok_and(|u|chat(&u)){continue}
+                        let mut kind=COREWEBVIEW2_PERMISSION_KIND::default();
+                        let mut state=COREWEBVIEW2_PERMISSION_STATE::default();
+                        item.PermissionKind(&mut kind).map_err(err)?;
+                        item.PermissionState(&mut state).map_err(err)?;
+                        if let Some((key,_))=KINDS.iter().find(|(_,k)|*k==kind){
+                            out[*key]=json!(if state==COREWEBVIEW2_PERMISSION_STATE_ALLOW{"allow"}else{"block"});
+                        }
+                    }
+                    Ok(out)
+                };
+                let _=done.send(read());
+                Ok(())
+            })))
+        };
+        if let Err(e)=start(){let _=tx.send(Err(err(e)));}
+    }).map_err(err)?;
+    rx.recv_timeout(std::time::Duration::from_secs(10)).map_err(err)?
+}
+pub(super) fn permissions(v:&Webview,data:&Value)->Result<Value>{
+    if let Some(change)=permission_change(data)?{profile_permissions(v,Some(change))?;}
+    profile_permissions(v,None)
+}
+#[test]
+fn validate_permission_changes(){
+    assert!(permission_change(&json!({})).unwrap().is_none());
+    for (name,_) in KINDS{
+        for choice in ["allow","block","ask"]{
+            assert!(permission_change(&json!({"kind":name,"choice":choice})).unwrap().is_some());
+        }
+    }
+    assert!(permission_change(&json!({"kind":"camera","choice":"yes"})).is_err());
+    assert!(permission_change(&json!({"kind":"other","choice":"allow"})).is_err());
+}
 pub(super) fn hard_reload(v:&Webview)->Result{
     let (tx,rx)=mpsc::channel();
     v.with_webview(move |platform| unsafe {

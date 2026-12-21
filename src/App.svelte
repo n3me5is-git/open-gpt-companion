@@ -1,4 +1,6 @@
 <script lang='ts'>
+ import Permissions from './Permissions.svelte'
+ import ShieldCheck from '@lucide/svelte/icons/shield-check'
  import Reader from './Reader.svelte'
  import Globe from '@lucide/svelte/icons/globe'
  import Keyboard from '@lucide/svelte/icons/keyboard'
@@ -110,8 +112,8 @@
  }
  let panel=$state(''), error=$state(''), account=$state(''), recording=$state(''), pending=$state('')
  let busy=$state(false),original='', returnFocus:HTMLElement|null=null
- const groups=['general','browser','accounts','shortcuts','advanced']
- const icons=[SlidersHorizontal,Globe,Users,Keyboard,CodeXml]
+ const groups=['general','browser','accounts','permissions','shortcuts','advanced']
+ const icons=[SlidersHorizontal,Globe,Users,ShieldCheck,Keyboard,CodeXml]
  const local=['new','chat','temp','close','previous','next','delete','reload','settings','hide','maximize','pin','codex','reference']
 
  const it=$derived((draft??snapshot?.settings)?.language==='it')
@@ -415,7 +417,9 @@
   <nav>
    {#each groups as group,i}
     
+    {#if group!=='permissions'||isWindows}
     <button aria-pressed={group===panel} onclick={()=>show(group)}>{#each [icons[i]] as Icon}<Icon/>{/each}{label(group)}</button>
+    {/if}
    {/each}
   </nav>
   <article>
@@ -495,6 +499,8 @@
       {/if}
      {/if}
     {/if}
+  {:else if panel==='permissions'&&isWindows}
+    <Permissions accounts={snapshot.settings.accounts} initial={active?.account??snapshot.settings.account} {it}/>
   {:else if panel==='accounts'}
     <p>{t('Choose the default for new tabs. Right-click a tab to switch only its profile.','Scegli il profilo predefinito per le nuove schede. Clic destro su una scheda per cambiarne solo il profilo.')}</p>
     {#each draft.accounts as a,i (a)}

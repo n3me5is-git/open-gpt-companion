@@ -366,7 +366,14 @@ fn google_filter_preserves_chat_and_similar_names(){
 
 
 
-pub fn clear(app: &AppHandle, account: &str, kind: DataKind) -> Result {
+pub fn clear(app:&AppHandle, account:&str, kind:DataKind)->Result{
+    profile_operation(app,account,true,|v|native::clear(v,kind))
+}
+#[cfg(windows)]
+pub fn permissions(app:&AppHandle,account:&str,data:&Value)->Result<Value>{
+    profile_operation(app,account,false,|v|native::permissions(v,data))
+}
+fn profile_operation<T:Default>(app:&AppHandle,account:&str,skip_missing:bool,op:impl FnOnce(&Webview)->Result<T>)->Result<T>{
     let views = app.webviews();
     let id = PROFILES
         .lock()
@@ -375,11 +382,12 @@ pub fn clear(app: &AppHandle, account: &str, kind: DataKind) -> Result {
         .find(|(k, a)| a.as_str() == account && views.contains_key(*k))
         .map(|(k, _)| k.clone());
     if let Some(v) = id.and_then(|k| views.get(&k)) {
-        return native::clear(v, kind);
+        return op(v);
     }
     let dir = directory(app, account)?;
     if !cfg!(target_os="macos") && !dir.exists() {
-        return Ok(());
+        if skip_missing{return Ok(T::default())}
+        std::fs::create_dir_all(&dir).map_err(err)?;
     }
     let w = app.get_window("main").ok_or("Missing main window")?;
     let builder = WebviewBuilder::new(
@@ -397,7 +405,7 @@ pub fn clear(app: &AppHandle, account: &str, kind: DataKind) -> Result {
             PhysicalSize::new(1u32, 1u32),
         )
         .map_err(err)?;
-    let result = native::clear(&v, kind);
+    let result = op(&v);
     let _ = v.close();
     result
 }

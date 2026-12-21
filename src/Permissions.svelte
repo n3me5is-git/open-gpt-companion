@@ -1,0 +1,56 @@
+<script lang="ts">
+ import {onMount} from 'svelte'
+ import {invoke} from '@tauri-apps/api/core'
+ let {accounts,initial,it}:{accounts:string[],initial:string,it:boolean}=$props()
+ const t=(en:string,italian:string)=>it?italian:en
+ const permissions=[
+  ['microphone','Microphone','Microfono'],['camera','Camera','Fotocamera'],
+  ['notifications','Notifications','Notifiche'],['location','Location','Posizione'],
+  ['clipboard','Read clipboard','Lettura appunti'],['downloads','Multiple automatic downloads','Download automatici multipli']
+ ]
+ let account=$state(''),waiting=$state(true),failed=$state(false),updated=$state(false)
+ let values=$state<Record<string,string>>({})
+ async function read(profile:string,kind?:string,choice?:string){
+  account=profile
+  waiting=true
+  failed=false
+  updated=false
+  try{
+   const next=await invoke<Record<string,string>>('dispatch',{action:'permissions',data:{account:profile,kind,choice}})
+   values=next
+   if(kind && (next[kind]??'ask')!==choice)failed=true
+   else updated=!!kind
+  }catch{failed=true}
+  finally{waiting=false}
+ }
+ onMount(()=>{void read(initial)})
+</script>
+<p>{t('Changes apply immediately to chatgpt.com for this profile, even if you cancel other settings. Ask removes the saved decision.','Le modifiche si applicano subito a chatgpt.com per questo profilo, anche se annulli le altre impostazioni. Chiedi rimuove la scelta salvata.')}</p>
+<label>{t('ChatGPT profile','Profilo ChatGPT')}
+ <select disabled={waiting} value={account} onchange={e=>read(e.currentTarget.value)}>
+  {#each accounts as profile}<option value={profile}>{profile}</option>{/each}
+ </select>
+</label>
+{#if failed}
+ <p role="alert">{t('Could not verify permissions. Check WebView2 and try again.','Impossibile verificare i permessi. Controlla WebView2 e riprova.')}</p>
+{:else}
+ {#each permissions as item}
+  <label>{t(item[1],item[2])}
+   <select disabled={waiting} value={values[item[0]]??'ask'} onchange={e=>read(account,item[0],e.currentTarget.value)}>
+    <option value="ask">{t('Ask','Chiedi')}</option>
+    <option value="allow">{t('Allow','Consenti')}</option>
+    <option value="block">{t('Block','Blocca')}</option>
+   </select>
+  </label>
+ {/each}
+{/if}
+<div class="row">
+ <button disabled={waiting} onclick={()=>read(account)}>{t('Refresh permissions','Aggiorna permessi')}</button>
+ <small role="status">{waiting?t('Checking…','Verifica…'):updated?t('Applied','Applicato'):''}</small>
+</div>
+<p>{t('End active calls and reload the affected tabs after saving drafts. Windows privacy settings can block devices. Notification delivery also depends on ChatGPT and Windows → System → Notifications.','Termina le chiamate attive e ricarica le schede interessate dopo aver salvato le bozze. Le impostazioni privacy di Windows possono bloccare i dispositivi. Le notifiche dipendono anche da ChatGPT e da Windows → Sistema → Notifiche.')}</p>
+<style>
+ label+label{border-top:1px solid var(--hover)}
+ select{width:148px}
+ small{color:var(--accent)}
+</style>

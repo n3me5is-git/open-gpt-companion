@@ -393,6 +393,15 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         .position(|w| *w == win)
         .ok_or("Unknown window")?;
     let state = a.try_state::<State>().ok_or("Desktop is still starting")?;
+    #[cfg(windows)]
+    if action=="permissions"{
+        let account=data["account"].as_str().ok_or("Missing account")?;
+        let _guard=state.1.lock().unwrap();
+        if !settings(a)["accounts"].as_array().is_some_and(|accounts|accounts.iter().any(|name|name==account)){
+            return Err("Unknown profile".into())
+        }
+        return browser::permissions(a,account,&data)
+    }
     if action=="popup" {return shell::popup::open(a,win,data)}
     if action=="reader"{
         reader::show(a);

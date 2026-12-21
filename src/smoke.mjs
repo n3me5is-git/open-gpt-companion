@@ -58,6 +58,11 @@ try {
      }
     }
     if(cmd!=='dispatch')return 1
+    if(action==='permissions'){
+     const values=window.permissions??={}
+     if(data.kind)values[data.kind]=data.choice
+     return structuredClone(values)
+    }
     if(action==='popup')return new Promise(resolve=>{
      const menu=document.createElement('div')
      window.finder=data.finder
@@ -116,6 +121,15 @@ try {
   await expect(page.getByLabel('New tab page')).toBeVisible()
   await expect(page.getByRole('slider',{name:/Default panel width/})).toHaveValue('100')
   await page.locator('#enable-reader').uncheck()
+  await page.getByRole('button',{name:'Permissions',exact:true}).click()
+  for(const name of ['Microphone','Camera','Notifications']){
+   const selector=page.getByLabel(name,{exact:true})
+   for(const choice of ['block','allow','ask']){
+    await selector.selectOption(choice)
+    await expect.poll(()=>page.evaluate(k=>window.permissions[k],name.toLowerCase())).toBe(choice)
+    await expect(selector).toBeEnabled()
+   }
+  }
   await page.getByRole('button',{name:'Advanced',exact:true}).click()
   await page.getByText('Check for updates').click()
   await page.getByText('Update · 1.2.3').click()

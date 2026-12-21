@@ -36,7 +36,7 @@ export const names:Record<string,[string,string]>={
  codex:['Draft in Codex','Prepara bozza in Codex'],reference:['Copy chat reference','Copia riferimento chat'],
  'local-storage':['Clear local storage','Cancella memoria locale'],'factory-reset':['Reset all app data','Elimina tutti i dati dell’app'],
  quit:['Quit','Esci'],cache:['Clear app cache','Svuota cache app'],'all-cookies':['Clear all cookies','Cancella tutti i cookie'],cookies:['Clear cookies','Cancella cookie'],
- general:['General','Generali'],browser:['Companion Browser','Companion Browser'],accounts:['Accounts','Account'],shortcuts:['Shortcuts','Scorciatoie'],advanced:['Advanced','Avanzate'],
+ permissions:['Permissions','Permessi'],general:['General','Generali'],browser:['Companion Browser','Companion Browser'],accounts:['Accounts','Account'],shortcuts:['Shortcuts','Scorciatoie'],advanced:['Advanced','Avanzate'],
  actions:['Window menu','Menu finestra'],windows:['Windows','Finestre'],tabs:['Tabs','Schede'],save:['Save changes','Salva modifiche'],
  cancel:['Cancel','Annulla'],move:['Move to','Sposta in'],copy:['Copy to','Copia in']
 }
