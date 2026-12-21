@@ -14,7 +14,8 @@ jobs:
       matrix:
         include:
           - { name: linux-x64, runner: ubuntu-24.04, bundle: deb }
-          - { name: macos-arm64, runner: macos-15, bundle: app }
+          - { name: macos-arm64, runner: macos-latest, bundle: app }
+          - { name: macos-intel, runner: macos-15-intel, bundle: app }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env:

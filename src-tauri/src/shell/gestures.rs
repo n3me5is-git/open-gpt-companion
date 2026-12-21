@@ -125,6 +125,9 @@ pub(super) fn click(app: &AppHandle, source: usize, double: bool) {
     if double && ticket % 2 == 1 {
         slot.fetch_add(1, SeqCst);
     }
+    #[cfg(not(windows))]
+    let delay=Duration::from_millis(400);
+    #[cfg(windows)]
     let delay = Duration::from_millis(unsafe { GetDoubleClickTime() } as u64);
     let app = app.clone();
     thread::spawn(move || {

@@ -1,7 +1,7 @@
 # Open GPT Companion on macOS
 
 The macOS bundle targets macOS 14 (Sonoma) or later. Tauri merges
-`tauri.macOS.conf.json` with the shared configuration to produce an app
+`tauri.macos.conf.json` with the shared configuration to produce an app
 and a DMG using the existing 128 × 128 PNG.
 
 ## Optional side panel
@@ -10,7 +10,7 @@ Choose left or right docking for Companion Main. To allow it to resize
 another app, enable Open GPT Companion in System Settings → Privacy &
 Security → Accessibility. Leave access disabled to keep using a floating
 window. Companion checks existing trust only when docking is attempted.
-It does not request Automation permission or run AppleScript.
+The docking implementation does not request Automation permission. Confirmation dialogs use the system's osascript tool.
 
 Focus a resizable window and invoke Companion with the shortcut. The
 panel uses the display with the largest overlap with that window, leaving

@@ -104,7 +104,7 @@ pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
         return;
     }
     #[cfg(not(windows))]
-    let candidate=0;
+    let candidate=0usize;
     #[cfg(windows)]
     let candidate = unsafe { GetForegroundWindow() } as usize;
     if !visible {

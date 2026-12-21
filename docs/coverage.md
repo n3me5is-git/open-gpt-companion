@@ -2,7 +2,16 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## Desktop preview checks
+
+| Feature | First review | Second review | Automated checks | Manual checks |
+| --- | --- | --- | --- | --- |
+| macOS | AX trust and stable storage identifiers | Restore guards and logical coordinates | Target-specific Rust tests, offline WebKit smoke | Real permissions, multi-monitor and login |
+| Linux | X11 identity, rollback, Wayland fallback | Command arguments, WebKit paths | Target-specific Rust tests, virtual display | Compositors, tray availability and login |
+
 ## 0.1.5 development
+
+[Windows build bcb92d6](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50869257566) passed 25 Rust tests and both Edge widths. The VM upgrade from 0.1.4 and tray-only demo restart into Main passed. During 0.1.5 checks the native close dialog supported both answers, the plus menu opened a temporary chat and both sides of a maximized custom-frame fixture measured zero visible gap. One minimized-peer restore failed, then passed on repeat. Retest on real desktops.
 
 | Feature | First review | Second review | Automated coverage | Remaining checks |
 | --- | --- | --- | --- | --- |

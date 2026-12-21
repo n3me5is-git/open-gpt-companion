@@ -25,6 +25,12 @@ Keep ChatGPT Web nearby while you work. Bring up a floating window, ask a quick 
 
 This independent desktop client uses the ChatGPT website. It is not affiliated with or endorsed by OpenAI. You sign in on the website. No API key is required. Feature availability depends on your account and the web service.
 
+## Desktop previews
+
+GitHub Actions builds a [Linux x64](docs/linux.md) Debian package and a [macOS 14+ Apple Silicon and Intel](docs/macos.md) application ZIP. See [Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/desktop-preview.yml) for the status of each platform. Artifacts are staged before the offline WebKit smoke test. Check the result for the exact build before installing. The macOS preview uses an ad hoc signature and has no Apple notarization.
+
+Both previews use WebKit, share the Rust tab model and offer an optional side panel. The shortcut defaults to Alt+Shift+Space (Option+Shift+Space on macOS). The second activation is timing based. Local remapped shortcuts are limited to the shell when focus is inside a remote page. WebView2 memory controls, granular cache and localStorage clearing, factory reset, Jump Lists and in-app package installation remain Windows features. The Linux package needs a tray host for tray integration. Use X11 for docking. On macOS docking requires Accessibility access.
+
 ## Windows packages
 
 | File ending | Use |

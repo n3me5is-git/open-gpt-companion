@@ -191,7 +191,9 @@ pub fn create(
     let u = Url::parse(start).map_err(err)?;
     if !custom_url(&u){return Err("Expected an HTTPS URL".into())}
     let custom_origin=(!chat(&u)).then(||u.origin());
+    #[cfg(windows)]
     let language = s["webLanguage"].as_str().unwrap_or("en-US");
+    #[cfg(windows)]
     let language = if language.len() <= 35
         && language
             .bytes()
