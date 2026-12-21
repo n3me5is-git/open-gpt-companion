@@ -2,6 +2,14 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## 0.1.10 desktop candidate
+
+[Windows verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50920714734) · [Desktop verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50920715084) · c736e7e
+
+| Feature | First review | Second review | Automated checks | Further checks |
+| --- | --- | --- | --- | --- |
+| Double-tap key | Replace the fixed list with single-character capture. Preserve N as the default. | Serialize the character as JSON, reject modifiers, preserve prior selection on Escape and leave existing drafts untouched. | Rust validation for punctuation, quotes, backslash, accented characters and invalid preferences. Edge at 340 and 960 px checked period capture, Escape, fast and slow taps, existing text, textarea and contenteditable. Windows VM upgraded from 0.1.9. With the portable demo focused on the draft, two periods increased the tab count from one to two. | Physical keyboard layouts and live website changes |
+
 ## 0.1.9 desktop candidate
 
 [Windows verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50913599230) built bb374e1 with 38 passing Rust tests, zero Svelte diagnostics and Edge smoke checks at 340 and 960 logical pixels. Both package digests were checked before the VM install. The personal installer upgraded an isolated 0.1.8 install during candidate testing. The final candidate installed over that test build.
