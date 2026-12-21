@@ -2,7 +2,7 @@ export type Win = 'main'|'first'|'second'
 export type Settings = {
  language:'en'|'it'; webLanguage:string; dark:boolean; temporary:boolean; newOnClose?:boolean; pins:boolean[]
  references?:boolean;referenceCache?:boolean;cacheHours?:number;browserHome?:string;allowPopups?:boolean;dockMain?:boolean;collapseOnSide?:boolean
- dock?:'off'|'left'|'right'; dockWidth?:number; floating?:boolean; navigation?:boolean; memorySaver?:boolean
+ dock?:'off'|'left'|'right'; dockWidth?:number; floating?:boolean; navigation?:boolean; memorySaver?:boolean; keepSelectedReady?:boolean
  checkUpdates?:boolean; restore?:boolean; customEnabled?:boolean; duplicateSaved?:boolean; nnSeconds?:number; nn:boolean; hotkey:string; autostart:boolean; clickMain:boolean; css:string; js:string
  accounts:string[]; account:string; shortcuts:Record<string,string>
 }
@@ -36,7 +36,7 @@ export const names:Record<string,[string,string]>={
  codex:['Draft in Codex','Prepara bozza in Codex'],reference:['Copy chat reference','Copia riferimento chat'],
  'local-storage':['Clear local storage','Cancella memoria locale'],'factory-reset':['Reset all app data','Elimina tutti i dati dell’app'],
  quit:['Quit','Esci'],cache:['Clear app cache','Svuota cache app'],'all-cookies':['Clear all cookies','Cancella tutti i cookie'],cookies:['Clear cookies','Cancella cookie'],
- general:['General','Generali'],accounts:['Accounts','Account'],shortcuts:['Shortcuts','Scorciatoie'],advanced:['Advanced','Avanzate'],
+ general:['General','Generali'],browser:['Companion Browser','Companion Browser'],accounts:['Accounts','Account'],shortcuts:['Shortcuts','Scorciatoie'],advanced:['Advanced','Avanzate'],
  actions:['Window menu','Menu finestra'],windows:['Windows','Finestre'],tabs:['Tabs','Schede'],save:['Save changes','Salva modifiche'],
  cancel:['Cancel','Annulla'],move:['Move to','Sposta in'],copy:['Copy to','Copia in']
 }

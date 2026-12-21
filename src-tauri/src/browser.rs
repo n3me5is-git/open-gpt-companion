@@ -130,6 +130,7 @@ fn bounds(w: &Window) -> Result<(PhysicalPosition<i32>, PhysicalSize<u32>)> {
     ))
 }
 pub fn resize_chat(window:&Window){
+    if window.is_minimized().unwrap_or(false) || window.inner_size().is_ok_and(|s|s.width==0||s.height==0){return}
     if let Ok((pos,size))=bounds(window){
         for v in window.webviews(){
             if PROFILES.lock().unwrap().contains_key(v.label()){
@@ -155,16 +156,7 @@ fn watch(w: &Window) {
             e,
             tauri::WindowEvent::Resized(_) | tauri::WindowEvent::ScaleFactorChanged { .. }
         ) {
-            if let Ok((pos, size)) = bounds(&window) {
-                for v in window.webviews() {
-                    if PROFILES.lock().unwrap().contains_key(v.label()) {
-                        let _ = v.set_bounds(tauri::Rect {
-                            position: pos.into(),
-                            size: size.into(),
-                        });
-                    }
-                }
-            }
+            resize_chat(&window);
         }
     });
 }

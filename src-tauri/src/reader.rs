@@ -58,7 +58,7 @@ fn bounds(w:&Window)->Result<tauri::Rect,String>{
         size:tauri::PhysicalSize::new(width.max(1),s.height.saturating_sub(y).max(1)).into()})
 }
 pub fn resize(w:&Window){
-    if w.label()!=host(){return}
+    if w.label()!=host() || w.is_minimized().unwrap_or(false){return}
     if let Ok(area)=bounds(w){
         for view in w.webviews().into_iter().filter(|v|v.label().starts_with("ref-")){
             let _=view.set_bounds(area.clone());
@@ -144,7 +144,7 @@ impl Reader{
         }
         if foreground{
             if w.is_minimized().unwrap_or(false){let _=w.unminimize();}
-            w.show().map_err(err)?;
+            crate::shell::geometry::show(&w).map_err(err)?;
             let _=w.set_focus();
             if !covered{if let Some(v)=app.get_webview(&self.active){let _=v.set_focus();}}
         }
@@ -160,7 +160,6 @@ impl Reader{
             let size=main.inner_size().map_err(err)?.to_logical::<f64>(main.scale_factor().map_err(err)?);
             if size.width<760.{main.set_size(tauri::LogicalSize::new(900.,size.height)).map_err(err)?;}
         }
-        if on{crate::shell::geometry::first_main(&main);}
         let prev=DOCKED.swap(on,SeqCst);
         crate::browser::resize_chat(&main);
         if !self.tabs.is_empty(){

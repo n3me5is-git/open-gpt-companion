@@ -82,10 +82,30 @@ fn apply(w: &Window, Rect(x, y, width, height): Rect) {
     }
 }
 
-pub(crate) fn first_main(w:&Window){
-    if w.label()=="main" && file(w).is_some_and(|p|!p.exists()) && !w.is_minimized().unwrap_or(true){
-        let _=w.maximize();
+// Saved bounds determine the monitor and Restore size, not initial presentation.
+fn first_main(label:&str,shown:&std::sync::atomic::AtomicBool)->bool {
+    label=="main" && !shown.swap(true,std::sync::atomic::Ordering::SeqCst)
+}
+
+pub(crate) fn show(w:&Window)->tauri::Result<()>{
+    use std::sync::atomic::{AtomicBool,Ordering};
+    static SHOWN:AtomicBool=AtomicBool::new(false);
+    let initial=first_main(w.label(),&SHOWN);
+    if initial { let _=w.maximize(); }
+    if let Err(e)=w.show(){
+        if initial{SHOWN.store(false,Ordering::SeqCst);}
+        return Err(e);
     }
+    if initial && !w.is_maximized().unwrap_or(false) { let _=w.maximize(); }
+    Ok(())
+}
+
+#[test]
+fn first_main_only_once_per_process(){
+    let shown=std::sync::atomic::AtomicBool::new(false);
+    for other in ["reader","first","second"]{assert!(!first_main(other,&shown));}
+    assert!(first_main("main",&shown));
+    assert!(!first_main("main",&shown));
 }
 
 pub(super) fn place(app: &AppHandle, w: &Window) {

@@ -36,7 +36,7 @@ try {
     }}
     return
    }
-   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.6',settings:{references:false,browserHome:'about:blank',dockMain:true,collapseOnSide:false,allowPopups:false,referenceCache:false,cacheHours:1,restore:true,duplicateSaved:false,checkUpdates:true,language:'en',webLanguage:'en-US',dark:false,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
+   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.6',settings:{references:false,browserHome:'about:blank',dockMain:true,collapseOnSide:false,allowPopups:false,referenceCache:false,cacheHours:1,restore:true,duplicateSaved:false,checkUpdates:true,language:'en',webLanguage:'en-US',dark:false,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,keepSelectedReady:true,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,data})=>{
     if(cmd!=='dispatch')return 1
     if(action==='popup')return new Promise(resolve=>{
@@ -88,6 +88,12 @@ try {
   await expect(page.locator('header')).toHaveCSS('height','44px')
   await page.getByTitle('Global shortcut unavailable').click()
   await expect(page.getByRole('alert')).toContainText('system')
+  await page.getByRole('button',{name:'Advanced',exact:true}).click()
+  await expect(page.locator('#enable-reader')).toHaveCount(0)
+  await page.getByRole('button',{name:'Companion Browser',exact:true}).click()
+  await page.locator('#enable-reader').check()
+  await expect(page.getByLabel('New tab page')).toBeVisible()
+  await page.locator('#enable-reader').uncheck()
   await page.getByRole('button',{name:'Advanced',exact:true}).click()
   await page.getByText('Check for updates').click()
   await page.getByText('Update · 1.2.3').click()
@@ -202,6 +208,10 @@ try {
   await page.getByLabel('Floating composer in companions').check()
   await page.getByLabel('Back and forward controls').check()
   await page.getByLabel('Save memory on inactive tabs').check()
+  const keepReady=page.getByLabel('Keep selected tabs ready')
+  await expect(keepReady).toBeChecked()
+  await keepReady.uncheck()
+  await keepReady.check()
   await page.getByLabel('App language').selectOption('it')
   for(const name of ['Account','Scorciatoie','Avanzate','Generali']){
    await page.getByRole('button',{name,exact:true}).click()

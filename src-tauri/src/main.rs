@@ -293,6 +293,47 @@ fn render(a: &AppHandle, s: &Session, old: &Session, focus: usize) -> Result<(),
     }
     Ok(())
 }
+fn low_memory(prefs:&Value,selected:bool,visible:bool)->bool{
+    prefs["memorySaver"]==true && (!selected || (prefs["keepSelectedReady"]==false && !visible))
+}
+
+// The OS can minimize/restore via the taskbar without sending a shell command.
+// Check only transitions, never push a WebView2 memory change on every resize.
+fn visibility_changed(w:&tauri::Window){
+    use std::sync::atomic::{AtomicU8,Ordering};
+    static LAST:[AtomicU8;3]=[const{AtomicU8::new(0)};3];
+    let Some(i)=NAMES.iter().position(|name|*name==w.label()) else{return};
+    let Some(state)=w.app_handle().try_state::<State>() else{return};
+    let id={
+        let Ok(s)=state.0.try_lock() else{return};
+        if s.prefs["memorySaver"]!=true || s.prefs["keepSelectedReady"]!=false{
+            LAST[i].store(0,Ordering::SeqCst);
+            return
+        }
+        s.selected[i].clone()
+    };
+    if id.is_empty(){return}
+    let visible=w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false);
+    let next=if visible{1}else{2};
+    if LAST[i].swap(next,Ordering::SeqCst)!=next{
+        browser::memory(w.app_handle(),&id,!visible);
+    }
+}
+
+#[test]
+fn memory_saver_protects_selected_tabs_by_default(){
+    let mut prefs=json!({"memorySaver":true});
+    for visible in [true,false]{
+        assert!(!low_memory(&prefs,true,visible));
+        assert!(low_memory(&prefs,false,visible));
+    }
+    prefs["keepSelectedReady"]=json!(false);
+    assert!(low_memory(&prefs,true,false));
+    assert!(!low_memory(&prefs,true,true));
+    prefs["memorySaver"]=json!(false);
+    assert!(!low_memory(&prefs,false,false));
+    assert!(!low_memory(&prefs,true,false));
+}
 fn visibility(a:&AppHandle)->[bool;3]{
     NAMES.map(|name|a.get_window(name).is_some_and(|w|
         w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false)))
@@ -425,7 +466,13 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
     match action {
         "shown" => {
             s.ensure(i);
-            draw = true;
+            // A hidden window keeps its child views. Reuse the current one as-is.
+            if let Some(view)=a.get_webview(&s.selected[i]).filter(|v|
+                !s.panels[i] && old.selected==s.selected && v.window().label()==win){
+                let _=view.set_focus();
+            }else{
+                draw=true;
+            }
         }
         "settings" => {
             s.panels[i] = data["open"].as_bool().unwrap_or(!s.panels[i]);
@@ -689,9 +736,14 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         }
     }
     if action=="save" || s.selected!=old.selected {
+        let visible=if s.prefs["memorySaver"]==true && s.prefs["keepSelectedReady"]==false {
+            visibility(a)
+        }else{[true;3]};
         for t in &s.tabs {
             if action=="save" || old.selected.contains(&t.id) || s.selected.contains(&t.id) {
-                browser::memory(a,&t.id,s.prefs["memorySaver"]==true && !s.selected.contains(&t.id));
+                let selected=s.selected.contains(&t.id);
+                let on_screen=(0..3).any(|j|s.selected[j]==t.id && visible[j]);
+                browser::memory(a,&t.id,low_memory(&s.prefs,selected,on_screen));
             }
         }
     }
@@ -704,8 +756,12 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
     *state.0.lock().unwrap() = s.clone();
     if draw || action=="close" || action=="reorder" || action=="save" {session::changed(a)}
     drop(guard);
-    if action=="save"{reader::saved(a,&old.prefs,&s.prefs);}
+    if action=="save"{
+        for name in NAMES{if let Some(w)=a.get_window(name){visibility_changed(&w);}}
+        reader::saved(a,&old.prefs,&s.prefs);
+    }
     if i==0 && action=="settings"{reader::panel_changed(a);}
+    if matches!(action,"shown"|"hide"|"minimize"){visibility_changed(&window);}
     if action == "shown" {
         browser::shown(a, &s.selected[i]);
     }
@@ -751,6 +807,9 @@ fn main() {
         .plugin(tauri_plugin_autostart::Builder::new().arg("--tray").build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .on_window_event(|w, event| {
+            if matches!(event,tauri::WindowEvent::Focused(_)|tauri::WindowEvent::Resized(_)){
+                visibility_changed(w);
+            }
             if matches!(event,tauri::WindowEvent::Resized(_)|tauri::WindowEvent::ScaleFactorChanged{..}){
                 if matches!(w.label(),"main"|"reader"){reader::resize(w)}
             }
@@ -759,6 +818,7 @@ fn main() {
                 if w.label()=="commands"{shell::popup::cancel(w.app_handle());return}
                 if w.label()=="reader"{reader::close_all(w.app_handle(),true);return}
                 let _ = w.hide();
+                visibility_changed(w);
                 shell::dock::undock(w);
             }
         })
@@ -772,7 +832,7 @@ fn main() {
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"nnSeconds":3,"newOnClose":false,"temporary":false,
               "browserHome":"about:blank","references":false,"referenceCache":false,"cacheHours":1,"allowPopups":false,"dockMain":true,"collapseOnSide":false,
               "pins":[true,true],"nn":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
-              "checkUpdates":cfg!(windows),"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
+              "checkUpdates":cfg!(windows),"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",
               "hide":"","maximize":"","pin":"","codex":"","reference":""}});

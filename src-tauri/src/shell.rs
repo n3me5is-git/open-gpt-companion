@@ -114,6 +114,7 @@ pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
     crate::diagnostics::record(win, "toggle", true, 0);
     if !force_show && visible && (pinned || foreground) {
         let _ = w.hide();
+        crate::visibility_changed(&w);
         dock::undock(&w);
         return;
     }
@@ -123,7 +124,6 @@ pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
     let candidate = unsafe { GetForegroundWindow() } as usize;
     if !visible {
         geometry::place(app, &w);
-        geometry::first_main(&w);
     }
     if i > 0 {
         let _ = w.set_skip_taskbar(true);
@@ -140,7 +140,7 @@ pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
                 "Affiancamento non disponibile. Finestra libera."
             }else{"Could not resize the active window. Using free placement."});
         }
-    }else if w.show().is_err(){return}
+    }else if geometry::show(&w).is_err(){return}
     let _ = w.set_focus();
     #[cfg(windows)]
     if let Ok(h) = w.hwnd() {

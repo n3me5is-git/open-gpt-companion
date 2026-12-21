@@ -27,7 +27,7 @@ This independent desktop client uses the ChatGPT website. It is not affiliated w
 
 ## Companion Browser
 
-Choose **Companion Browser** in the window menu or enable it in Advanced settings to open external HTTPS links in private tabs. Use the tray entry to return to the current tab. When there are no tabs, the tray opens your configured new tab page. Choose a blank page (default), Google or a custom external HTTPS address. The selected home address is stored in settings. Avoid private links and tokens there.
+Choose **Companion Browser** in the window menu or enable it in **Settings → Companion Browser** to open external HTTPS links in private tabs. Use the tray entry to return to the current tab. When there are no tabs, the tray opens your configured new tab page. Choose a blank page (default), Google or a custom external HTTPS address. The selected home address is stored in settings. Avoid private links and tokens there.
 
 Use the address field to enter a domain or HTTPS URL and press Enter. The toolbar provides Back, Forward, Stop, Reload and Open in default browser. The floating window starts unpinned. Dock it to the right of the main window, then use the two header buttons to collapse the panel or detach it. Collapsing keeps pages alive. Closing the browser ends the session. Opening a page in the system browser uses that browser's regular privacy settings.
 
@@ -83,6 +83,10 @@ When both Companions show the only two tabs, closing one hides its window and le
 **Settings → General → After closing the active tab** selects another tab by default or starts a new chat using the default profile and temporary mode preference. Closing an unselected background tab keeps the current selection. The two-window rule takes priority over this setting.
 
 Click **+** to follow your default. Right-click **+** to choose a regular or temporary chat explicitly. The last tab is replaced automatically. The main window has its own tabs. Each companion remembers its position and pin state. Inside the app, key assignments are listed under **Settings → Shortcuts**. Choose another global binding if Windows or another app has already registered it.
+
+Main Window opens maximized on its first appearance in each app process. Saved bounds still determine its monitor and restored size. Hiding or minimizing a window keeps the current session’s size choice.
+
+In Windows settings under General, **Save memory on inactive tabs** defaults to off. With it enabled, **Keep selected tabs ready** defaults to on for Main Window and both Companions. Turn it off to allow WebView2 to lower the memory target for selected tabs while their windows are hidden or minimized.
 
 Use the tray menu to access windows, profiles and settings. Enable **Start with Windows** to start in the tray. Reload from the tray or taskbar restarts in the main window, even after tray-only startup. Reload from the active tab menu refreshes only that page. Closing a window hides it. Quit ends the process. Save important work before reloading or quitting.
 

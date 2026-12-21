@@ -1,5 +1,6 @@
 <script lang='ts'>
  import Reader from './Reader.svelte'
+ import Globe from '@lucide/svelte/icons/globe'
  import Keyboard from '@lucide/svelte/icons/keyboard'
  import {onMount,tick} from 'svelte'
  import {invoke} from '@tauri-apps/api/core'
@@ -110,8 +111,8 @@
  }
  let panel=$state(''), error=$state(''), account=$state(''), recording=$state(''), pending=$state('')
  let busy=$state(false),original='', returnFocus:HTMLElement|null=null
- const groups=['general','accounts','shortcuts','advanced']
- const icons=[SlidersHorizontal,Users,Keyboard,CodeXml]
+ const groups=['general','browser','accounts','shortcuts','advanced']
+ const icons=[SlidersHorizontal,Globe,Users,Keyboard,CodeXml]
  const local=['new','chat','temp','close','previous','next','delete','reload','settings','hide','maximize','pin','codex','reference']
 
  const it=$derived((draft??snapshot?.settings)?.language==='it')
@@ -217,7 +218,7 @@
    for(const w of windows)if(w!==snapshot.win)command(w)
    add('reader','Companion Browser',async()=>{
     if(snapshot?.settings.references){await act('reader');return}
-    await show('advanced')
+    await show('browser')
     await tick()
     const control=document.getElementById('enable-reader')
     control?.scrollIntoView({block:'center'})
@@ -441,10 +442,34 @@
     <label>{t('Back and forward controls','Comandi Indietro e Avanti')}<input type="checkbox" bind:checked={draft.navigation}/></label>
     {#if isWindows}
     <label>{t('Save memory on inactive tabs','Risparmia memoria sulle schede inattive')}<input type="checkbox" bind:checked={draft.memorySaver}/></label>
-    <p>{t('WebView2 can reduce memory use without closing tabs. Both selected companion tabs stay ready.','WebView2 può ridurre la memoria senza chiudere le schede. Le due schede selezionate nelle Companion restano pronte.')}</p>
+    {#if draft.memorySaver}
+     <label>{t('Keep selected tabs ready','Mantieni pronte le schede selezionate')}<input type="checkbox" bind:checked={draft.keepSelectedReady}/></label>
+     <p>{t('Excludes the selected tab in Main Window and each Companion from memory saving while minimized or hidden. Windows can still reclaim memory.','Esclude dal risparmio memoria la scheda selezionata nella finestra principale e in ciascuna Companion anche se ridotte a icona o nascoste. Windows può comunque liberare memoria.')}</p>
+    {/if}
     {/if}
     <h2>{label('pin')}</h2>
     {#each ['first','second'] as w,i}<label>{label(w)}<input type="checkbox" bind:checked={draft.pins[i]}/></label>{/each}
+  {:else if panel==='browser'}
+    <h2>Companion Browser</h2>
+    <label>{t('Open external links in private tabs','Apri i link esterni in schede private')}<input id="enable-reader" type="checkbox" bind:checked={draft.references}/></label>
+    {#if draft.references}
+     <label>{t('New tab page','Pagina nuova scheda')}
+      <select value={draft.browserHome==='about:blank'?'blank':draft.browserHome==='https://www.google.com/'?'google':'custom'} onchange={e=>draft!.browserHome=e.currentTarget.value==='blank'?'about:blank':e.currentTarget.value==='google'?'https://www.google.com/':''}>
+       <option value="blank">about:blank</option><option value="google">Google</option><option value="custom">{t('Custom','Personalizzata')}</option>
+      </select>
+     </label>
+     {#if draft.browserHome!=='about:blank'&&draft.browserHome!=='https://www.google.com/'}
+      <label>{t('Home address','Indirizzo iniziale')}<input placeholder="https://example.org" bind:value={draft.browserHome}/></label>
+      <p>{t('Invalid or non-external addresses open a blank page.','Gli indirizzi non validi o interni aprono una pagina vuota.')}</p>
+     {/if}
+     {#if isWindows}
+      <label>{t('Keep cached resources after closing tabs','Mantieni le risorse in cache dopo la chiusura')}<input type="checkbox" bind:checked={draft.referenceCache}/></label>
+      {#if draft.referenceCache}
+       <label>{t('Hours after closing the last tab','Ore dalla chiusura dell’ultima scheda')}<select bind:value={draft.cacheHours}>{#each Array.from({length:24},(_,i)=>i+1) as n}<option value={n}>{n}</option>{/each}</select></label>
+       <p>{t('Cache expires when you quit the app at the latest.','La cache scade al più tardi all’uscita dall’app.')}</p>
+      {/if}
+     {/if}
+    {/if}
   {:else if panel==='accounts'}
     <p>{t('Choose the default for new tabs. Right-click a tab to switch only its profile.','Scegli il profilo predefinito per le nuove schede. Clic destro su una scheda per cambiarne solo il profilo.')}</p>
     {#each draft.accounts as a,i (a)}
@@ -488,26 +513,6 @@
     {:else}
      <h2>{snapshot.platform} · {snapshot.version}</h2>
      <p>{t('Preview build. Download updates from GitHub.','Versione di prova. Scarica gli aggiornamenti da GitHub.')}</p>
-    {/if}
-    <h2>Companion Browser</h2>
-    <label>{t('Open external links in private tabs','Apri i link esterni in schede private')}<input id="enable-reader" type="checkbox" bind:checked={draft.references}/></label>
-    {#if draft.references}
-     <label>{t('New tab page','Pagina nuova scheda')}
-      <select value={draft.browserHome==='about:blank'?'blank':draft.browserHome==='https://www.google.com/'?'google':'custom'} onchange={e=>draft!.browserHome=e.currentTarget.value==='blank'?'about:blank':e.currentTarget.value==='google'?'https://www.google.com/':''}>
-       <option value="blank">about:blank</option><option value="google">Google</option><option value="custom">{t('Custom','Personalizzata')}</option>
-      </select>
-     </label>
-     {#if draft.browserHome!=='about:blank'&&draft.browserHome!=='https://www.google.com/'}
-      <label>{t('Home address','Indirizzo iniziale')}<input placeholder="https://example.org" bind:value={draft.browserHome}/></label>
-      <p>{t('Invalid or non-external addresses open a blank page.','Gli indirizzi non validi o interni aprono una pagina vuota.')}</p>
-     {/if}
-     {#if isWindows}
-      <label>{t('Keep cached resources after closing tabs','Mantieni le risorse in cache dopo la chiusura')}<input type="checkbox" bind:checked={draft.referenceCache}/></label>
-      {#if draft.referenceCache}
-       <label>{t('Hours after closing the last tab','Ore dalla chiusura dell’ultima scheda')}<select bind:value={draft.cacheHours}>{#each Array.from({length:24},(_,i)=>i+1) as n}<option value={n}>{n}</option>{/each}</select></label>
-       <p>{t('Cache expires when you quit the app at the latest.','La cache scade al più tardi all’uscita dall’app.')}</p>
-      {/if}
-     {/if}
     {/if}
     <h2>{t('Sign-in troubleshooting','Problemi di accesso')}</h2>
     <label>{t('Allow web pop-ups until restart','Consenti popup web fino al riavvio')}<input type="checkbox" bind:checked={draft.allowPopups}/></label>
