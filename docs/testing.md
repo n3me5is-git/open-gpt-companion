@@ -2,6 +2,8 @@
 
 ## Diagnostics
 
+For sign-in problems, enable diagnostics before using a disposable test account. Events classify the navigation stage (provider, OpenAI, return, ChatGPT or other) and whether the client allowed it. Check for a refused navigation, an authentication popup, a denied response or a rate limit. A completed page load alone does not establish a successful sign-in. Never include a redirect URL, browser cookie, authentication code or real account screenshot in an issue.
+
 Quit from the tray before starting another mode. Start the installed executable with `--demo` for a local test page with a random page identifier. Move a draft and compare its number and text across windows. Demo settings are temporary. Use `--diagnostics` to record startup on normal pages, or start recording in Settings → Advanced. Preview events before exporting. Export replaces the local diagnostics/latest.json file. Stopping clears memory only. No chat text, URLs, profile names or key values are recorded.
 
 Use `--safe-mode` to bypass user CSS and JavaScript for this launch. Settings → Advanced can also disable both persistently. Reload affected tabs after saving drafts to remove existing script effects. Built-in theme and command handlers remain active. If Windows rejects the global shortcut, select the warning in the toolbar and choose another combination.

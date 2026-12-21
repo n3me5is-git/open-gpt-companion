@@ -55,7 +55,7 @@ Stable installers will appear under [Releases](https://github.com/n3me5is-git/op
 | --- | --- |
 | Press Alt + Space | Show or hide Companion Main. An unpinned window in the background comes forward. |
 | Hold Alt and tap Space twice quickly | Toggle Companion Twice without toggling the first window. |
-| Press N twice just after opening a companion | Create a fresh tab when the composer has focus. Disable this gesture in settings if it interferes with typing. |
+| Press N twice just after opening a companion | Use a rapid double tap in an empty composer. Configure the activation window (1–8 seconds, default 3) or disable it in Settings → Shortcuts. |
 | Select a tab already visible in the other companion | Swap selections. For saved chats you can enable independent views. |
 | Use the tab menu to move a chat | Transfer the live page between the main window and a companion. |
 | Copy a saved chat | Open its private URL in the same profile. Drafts and scroll positions are independent. |

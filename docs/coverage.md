@@ -4,13 +4,17 @@ For every change, review the implementation first, then re-read the final diff f
 
 ## 0.1.4 development
 
+[Windows build 8698633](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50864548465) passed 19 Rust tests, two model tests, three packaging tests, one Python distribution test and Edge smoke checks at 340 and 960 pixels. Svelte reported zero errors and warnings.
+
+Windows VM checks passed for the personal installer upgrade from 0.1.3, the portable offline NN gesture with an empty editor, hiding Companion Main with Minimize and minimizing the main window. Earlier 0.1.4 candidate 6c666f6 also passed a mouse-driven native menu check and a separate smaller tab menu check. Synthetic Home + Enter did not reliably activate the first native menu item. Verify keyboard interaction manually.
+
 | Feature | First review | Second review | Automated coverage | Remaining checks |
 | --- | --- | --- | --- | --- |
-| Window and tab popups, scrollbar, size reset | Native menu placement and scope | Background selection and lazy saved URLs | Edge menu adapter, tab targeting | Monitor scaling, docking |
+| Window and tab popups, scrollbar, size reset | Native menu placement and scope | Background selection and lazy saved URLs | Edge menu adapter, tab targeting | Keyboard activation, monitor scaling, docking |
 | Per-tab profile | Fresh WebView identity | Selection, temporary flag and default isolation | Rust session and Edge fixtures | Two signed-in accounts |
 | NN, theme | Late editor mount, bounded listener | Click, draft and navigation handling | Edge editable, textarea and root mutation fixtures | Live site updates |
 | Browsing data | Separate WebView2 flags | Explicit profile and confirmation | Edge modal cancellation and dispatch | Live profile persistence |
-| URL tabs, minimize | HTTPS and shell-origin filtering | Local IPC boundary, window-specific minimize | Rust URL cases, Edge form fixture | Redirects and taskbar |
+| URL tabs, minimize | HTTPS and shell-origin filtering | Local IPC boundary, window-specific minimize | Rust URL cases, Edge form fixture | Cross-origin redirects |
 | Google cookies | Domain metadata only | Suffix boundaries and cancel path | Rust domain fixtures, Edge confirmation | Disposable Google profile |
 | Authentication | HTTPS provider popup scope | Fixed navigation event labels without URLs | Rust origin cases | Live post-2FA redirect |
 | Local reset | Named targets on next start | Marker consumption and file scope | Rust isolated fixture | Restart on installed build |
