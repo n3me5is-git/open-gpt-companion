@@ -2,6 +2,24 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## 0.1.12 Windows side resizing
+
+[Windows verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50925732971) · [Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50925733001) · b489fcc
+
+| Feature | First review | Second review | Automated checks | Further checks |
+| --- | --- | --- | --- | --- |
+| Drag the inside edge | Wake the Windows pairing worker on resize. Keep the original placement. | Never hold the pair lock across window messages. Preserve DWM margins, window identity and generation checks. | 41 Windows Rust tests passed. VM changed width to 405, 460, 520, 438 and 380 pixels on both sides via Win32. The measured gap stayed zero in all ten cases. A guest mouse drag on the right-side panel also moved the peer during the drag. Hiding restored the maximized main frame to 1215 × 608. | Third-party minimum widths, mixed DPI displays |
+
+## 0.1.11 attachments and appearance
+
+[Windows verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50923937453) · a7a9155 · 40 Rust tests
+
+| Feature | First review | Second review | Automated checks | Further checks |
+| --- | --- | --- | --- | --- |
+| Send to Chat and Ask | Detect the compact textarea and dedicated files input. Keep the desktop editor path. | Recheck the target after prompt insertion. Bound composer discovery and permit cancellation. | Reproduced the timeout on 0.1.10. On 0.1.11 the signed-out VM WebView kept a 15-character test draft while receiving a 22-byte synthetic attachment. File events were intercepted offline. Both pickers closed and the new-chat fixture received the prompt and file. | Signed-in service acceptance, cloud-backed files, interrupted network |
+| Adaptive icons | Use separate Windows system and app theme preferences | Preserve alpha and limit Explorer updates to the registered installation | Rust inversion test and VM checks for light Explorer submenu and Send To icon paths, enable and disable | Pinned shortcuts and live OS theme switching |
+| Blue controls | Separate text and switch colors, preserve neutral icon hover | Check settled colors after transitions | Windows Edge primary button text contrast measured 5.22 and 8.61 in light and dark mode. Compact and wide smoke tests passed. | High contrast mode |
+
 ## 0.1.10 desktop candidate
 
 [Windows verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50920714734) · [Desktop verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50920715084) · c736e7e

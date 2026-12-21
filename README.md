@@ -6,7 +6,11 @@
 
 **Keep two ChatGPT conversations in view while you work.** Put a research chat beside your document, bring up a second conversation for a quick question, and open a cited page in a private browser panel. Each window remembers which chat you were using.
 
-[Choose a layout](#choose-a-layout) · [Try the two Companions](#try-the-two-companions) · [Companion Browser](#companion-browser) · [Send a file](#files-from-the-desktop) · [Windows packages](#windows-packages) · [macOS and Linux](#desktop-previews)
+![Main Window with a floating image conversation and a second chat at the right edge](docs/images/dual-companion.png)
+
+*Three conversations in view. Companion Main sits on the right, while Companion Twice floats over Main Window. This example uses an anonymized screenshot.*
+
+[Visual tour](docs/gallery.md) · [Choose a layout](#choose-a-layout) · [Try the two Companions](#try-the-two-companions) · [Companion Browser](#companion-browser) · [Send a file](#files-from-the-desktop) · [Windows packages](#windows-packages) · [macOS and Linux](#desktop-previews)
 
 This independent desktop client uses the ChatGPT website. It is not affiliated with or endorsed by OpenAI. You sign in on the website. No API key is required. Feature availability depends on your account and the web service.
 
@@ -44,6 +48,10 @@ For a fresh question without disturbing the current tab, tap <kbd>N</kbd> twice 
 
 ## Companion Browser
 
+![A poem stays open beside a web search in the docked Companion Browser](docs/images/docked-browser.png)
+
+*An anonymized example of the docked browser. Drag the divider to give either page more room.*
+
 Choose **Companion Browser** in the window menu or enable it in **Settings → Companion Browser** to open external HTTPS links in private tabs. Use the tray entry to return to the current tab. When there are no tabs, the tray opens your configured new tab page. Choose a blank page (default), Google or a custom external HTTPS address. The selected home address is stored in settings. Avoid private links and tokens there.
 
 While Companion Browser is enabled, Main Window keeps two buttons available even after the last browser tab closes. The panel button opens, docks or collapses the browser. The window button opens, detaches or raises it. Collapsing keeps pages alive. Closing the browser ends the session. The floating window starts unpinned and has its own minimize and maximize/restore controls.
@@ -59,6 +67,17 @@ On Windows, Companion Main can resize the main app window when side placement is
 **Sign-in troubleshooting** temporarily allows web pop-ups in the chat profile and bypasses link routing. Enable it only for trusted sign-in flows. It resets on restart.
 
 ## Optional window and browsing controls
+
+On Windows, drag the inside edge of a side Companion to adjust the neighboring window as you work. Drag the right edge when docked on the left, or the left edge when docked on the right. Hiding the Companion restores the paired window. The next session starts at the width saved in Settings.
+
+<details>
+<summary>Watch the settings tour · 12 seconds</summary>
+
+![Settings scroll from language and theme through Companion layout, browser, shortcuts and dark mode](docs/images/settings.gif)
+
+[Open the still screenshots](docs/gallery.md#settings) to read each section at your own pace.
+
+</details>
 
 In **Settings → General**, choose which controls to enable.
 
