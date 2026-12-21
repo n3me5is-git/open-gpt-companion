@@ -2,6 +2,10 @@
   "app": {
     "enableGTKAppId": true
   },
+  "plugins": { "updater": {
+    "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM0MDk4NkJEQTgyQzcwMUIKUldRYmNDeW92WVlKeEV3V2Z4TEN5clBzVzlsNTN4Sjk4UzJYZDFzYldKMlRTK3Jjd3N4MlQ2VlcK",
+    "endpoints": ["https://github.com/n3me5is-git/open-gpt-companion/releases/latest/download/latest.json"]
+  } },
   "bundle": {
     "targets": ["deb", "appimage"],
     "linux": { "deb": { "depends": ["libwebkit2gtk-4.1-0", "libgtk-3-0", "libayatana-appindicator3-1", "zenity", "libxdo3"] } },

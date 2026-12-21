@@ -13,11 +13,8 @@ mod platform;
 #[cfg(windows)]
 mod update;
 #[cfg(not(windows))]
-mod update {
-    pub fn available()->Option<String>{None}
-    pub fn check(_: &tauri::AppHandle)->Result<(),String>{Ok(())}
-    pub fn install(_: &tauri::AppHandle,_:&str)->Result<(),String>{Err("Use the download page".into())}
-}
+#[path="desktop_update.rs"]
+mod update;
 mod session;
 mod shell;
 
@@ -260,7 +257,7 @@ fn snapshot(a: &AppHandle, s: &Session, i: usize) -> Value {
         } else { browser::title(&t.id).filter(|_| saved) };
         json!({"selectedIn":s.selected.iter().position(|v|v==&t.id).map(|p|NAMES[p]),"id":t.id,"account":t.account,"title":caption.as_deref().unwrap_or(title),"temporary":t.temporary,"saved":saved})
     }).collect::<Vec<_>>();
-    json!({"platform":std::env::consts::OS,"win":NAMES[i],"active":s.selected[i],"tabs":tabs,"settings":s.prefs,"diagnostics":diagnostics::enabled(),"safe":*diagnostics::SAFE,"demo":*diagnostics::DEMO,"hotkeyReady":shell::registered(a),"installation":storage::mode(),"available":update::available(),"version":env!("CARGO_PKG_VERSION")})
+    json!({"updatable":update::supported(),"platform":std::env::consts::OS,"win":NAMES[i],"active":s.selected[i],"tabs":tabs,"settings":s.prefs,"diagnostics":diagnostics::enabled(),"safe":*diagnostics::SAFE,"demo":*diagnostics::DEMO,"hotkeyReady":shell::registered(a),"installation":storage::mode(),"available":update::available(),"version":env!("CARGO_PKG_VERSION")})
 }
 
 fn persist(a: &AppHandle, p: &Value) -> Result<(), String> {
@@ -847,8 +844,10 @@ fn main() {
         context.config_mut().app.app_directories_override=Some(tauri::utils::config::AppDirectoriesOverride::Root(dir));
         context.config_mut().identifier.push_str(".portable");
     }
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app,args,_|shell::launch(app,args)))
+    let builder=tauri::Builder::default();
+    #[cfg(not(windows))]
+    let builder=builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder.plugin(tauri_plugin_single_instance::init(|app,args,_|shell::launch(app,args)))
         .plugin(tauri_plugin_autostart::Builder::new().arg("--tray").build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .on_window_event(|w, event| {
@@ -877,7 +876,7 @@ fn main() {
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"nnSeconds":3,"newOnClose":false,"temporary":false,
               "browserWidth":100,"browserHome":"about:blank","references":false,"referenceCache":false,"cacheHours":1,"allowPopups":false,"dockMain":true,"collapseOnSide":false,
               "pins":[true,true],"secondEnabled":true,"nnKey":"n","nn":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
-              "checkUpdates":cfg!(windows),"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
+              "checkUpdates":update::supported(),"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",
               "hide":"","maximize":"","pin":"","codex":"","reference":""}});

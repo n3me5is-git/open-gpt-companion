@@ -17,6 +17,7 @@ const BAD:&str="Invalid GitHub release";
 const NETWORK:&str="GitHub request failed";
 const FILE:&str="Could not stage update";
 
+pub fn supported()->bool{true}
 pub fn available()->Option<String>{AVAILABLE.lock().unwrap().clone()}
 struct Asset{ version:String, url:String, digest:String, size:u64 }
 

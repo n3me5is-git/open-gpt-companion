@@ -23,6 +23,8 @@ uuid = {version = "1", features = ["v4"]}
 url = "2"
 open = "5"
 arboard = {version="3", default-features=false}
+[target.'cfg(not(windows))'.dependencies]
+tauri-plugin-updater = "2"
 [target.'cfg(windows)'.dependencies]
 windows-sys = {version="0.61", features=["Win32_Foundation","Win32_Security_Cryptography","Win32_Storage_FileSystem","Win32_Graphics_Dwm","Win32_Graphics_Gdi","Win32_UI_WindowsAndMessaging","Win32_UI_Input_KeyboardAndMouse","Win32_UI_Shell"]}
 webview2-com = "0.39"

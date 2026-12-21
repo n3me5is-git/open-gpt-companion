@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: linux-x64, runner: ubuntu-24.04, bundle: deb }
+          - { name: linux-x64, runner: ubuntu-24.04, bundle: "deb,appimage" }
           - { name: macos-arm64, runner: macos-latest, bundle: app }
           - { name: macos-intel, runner: macos-15-intel, bundle: app }
     runs-on: ${{ matrix.runner }}
@@ -34,7 +34,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev libxdo-dev xvfb xauth openbox dbus-x11 wmctrl x11-utils zenity
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev libxdo-dev libfuse2t64 file desktop-file-utils xvfb xauth openbox dbus-x11 wmctrl x11-utils zenity
       - run: rustup toolchain install stable --profile minimal && rustup override set stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -56,9 +56,18 @@ jobs:
             codesign --force --deep --sign - "$app"
             codesign --verify --deep --strict "$app"
             ditto -c -k --keepParent "$app" "packages/$base.zip"
+            tar -C "$(dirname "$app")" -czf "packages/$base.app.tar.gz" "$(basename "$app")"
+            mkdir dmg-root
+            ditto "$app" "dmg-root/Open GPT Companion.app"
+            ln -s /Applications dmg-root/Applications
+            hdiutil create -quiet -volname "Open GPT Companion" -srcfolder dmg-root -format UDZO "packages/$base.dmg"
+            hdiutil verify "packages/$base.dmg"
           else
             cp src-tauri/target/release/bundle/deb/*.deb "packages/$base.deb"
             dpkg-deb --info "packages/$base.deb"
+            cp src-tauri/target/release/bundle/appimage/*.AppImage "packages/$base.AppImage"
+            chmod +x "packages/$base.AppImage"
+            "packages/$base.AppImage" --appimage-version
           fi
           cd packages
           shasum -a 256 Open-* > SHA256SUMS.txt

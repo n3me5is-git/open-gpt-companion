@@ -70,4 +70,8 @@ settings.json
 !tests/fixtures/*.html
 
 release-assets/
+*.key
+*.dpapi
+signing/
+*.pem
 

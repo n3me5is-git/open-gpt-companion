@@ -553,9 +553,9 @@
      </div>
     {/each}
   {:else}
-    {#if isWindows}
+    {#if isWindows||snapshot.updatable}
     <h2>{t('Updates','Aggiornamenti')} · {snapshot.version}</h2>
-    <p>{snapshot.installation==='portable'?t('Portable · data stored beside the app','Portable · dati accanto all’app'):snapshot.installation==='all-users'?t('Installed for all users','Installata per tutti gli utenti'):t('Personal installation','Installazione personale')}</p>
+    <p>{!isWindows?snapshot.platform:snapshot.installation==='portable'?t('Portable · data stored beside the app','Portable · dati accanto all’app'):snapshot.installation==='all-users'?t('Installed for all users','Installata per tutti gli utenti'):t('Personal installation','Installazione personale')}</p>
     <label>{t('Check GitHub at startup','Controlla GitHub all’avvio')}<input type="checkbox" disabled={snapshot.demo} bind:checked={draft.checkUpdates}/></label>
     <button class="line" disabled={checking||snapshot.demo||busy} onclick={checkUpdates}>{checking?t('Checking…','Verifica…'):t('Check for updates','Controlla aggiornamenti')}</button>
     {#if snapshot.available}
