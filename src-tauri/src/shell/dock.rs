@@ -96,6 +96,22 @@ fn seam(outer:BoxPx,frame:BoxPx,bar:BoxPx,left:bool)->Option<BoxPx>{
     if left{target.0-=gap}else{target.2+=gap}
     Some(target)
 }
+// DWM excludes invisible resize margins from the painted frame.
+fn bottom_target(outer:BoxPx,frame:BoxPx,work:BoxPx)->BoxPx{
+    let inset=outer.3-frame.3;
+    if (1..=48).contains(&inset) && outer.3==work.3{
+        BoxPx(outer.0,outer.1,outer.2,work.3+inset)
+    }else{outer}
+}
+fn flush_bottom(h:HWND,bar:BoxPx,area:BoxPx)->bool{
+    bar.3==area.3 || ((1..=48).contains(&(bar.3-area.3)) &&
+        visible_frame(h).is_some_and(|frame|(frame.3-area.3).abs()<=1))
+}
+fn clamp_restored(outer:BoxPx,frame:BoxPx,work:BoxPx)->BoxPx{
+    let dx=(frame.2-work.2).clamp(0,48).min((frame.0-work.0).max(0));
+    let dy=(work.1-frame.1).clamp(0,48);
+    BoxPx(outer.0-dx,outer.1+dy,outer.2-(frame.2-work.2).clamp(0,48),outer.3+dy)
+}
 fn pid(h:HWND)->u32{
     let mut p=0;
     unsafe {GetWindowThreadProcessId(h,&mut p);}
@@ -172,7 +188,17 @@ impl Pair {
         let peer=self.handle as HWND;
         if pid(peer)!=self.pid || rect(peer)!=Some(self.placed){return}
         let (Some(frame),Some(panel))=(visible_frame(peer),visible_frame(bar)) else{return};
-        let Some(BoxPx(x,y,r,b))=seam(self.placed,frame,panel,left) else{return};
+        let Some(m)=info(bar) else{return};
+        let area=BoxPx::from(m.rcWork);
+        if let Some(outer)=rect(bar){
+            let next=bottom_target(outer,panel,area);
+            if next!=outer{
+                unsafe{SetWindowPos(bar,std::ptr::null_mut(),next.0,next.1,next.2-next.0,next.3-next.1,SWP_NOACTIVATE|SWP_NOZORDER);}
+            }
+        }
+        let target=bottom_target(self.placed,frame,area);
+        let BoxPx(x,y,r,b)=seam(target,frame,panel,left).unwrap_or(target);
+        if BoxPx(x,y,r,b)==self.placed{return}
         if unsafe{SetWindowPos(peer,std::ptr::null_mut(),x,y,r-x,b-y,SWP_NOACTIVATE|SWP_NOZORDER)}!=0 {
             if let Some(actual)=rect(peer){self.placed=actual}
         }
@@ -193,7 +219,18 @@ impl Pair {
             if rect(h)!=Some(self.placed) || unsafe{IsWindowVisible(h)}==0{return}
             if p.showCmd!=SW_SHOWMAXIMIZED as u32 {p.showCmd=SW_SHOWNOACTIVATE as u32;}
         }
-        unsafe{SetWindowPlacement(h,&p);}
+        if unsafe{SetWindowPlacement(h,&p)}==0{return}
+        if p.showCmd==SW_SHOWNOACTIVATE as u32 && pid(h)==self.pid && unsafe{IsZoomed(h)}==0{
+            if let (Some(outer),Some(frame),Some(m))=(rect(h),visible_frame(h),info(h)){
+                let work=BoxPx::from(m.rcWork);
+                if (frame.2-work.2)<=48 && (work.1-frame.1)<=48 && (outer.2-frame.2).abs()<=48{
+                    let BoxPx(x,y,r,b)=clamp_restored(outer,frame,work);
+                    if BoxPx(x,y,r,b)!=outer{
+                        unsafe{SetWindowPos(h,std::ptr::null_mut(),x,y,r-x,b-y,SWP_NOACTIVATE|SWP_NOZORDER);}
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -242,6 +279,7 @@ pub fn show(window:&tauri::Window,side:&str,width:i32,candidate:usize)->tauri::R
     PREPARING.store(true,SeqCst);
     let _changing = Changing::begin();
     let mut paired=prepare(window,side,width,candidate).is_some();
+    if !paired{let _=super::reset_size(window);}
     let result=window.show();
     if result.is_err(){undock(window)}
     else if paired {
@@ -338,7 +376,7 @@ pub fn watch(window:&tauri::Window){
             // A manual drag away from the screen edge releases the paired app.
             if let (Some(m),Some(bar))=(info(h),rect(h)){
                 let area=BoxPx::from(m.rcWork);
-                if bar.1!=area.1 || bar.3!=area.3 || (bar.0!=area.0 && bar.2!=area.2){
+                if bar.1!=area.1 || !flush_bottom(h,bar,area) || (bar.0!=area.0 && bar.2!=area.2){
                     FLOAT.lock().unwrap().take();
                     stop();
                     continue
@@ -363,7 +401,7 @@ pub fn watch(window:&tauri::Window){
             if fg as usize==last || unsafe{IsZoomed(fg)}==0 || !eligible(fg) {continue}
             let (Some(a),Some(b),Some(bar))=(info(h),info(fg),rect(h)) else{continue};
             let area=BoxPx::from(a.rcWork);
-            if area!=BoxPx::from(b.rcWork) || bar.1!=area.1 || bar.3!=area.3 {continue}
+            if area!=BoxPx::from(b.rcWork) || bar.1!=area.1 || !flush_bottom(h,bar,area) {continue}
             let target=if bar.0==area.0 {BoxPx(bar.2,area.1,area.2,area.3)}
                 else if bar.2==area.2 {BoxPx(area.0,area.1,bar.0,area.3)}else{continue};
             last=fg as usize;
@@ -402,6 +440,19 @@ fn only_the_configured_main_handle_can_pair_in_process() {
     assert!(!allowed_owner(42, own, 0, true));
     assert!(!allowed_owner(0, own, 0, true));
     assert!(allowed_owner(43, own + 1, 42, false));
+}
+
+#[test]
+fn align_bottom_and_keep_restored_caption_inside_work_area(){
+    let work=BoxPx(-1600,0,0,1000);
+    for outer in [BoxPx(-1600,0,-400,1000),BoxPx(-400,0,0,1000)]{
+        let mut frame=outer;
+        frame.3-=7;
+        let corrected=bottom_target(outer,frame,work);
+        assert_eq!(corrected.3,1007);
+        assert_eq!(bottom_target(corrected,frame,work),corrected);
+    }
+    assert_eq!(clamp_restored(BoxPx(-1200,0,13,970),BoxPx(-1193,0,6,963),work),BoxPx(-1206,0,7,970));
 }
 
 #[test]

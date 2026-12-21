@@ -36,7 +36,7 @@
 {:else}
  {#each permissions as item}
   <label>{t(item[1],item[2])}
-   <select disabled={waiting} value={values[item[0]]??'ask'} onchange={e=>read(account,item[0],e.currentTarget.value)}>
+   <select aria-label={t(item[1],item[2])} disabled={waiting} value={values[item[0]]??'ask'} onchange={e=>read(account,item[0],e.currentTarget.value)}>
     <option value="ask">{t('Ask','Chiedi')}</option>
     <option value="allow">{t('Allow','Consenti')}</option>
     <option value="block">{t('Block','Blocca')}</option>

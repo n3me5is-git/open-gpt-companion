@@ -771,7 +771,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         browser::shown(a, &s.selected[i]);
     }
     if focus != i {
-        shell::toggle(a, NAMES[focus], true);
+        shell::toggle_from(a, NAMES[focus], true, i==0 && focus==1);
     }
     let _ = a.emit("refresh", ());
     Ok(snapshot(a, &s, i))

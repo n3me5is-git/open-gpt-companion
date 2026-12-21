@@ -98,6 +98,9 @@ pub fn pin(app: &AppHandle, win: &str, on: bool) {
 }
 
 pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
+    toggle_from(app,win,force_show,false)
+}
+pub fn toggle_from(app:&AppHandle,win:&str,force_show:bool,_from_main:bool){
     let Some(i) = LABELS.iter().position(|v| *v == win) else {
         return;
     };
@@ -121,7 +124,9 @@ pub fn toggle(app: &AppHandle, win: &str, force_show: bool) {
     #[cfg(not(windows))]
     let candidate=0usize;
     #[cfg(windows)]
-    let candidate = unsafe { GetForegroundWindow() } as usize;
+    let candidate = if _from_main{
+        app.get_window("main").and_then(|main|main.hwnd().ok()).map_or(0,|h|h.0 as usize)
+    }else{unsafe { GetForegroundWindow() as usize }};
     if !visible {
         geometry::place(app, &w);
     }
