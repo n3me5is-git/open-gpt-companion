@@ -67,7 +67,7 @@ When both Companions show the only two tabs, closing one hides its window and le
 
 Click **+** to follow your default. Right-click **+** to choose a regular or temporary chat explicitly. The last tab is replaced automatically. The main window has its own tabs. Each companion remembers its position and pin state. Inside the app, key assignments are listed under **Settings → Shortcuts**. Choose another global binding if Windows or another app has already registered it.
 
-Use the tray menu to access windows, profiles and settings. Enable **Start with Windows** to start in the tray. Closing a window hides it. Quit ends the process. Save important work before reloading or quitting.
+Use the tray menu to access windows, profiles and settings. Enable **Start with Windows** to start in the tray. Reload from the tray or taskbar restarts in the main window, even after tray-only startup. Reload from the active tab menu refreshes only that page. Closing a window hides it. Quit ends the process. Save important work before reloading or quitting.
 
 ## Accounts and privacy
 

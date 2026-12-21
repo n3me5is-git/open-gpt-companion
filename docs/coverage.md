@@ -6,6 +6,7 @@ For every change, review the implementation first, then re-read the final diff f
 
 | Feature | First review | Second review | Automated coverage | Remaining checks |
 | --- | --- | --- | --- | --- |
+| Tray reload | Single-use main window override | Clear override before child launch | Windows demo restart scenario | Tray-only startup after reboot |
 | New tab menu | Explicit chat types | Left-click defaults preserved | Edge two choices, Rust both defaults | Native pointer interaction |
 | Visible seam | DWM physical frame bounds | Restore corrected placement, guard stale metrics | Rust left/right edge fixtures | Mixed DPI |
 | Side panel | Size peer before showing window | Custom frames, minimum width and restoration | Rust split and style checks | Real Codex at different scales |

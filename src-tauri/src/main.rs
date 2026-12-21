@@ -607,6 +607,9 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 if action == "quit" {
                     a.exit(0)
                 } else if data["all"] == true {
+                    // Tauri reuses launch arguments on restart (including --tray).
+                    // Pass the next process a one-shot window override.
+                    std::env::set_var(RELOAD_MAIN,"1");
                     drop(guard);
                     a.restart()
                 } else if let Some(v) = a.get_webview(&id).filter(|_|s.group(i).any(|t|t.id==id)) {
@@ -676,7 +679,10 @@ async fn dispatch(webview: tauri::Webview, action: String, data: Value) -> Outco
         .await
         .map_err(|e| e.to_string())?
 }
+const RELOAD_MAIN:&str="OGC_RELOAD_MAIN_ONCE";
 fn main() {
+    let reload_main=std::env::var_os(RELOAD_MAIN).is_some_and(|v|v=="1");
+    std::env::remove_var(RELOAD_MAIN);
     let mut context=tauri::generate_context!();
     if let Some(dir)=storage::portable_dir(){
         context.config_mut().app.app_directories_override=Some(tauri::utils::config::AppDirectoriesOverride::Root(dir));
@@ -694,7 +700,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![dispatch])
-        .setup(|app|{
+        .setup(move |app|{
             if !*diagnostics::DEMO {
                 storage::finish_reset(app.handle())?;
             }
@@ -725,7 +731,7 @@ fn main() {
             let mut session=Session{prefs,..Default::default()};
             session::load(app.handle(), &mut session);
             app.manage(State(Mutex::new(session),Mutex::new(())));
-            shell::setup(app.handle()).map_err(std::io::Error::other)?;
+            shell::setup(app.handle(),reload_main).map_err(std::io::Error::other)?;
             if !*diagnostics::DEMO && settings(app.handle())["checkUpdates"]==true {
                 let handle=app.handle().clone();
                 tauri::async_runtime::spawn_blocking(move ||{let _=update::check(&handle);});

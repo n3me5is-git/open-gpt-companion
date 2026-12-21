@@ -305,7 +305,7 @@ pub fn ready(app: &AppHandle) -> bool {
     app.try_state::<Shell>().is_some()
 }
 
-pub fn setup(app: &AppHandle) -> Result<(), String> {
+pub fn setup(app: &AppHandle,reload_main:bool) -> Result<(), String> {
     if !app.manage(Shell::default()) {
         return Ok(());
     }
@@ -370,7 +370,9 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
     let args: Vec<_> = std::env::args_os()
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
-    if args
+    if reload_main {
+        toggle(app,"main",true);
+    } else if args
         .get(1)
         .is_some_and(|a| a == "--tray" || a.starts_with("--ogc-"))
     {
