@@ -328,6 +328,7 @@ pub async fn reference_action(webview:Webview,action:String,id:String)->Result<V
     let app=webview.app_handle().clone();
     tauri::async_runtime::spawn_blocking(move||{
         let mut s=STATE.lock().unwrap();
+        if app.try_state::<crate::State>().is_none(){return Err("Starting".into())}
         if action=="state"{return Ok(s.state(&app))}
         if win!=host() || s.tabs.is_empty(){return Err("Inactive window".into())}
         let active=app.get_webview(&s.active).ok_or("Missing reference")?;

@@ -2,8 +2,19 @@
  import {onMount,tick} from 'svelte'
  import {invoke} from '@tauri-apps/api/core'
  import {listen} from '@tauri-apps/api/event'
- import {ArrowLeft,ArrowRight,RotateCw,Square,Pin,Plus,X,ExternalLink,PanelRightOpen,PanelRightClose,PanelRight,AppWindow} from '@lucide/svelte'
- let {floating=false}=$props<{floating?:boolean}>()
+ import ArrowLeft from '@lucide/svelte/icons/arrow-left'
+ import ArrowRight from '@lucide/svelte/icons/arrow-right'
+ import RotateCw from '@lucide/svelte/icons/rotate-cw'
+ import Square from '@lucide/svelte/icons/square'
+ import Pin from '@lucide/svelte/icons/pin'
+ import Plus from '@lucide/svelte/icons/plus'
+ import X from '@lucide/svelte/icons/x'
+ import ExternalLink from '@lucide/svelte/icons/external-link'
+ import PanelRightOpen from '@lucide/svelte/icons/panel-right-open'
+ import PanelRightClose from '@lucide/svelte/icons/panel-right-close'
+ import PanelRight from '@lucide/svelte/icons/panel-right'
+ import AppWindow from '@lucide/svelte/icons/app-window'
+ let {floating=false}:{floating?:boolean}=$props()
  type State={active:string,tabs:{id:string,title:string,address:string}[],it:boolean,docked:boolean,collapsed:boolean,dark:boolean,pin:boolean,demo:boolean}
  let s=$state<State>()
  let field=$state<HTMLInputElement>(),bar=$state<HTMLDivElement>()
@@ -49,11 +60,11 @@
   <button title={t('Undock','Sgancia')} onclick={()=>run('dock')}><AppWindow/></button>
  {/if}
  {#if floating||!s.collapsed}
- <section class="shell browser" class:light={!s.dark} class:floating aria-label="Companion Browser">
+ <section class={["shell browser",{light:!s.dark,floating}]} aria-label="Companion Browser">
   <div class="top" data-tauri-drag-region>
    <div class="strip" bind:this={bar} role="tablist">
     {#each s.tabs as tab (tab.id)}
-     <div class="item" class:selected={tab.id===s.active}>
+     <div class={["item",{selected:tab.id===s.active}]}>
       <button role="tab" aria-selected={tab.id===s.active} class="name" title={tab.title||tab.address} onclick={()=>run('select',tab.id)}><span>{tab.title|| (tab.address==='about:blank'?t('New tab','Nuova scheda'):tab.address)}</span></button>
       <button title={t('Close tab','Chiudi scheda')} onclick={()=>run('close',tab.id)}><X/></button>
      </div>
@@ -73,7 +84,7 @@
    <button title={t('Stop','Interrompi')} onclick={()=>run('stop')}><Square/></button>
    <button title={t('Reload','Ricarica')} onclick={()=>run('reload')}><RotateCw/></button>
    <input bind:this={field} disabled={s.demo} aria-label={t('Address','Indirizzo')} autocomplete="off" spellcheck="false" placeholder={t('Address','Indirizzo')} onfocus={e=>e.currentTarget.select()} oninput={e=>e.currentTarget.setCustomValidity('')} onkeydown={e=>{
-    if(e.key==='Enter'){void run('navigate',e.currentTarget.value)}
+    if(e.key==='Enter'){e.currentTarget.blur();void run('navigate',e.currentTarget.value)}
     if(e.key==='Escape'){e.currentTarget.value=last;e.currentTarget.blur()}
    }}/>
    <button disabled={s.demo||active.address==='about:blank'} title={t('Open in default browser','Apri nel browser predefinito')} onclick={()=>run('external')}><ExternalLink/></button>
