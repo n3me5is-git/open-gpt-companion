@@ -28,6 +28,7 @@
  import AppWindow from '@lucide/svelte/icons/app-window'
  const icons={new:SquarePen,temp:MessageCircleDashed,back:ArrowLeft,forward:ArrowRight,reload:RotateCw,profile:UserRound,move:ArrowRightLeft,copy:Copy,context:MessagesSquare,codex:Terminal,reference:Link,delete:Trash2,close:X,main:PanelsTopLeft,first:PanelTop,second:PanelRight,maximize:Maximize2,reset:Minimize2,hide:Minus,accounts:Users,settings:Settings,quit:Power,chatgpt:AppWindow}
  type Spec={token:number,it?:boolean,dark:boolean,items:{text:string,icon:keyof typeof icons,group:string}[]}
+ let menu=$state<Spec>(),body=$state<HTMLDivElement>(),active=0
  let more=$state(false)
  const windowMenu=$derived(menu?.items.some(i=>i.icon==='settings'))
  const rows=$derived((menu?.items??[]).map((item,index)=>({...item,index})).filter(i=>{
@@ -35,7 +36,6 @@
   const tab=['profile','move','copy','context','reference','close','delete'].includes(i.icon)
   return more?tab:!tab
  }))
- let menu=$state<Spec>(),body=$state<HTMLDivElement>(),active=0
  const call=(action:string,token=0,value=-1)=>invoke<Spec|null>('menu_input',{action,token,value})
  function choose(index=-1){
   if(!active)return
