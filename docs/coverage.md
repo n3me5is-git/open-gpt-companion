@@ -2,6 +2,15 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## 0.1.6 development
+
+| Feature | First review | Second review | Automated checks | Manual checks |
+| --- | --- | --- | --- | --- |
+| Companion Browser | Private view labels and external HTTPS boundary | IPC sender checks, profile isolation, tab lifetime and expiry | Rust URL and pixel bounds cases, Edge mock controls | Real links, site storage and cache expiry |
+| Tray and panel | Route by active host | Preserve tabs through collapse and reparent | Offline demo link, toolbar smoke | Focus, DPI changes and tray activation |
+| Windows side placement | Match the main HWND only | Suppress temporary geometry writes and restore on unpair | Windows geometry tests | Test with a maximized main window and docked browser |
+| Popup override | New-window callback | Exclude main navigation and reset on disk | Scheme tests | Provider redirects and second-factor authentication |
+
 ## Desktop preview checks
 
 | Feature | First review | Second review | Automated checks | Manual checks |

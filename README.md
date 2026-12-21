@@ -25,6 +25,18 @@ Keep ChatGPT Web nearby while you work. Bring up a floating window, ask a quick 
 
 This independent desktop client uses the ChatGPT website. It is not affiliated with or endorsed by OpenAI. You sign in on the website. No API key is required. Feature availability depends on your account and the web service.
 
+## Companion Browser
+
+Enable **Companion Browser** in Advanced settings to open external HTTPS links in private tabs. Use the tray entry to return to the current tab. When there are no tabs, the tray opens your configured new tab page. Choose a blank page (default), Google or a custom external HTTPS address. The selected home address is stored in settings. Avoid private links and tokens there.
+
+Use the address field to enter a domain or HTTPS URL and press Enter. The toolbar provides Back, Forward, Stop, Reload and Open in default browser. The floating window starts unpinned. Dock it to the right of the main window, then use the two header buttons to collapse the panel or detach it. Collapsing keeps pages alive. Closing the browser ends the session. Opening a page in the system browser uses that browser's regular privacy settings.
+
+Browser tabs are separate from ChatGPT profiles and session restore. The app does not extract citations or maintain a browsing history. Private mode does not hide traffic from websites or networks. Downloaded files remain on disk. Windows can optionally retain cached resources for 1–24 hours of inactivity within the same process. Site data is cleared before reuse. Failure to clear discards the cache. Temporary profile folders are removed on a best-effort basis, including a cleanup attempt at startup.
+
+On Windows, Companion Main can resize the main app window when side placement is enabled. You can exclude the main window or collapse the docked browser for the duration of the pairing. Companion Twice stays independent.
+
+**Sign-in troubleshooting** temporarily allows web pop-ups in the chat profile and bypasses link routing. Enable it only for trusted sign-in flows. It resets on restart.
+
 ## Desktop previews
 
 GitHub Actions builds a [Linux x64](docs/linux.md) Debian package and a [macOS 14+ Apple Silicon and Intel](docs/macos.md) application ZIP. See [Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/desktop-preview.yml) for the status of each platform. Artifacts are staged before the offline WebKit smoke test. Check the result for the exact build before installing. The macOS preview uses an ad hoc signature and has no Apple notarization.
