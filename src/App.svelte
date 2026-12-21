@@ -154,6 +154,18 @@
  }
  let changeProfile=$state('')
  let cookieTarget=$state('')
+ async function newTabMenu(e:MouseEvent){
+  e.preventDefault()
+  if(busy||panel)return
+  const rect=(e.currentTarget as HTMLElement).getBoundingClientRect()
+  try{
+   const index=await invoke<number|null>('dispatch',{action:'popup',data:{
+    items:[{text:label('new')},{text:label('temp')}],x:rect.left,y:rect.bottom,right:false
+   }})
+   if(index===0)await act('new',{temporary:false})
+   if(index===1)await act('temp')
+  }catch(err){error=String(err)}
+ }
  async function popup(e:MouseEvent,id?:string){
   e.preventDefault()
   const rect=(e.currentTarget as HTMLElement).getBoundingClientRect()
@@ -165,7 +177,7 @@
   const command=(a:string)=>add(label(a),()=>act(a))
   const selected=tab.id===snapshot.active
   if(!id){
-   command('new');command('temp')
+   add(label('new'),()=>act('new',{temporary:false}));command('temp')
    add('')
   }else if(selected){
    if(snapshot.settings.navigation){
@@ -305,7 +317,7 @@
    </div>
   {/each}
   </div>
-  <button title={label('new')} onclick={()=>act('new')}><Plus/></button>
+  <button title={label('new')} onclick={()=>act('new')} oncontextmenu={newTabMenu}><Plus/></button>
   <div class="drag" data-tauri-drag-region></div>
   {#if companion}<button title={label('pin')} aria-pressed={pinned} onclick={()=>act('pin')}>{#if pinned}<Pin/>{:else}<PinOff/>{/if}</button>{/if}
   {#if snapshot.hotkeyReady===false&&snapshot.settings.hotkey}

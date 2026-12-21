@@ -3,6 +3,7 @@
 use std::sync::{Mutex,atomic::{AtomicBool, Ordering::SeqCst}};
 use windows_sys::Win32::{
     Foundation::{HWND, RECT},
+    Graphics::Dwm::{DwmGetWindowAttribute,DWMWA_EXTENDED_FRAME_BOUNDS},
     Graphics::Gdi::{GetMonitorInfoW,MonitorFromWindow,MONITORINFO,MONITOR_DEFAULTTONEAREST},
     UI::WindowsAndMessaging::*,
 };
@@ -37,6 +38,20 @@ struct Pair {
 fn rect(h:HWND)->Option<BoxPx>{
     let mut r=RECT::default();
     (unsafe{GetWindowRect(h,&mut r)}!=0).then(||r.into())
+}
+fn visible_frame(h:HWND)->Option<BoxPx>{
+    let mut bounds=RECT::default();
+    let result=unsafe{DwmGetWindowAttribute(h,DWMWA_EXTENDED_FRAME_BOUNDS as u32,
+        (&mut bounds as *mut RECT).cast(),std::mem::size_of::<RECT>() as u32)};
+    (result>=0 && bounds.right>bounds.left).then(||bounds.into())
+}
+fn seam(outer:BoxPx,frame:BoxPx,bar:BoxPx,left:bool)->Option<BoxPx>{
+    let gap=if left{frame.0-bar.2}else{bar.0-frame.2};
+    // Ignore stale bounds during desktop animations and deliberate overlaps.
+    if !(1..=48).contains(&gap){return None}
+    let mut target=outer;
+    if left{target.0-=gap}else{target.2+=gap}
+    Some(target)
 }
 fn pid(h:HWND)->u32{
     let mut p=0;
@@ -102,6 +117,15 @@ impl Pair {
         }
         Some(pair)
     }
+    fn align(&mut self,bar:HWND,left:bool){
+        let peer=self.handle as HWND;
+        if pid(peer)!=self.pid || rect(peer)!=Some(self.placed){return}
+        let (Some(frame),Some(panel))=(visible_frame(peer),visible_frame(bar)) else{return};
+        let Some(BoxPx(x,y,r,b))=seam(self.placed,frame,panel,left) else{return};
+        if unsafe{SetWindowPos(peer,std::ptr::null_mut(),x,y,r-x,b-y,SWP_NOACTIVATE|SWP_NOZORDER)}!=0 {
+            if let Some(actual)=rect(peer){self.placed=actual}
+        }
+    }
     fn restore(self){
         let h=self.handle as HWND;
         if pid(h)!=self.pid || unsafe{IsHungAppWindow(h)}!=0{return}
@@ -141,6 +165,11 @@ pub fn show(window:&tauri::Window,side:&str,width:i32,candidate:usize)->tauri::R
     let paired=prepare(window,side,width,candidate).is_some();
     let result=window.show();
     if result.is_err(){undock(window)}
+    else if paired {
+        if let Ok(h)=window.hwnd(){
+            if let Some(peer)=PAIR.lock().unwrap().as_mut(){peer.align(h.0,side=="left")}
+        }
+    }
     PREPARING.store(false,SeqCst);
     result.map(|_|paired)
 }
@@ -237,11 +266,21 @@ pub fn watch(window:&tauri::Window){
                 }
             }
             *slot=Pair::attach(fg,target);
+            if let Some(peer)=slot.as_mut(){peer.align(h,bar.0==area.0)}
         }
         stop();
     });
 }
 
+#[test]
+fn align_only_the_shared_visible_edge(){
+    let outer=BoxPx(0,0,900,900);
+    let frame=BoxPx(7,0,893,893);
+    assert_eq!(seam(outer,frame,BoxPx(901,0,1300,900),false),Some(BoxPx(0,0,908,900)));
+    assert_eq!(seam(outer,frame,BoxPx(-400,0,0,900),true),Some(BoxPx(-7,0,900,900)));
+    assert_eq!(seam(outer,frame,BoxPx(893,0,1200,900),false),None);
+    assert_eq!(seam(outer,frame,BoxPx(1100,0,1500,900),false),None);
+}
 #[test]
 fn custom_frames_can_pair_without_a_caption(){
     assert!(resizable(WS_THICKFRAME|WS_MAXIMIZEBOX,0,true));

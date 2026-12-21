@@ -53,7 +53,8 @@ try {
      state.tabs.push({id:'c',title:'Shared',account:'Work',temporary:false,saved:false})
      state.active='c'
     }
-    if(action==='new'){state.tabs.push({id:'b',title:'Test',account:'Default',temporary:false,saved:true});state.active='b'}
+    if(action==='temp')window.tempRequested=true
+    if(action==='new'){window.requestedType=data.temporary;state.tabs.push({id:'b',title:'Test',account:'Default',temporary:false,saved:true});state.active='b'}
     return structuredClone(state)
    }}
   })
@@ -83,7 +84,14 @@ try {
   await expect(page.locator('#popup')).toContainText('Reset Companion size')
   await expect(page.getByText('Copy to')).toHaveCount(0)
   await page.keyboard.press('Escape')
-  await page.getByTitle('New chat',{exact:true}).click()
+  const plus=page.getByTitle('New chat',{exact:true})
+  await plus.click({button:'right'})
+  await expect(page.locator('#popup button')).toHaveText(['New chat','New temporary chat'])
+  await page.locator('#popup button').last().click()
+  await expect.poll(()=>page.evaluate(()=>window.tempRequested)).toBe(true)
+  await plus.click({button:'right'})
+  await page.locator('#popup button').first().click()
+  await expect.poll(()=>page.evaluate(()=>window.requestedType)).toBe(false)
   if(width===960){
    const tabs=page.locator('.title')
    await tabs.first().dragTo(tabs.last())

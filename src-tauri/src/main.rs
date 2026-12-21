@@ -68,6 +68,11 @@ impl Session {
         }
         Ok(())
     }
+    fn new_chat(&mut self,i:usize,action:&str,data:&Value){
+        let temporary=action=="temp" || (data["temporary"]!=false && self.prefs["temporary"]==true);
+        self.add(i,temporary,None)
+    }
+
     fn other_viewer(&self,i:usize,id:&str,visible:&[bool;3])->Option<usize>{
         if i==0 || id.is_empty(){return None}
         let other=3-i;
@@ -375,7 +380,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             draw = true;
         }
         "new" | "temp" | "chat" => {
-            s.add(i, action == "temp" || s.prefs["temporary"] == true, None);
+            s.new_chat(i,action,&data);
             draw = true;
         }
         "reorder" => {
@@ -731,6 +736,17 @@ fn main() {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn explicit_new_tab_type_overrides_the_default(){
+        for default in [true,false]{
+            let mut s=super::Session::default();
+            s.prefs=serde_json::json!({"temporary":default});
+            s.new_chat(1,"new",&serde_json::json!({}));
+            s.new_chat(1,"new",&serde_json::json!({"temporary":false}));
+            s.new_chat(1,"temp",&serde_json::json!({}));
+            assert_eq!(s.tabs.iter().map(|t|t.temporary).collect::<Vec<_>>(),[default,false,true]);
+        }
+    }
     #[test]
     fn closing_a_pair_hides_only_its_viewer_even_after_swap(){
         for owner in [1,2]{
