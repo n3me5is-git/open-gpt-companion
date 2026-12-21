@@ -157,6 +157,29 @@
  }
  let changeProfile=$state('')
  let cookieTarget=$state('')
+ async function findTabs(e:MouseEvent){
+  if(window.innerWidth<640)return show('tabs')
+  const rect=(e.currentTarget as HTMLElement).getBoundingClientRect()
+  if(busy||panel||!await send('state')||!snapshot)return
+  const tabs=snapshot.tabs
+  const finder=tabs.map(tab=>({
+   title:tab.title||label(tab.temporary?'temp':'new'),account:tab.account,
+   owner:tab.selectedIn?label(tab.selectedIn):'',current:tab.id===snapshot?.active
+  }))
+  try{
+   const pick=await invoke<number|null>('dispatch',{action:'popup',data:{
+    x:rect.left,y:rect.bottom,finder,items:[{icon:'new',text:label('new')},{icon:'temp',text:label('temp')}]
+   }})
+   if(pick===null)return
+   if(pick<2)return act(pick?'temp':'new')
+   const i=Math.floor((pick-2)/4),op=(pick-2)%4
+   const tab=tabs[i]
+   if(!tab)return
+   if(op<2)return act(op?'close':'select',{id:tab.id})
+   const target=tabs[i+(op===2?-1:1)]
+   if(target)reorder('tab',tab.id,target.id)
+  }catch(err){error=String(err)}
+ }
  async function newTabMenu(e:MouseEvent){
   e.preventDefault()
   if(busy||panel)return
@@ -322,7 +345,7 @@
   <button title={label('cancel')} onclick={()=>show('')}><ArrowLeft/></button>
   <strong data-tauri-drag-region>{draft?label('settings'):label(snapshot.win)}</strong>
  {:else}
-  <button title={label('tabs')} onclick={()=>show('tabs')}><ChevronDown/></button>
+  <button title={label('tabs')} onclick={findTabs}><ChevronDown/></button>
   <div class="strip" data-tauri-drag-region onwheel={e=>{e.currentTarget.scrollLeft+=e.deltaY}}>
   {#each snapshot.tabs as tab(tab.id)}
    <div class={['tab',{selected:tab.id===snapshot.active}]}>

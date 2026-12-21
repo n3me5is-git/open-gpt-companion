@@ -78,7 +78,7 @@ Stable installers will appear under [Releases](https://github.com/n3me5is-git/op
 | Copy a saved chat | Open its private URL in the same profile. Drafts and scroll positions are independent. |
 | Close a companion tab | Remove it from both companion tab strips. A separate copy in the main window stays open. |
 
-When both Companions show the only two tabs, closing one hides its window and leaves the other tab running. Closing a tab shown in the other visible Companion asks for confirmation. Reopening the hidden Companion creates a tab if there is no spare.
+When each Companion has one of the only two tabs selected, closing one hides its window if visible and leaves the other selection intact. Closing the other Companion’s selected tab asks for confirmation even if that window is hidden or minimized. Reopening the hidden Companion creates a tab if there is no spare.
 
 **Settings → General → After closing the active tab** selects another tab by default or starts a new chat using the default profile and temporary mode preference. Closing an unselected background tab keeps the current selection. The two-window rule takes priority over this setting.
 

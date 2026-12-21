@@ -2,6 +2,9 @@
  import {onMount,tick} from 'svelte'
  import {invoke} from '@tauri-apps/api/core'
  import {listen} from '@tauri-apps/api/event'
+ import Search from '@lucide/svelte/icons/search'
+ import ChevronUp from '@lucide/svelte/icons/chevron-up'
+ import ChevronDown from '@lucide/svelte/icons/chevron-down'
  import Globe from '@lucide/svelte/icons/globe'
  import ChevronRight from '@lucide/svelte/icons/chevron-right'
  import SquarePen from '@lucide/svelte/icons/square-pen'
@@ -28,8 +31,11 @@
  import Power from '@lucide/svelte/icons/power'
  import AppWindow from '@lucide/svelte/icons/app-window'
  const icons={reader:Globe,new:SquarePen,temp:MessageCircleDashed,back:ArrowLeft,forward:ArrowRight,reload:RotateCw,profile:UserRound,move:ArrowRightLeft,copy:Copy,context:MessagesSquare,codex:Terminal,reference:Link,delete:Trash2,close:X,main:PanelsTopLeft,first:PanelTop,second:PanelRight,maximize:Maximize2,reset:Minimize2,hide:Minus,accounts:Users,settings:Settings,quit:Power,chatgpt:AppWindow}
- type Spec={token:number,it?:boolean,dark:boolean,items:{text:string,icon:keyof typeof icons,group:string}[]}
+ type Spec={finder?:{title:string,account:string,owner:string,current:boolean}[],token:number,it?:boolean,dark:boolean,items:{text:string,icon:keyof typeof icons,group:string}[]}
  let menu=$state<Spec>(),body=$state<HTMLDivElement>(),active=0
+ let query=$state('')
+ const matches=$derived((menu?.finder??[]).map((tab,index)=>({...tab,index})).filter(tab=>
+  (tab.account+' '+tab.title).toLowerCase().includes(query.trim().toLowerCase())))
  let more=$state(false)
  const windowMenu=$derived(menu?.items.some(i=>i.icon==='settings'))
  const rows=$derived((menu?.items??[]).map((item,index)=>({...item,index})).filter(i=>{
@@ -47,6 +53,7 @@
  async function load(){
   const next=await call('read')
   if(!next||next.token===menu?.token)return
+  query=''
   menu=next
   await page(false)
  }
@@ -57,13 +64,28 @@
   await tick()
   if(!body||menu?.token!==next.token)return
   body.scrollTop=0
-  await call('show',next.token,body.scrollHeight+2)
+  await call('show',next.token,next.finder?110+50*Math.min(next.finder.length,8):body.scrollHeight+2)
   if(menu?.token===next.token){
    active=next.token
-   body.querySelector('button')?.focus({preventScroll:true})
+   body.querySelector('input,button')?.focus({preventScroll:true})
   }
  }
  function key(e:KeyboardEvent){
+  if(menu?.finder){
+   if(e.isComposing)return
+   if(e.key==='Escape'){e.preventDefault();choose();return}
+   if(e.key==='Enter'&&e.target instanceof HTMLInputElement){
+    if(matches.length)choose(2+4*matches[0].index)
+    return
+   }
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault()
+    const list=Array.from(body?.querySelectorAll<HTMLElement>('input,.pick')??[])
+    const i=list.indexOf(document.activeElement as HTMLElement)
+    list[(i+(e.key==='ArrowDown'?1:-1)+list.length)%list.length]?.focus()
+   }
+   return
+  }
   if(e.key==='Escape'||e.key==='ArrowLeft'){
    if(more)void page(false)
    else choose()
@@ -86,6 +108,33 @@
 {#snippet draw(Icon:typeof SquarePen)}<Icon/>{/snippet}
 {#if menu}
  <div class={['shell','commands',{light:!menu.dark}]}>
+  {#if menu.finder}
+   {@const it=menu.it}
+   {@const hint=it?'Cerca scheda o profilo':'Find a tab or profile'}
+   <div class="finder" role="dialog" aria-label={hint} bind:this={body}>
+    <label><Search/><input type="search" autocomplete="off" aria-label={hint} placeholder={hint} bind:value={query}/></label>
+    <div class="matches">
+     {#each matches as tab (tab.index)}
+      {@const base=2+tab.index*4}
+      <div class="entry" class:current={tab.current}>
+       <button class="pick" aria-pressed={tab.current} title={tab.title} onclick={()=>choose(base)}>
+        <span>{tab.title}</span><small>{tab.account}{tab.owner?' · '+tab.owner:''}</small>
+       </button>
+       {#if !query&&matches.length>1}
+        <button title={it?'Sposta su':'Move up'} disabled={!tab.index} onclick={()=>choose(base+2)}><ChevronUp/></button>
+        <button title={it?'Sposta giù':'Move down'} disabled={tab.index===matches.length-1} onclick={()=>choose(base+3)}><ChevronDown/></button>
+       {/if}
+       <button title={it?'Chiudi scheda':'Close tab'} onclick={()=>choose(base+1)}><X/></button>
+      </div>
+     {:else}<p>{it?'Nessuna scheda trovata':'No matching tabs'}</p>{/each}
+    </div>
+    <div class="actions">
+     {#each menu.items as item,index}
+      <button onclick={()=>choose(index)}>{@render draw(icons[item.icon])}<span>{item.text}</span></button>
+     {/each}
+    </div>
+   </div>
+  {:else}
   <div id="popup" role="menu" bind:this={body}>
    {#if more}
     <button role="menuitem" onclick={()=>page(false)}><ArrowLeft/><span>{menu.it?'Menu finestra':'Window menu'}</span></button>
@@ -101,9 +150,23 @@
     {/if}
    {/each}
   </div>
+  {/if}
  </div>
 {/if}
 <style>
+ .finder{display:flex;flex-direction:column;min-height:0;height:100%}
+ .finder label{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--hover);color:var(--accent)}
+ .finder input{flex:1;width:100%;max-width:none;color:var(--fg);background:var(--bg)}
+ .matches{flex:1;overflow:auto;padding:6px;scrollbar-width:thin}
+ .entry,.actions{display:flex;align-items:center;gap:2px;border-radius:8px}
+ .current{background:color-mix(in srgb,var(--accent) 10%,var(--surface));color:var(--accent)}
+ .entry button{width:30px;padding:0;justify-content:center}
+ .entry .pick{flex:1;align-items:start;flex-direction:column;gap:0;height:50px;padding:0 10px}
+ .pick span,small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ small,p{color:var(--sub)}
+ p{text-align:center}
+ .actions{padding:6px;border-radius:0;border-top:1px solid var(--hover)}
+ .actions button{width:auto;gap:7px;flex:1 1 auto}
  .commands{background:var(--surface);border:1px solid color-mix(in srgb,var(--sub) 24%,transparent);user-select:none;font-size:14px}
  #popup{padding:6px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hover) transparent}
  button[data-more] :global(svg:last-child){margin-left:auto}

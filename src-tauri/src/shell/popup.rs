@@ -28,7 +28,7 @@ pub fn open(app:&AppHandle,win:&str,data:Value)->Result<Value,String>{
         let screen=owner.current_monitor().map_err(err)?.ok_or("Missing display")?;
         let area=screen.work_area();
         let px=|v:f64|(v*dpi).round() as i32;
-        let width=px(if items.len()==2{248.}else{298.}).min(area.size.width as i32);
+        let width=px(if data["finder"].is_array(){440.}else if items.len()==2{248.}else{298.}).min(area.size.width as i32);
         let x=origin.x+px(data["x"].as_f64().unwrap_or_default())-if data["right"]==true{width}else{0};
         let y=origin.y+px(data["y"].as_f64().unwrap_or_default()+4.);
         let x=x.clamp(area.position.x,area.position.x+area.size.width as i32-width);
@@ -40,7 +40,7 @@ pub fn open(app:&AppHandle,win:&str,data:Value)->Result<Value,String>{
               .build().map_err(err)?;
         }
         let prefs=crate::settings(app);
-        let spec=json!({"token":NEXT.fetch_add(1,Ordering::Relaxed),"items":items,"it":prefs["language"]=="it","dark":prefs["dark"],
+        let spec=json!({"token":NEXT.fetch_add(1,Ordering::Relaxed),"items":items,"finder":data["finder"],"it":prefs["language"]=="it","dark":prefs["dark"],
           "x":x,"y":y,"width":width,"top":area.position.y+6,"bottom":area.position.y+area.size.height as i32-6,
           "cap":cap,"dpi":dpi});
         *MENU.lock().unwrap()=Some(Pending{spec,answer:tx});

@@ -15,6 +15,7 @@ try {
      if(cmd!=='menu_input')return 1
      if(p.action==='choose')window.picked=p.value
      if(p.action==='show')window.menuHeight=p.value
+     if(p.action==='read'&&location.hash==='#find')return {token:2,dark:false,items:[{icon:'new',text:'New chat'},{icon:'temp',text:'New temporary chat'}],finder:[{title:'Test',account:'Work'},{title:'Draft',account:'Default',current:true}]}
      if(p.action==='read')return {token:1,dark:window.innerWidth>500,items:[
       {text:'New chat',icon:'new',group:'Chat'},{text:'New temporary chat',icon:'temp',group:'Chat'},
       {text:'Move to Companion Main',icon:'move',group:'Active tab'},
@@ -41,6 +42,7 @@ try {
     if(cmd!=='dispatch')return 1
     if(action==='popup')return new Promise(resolve=>{
      const menu=document.createElement('div')
+     window.finder=data.finder
      menu.id='popup'
      menu.style='position:fixed;inset:0;z-index:100;background:white'
      const done=value=>{document.removeEventListener('keydown',escape,true);menu.remove();resolve(value)}
@@ -140,8 +142,13 @@ try {
   await expect(page.locator('[data-item="b"]')).toHaveAttribute('aria-pressed','true')
   await page.keyboard.press('Escape')
   await page.getByTitle('Tabs',{exact:true}).click()
-  await page.getByLabel('Find a tab or profile').fill('draft')
-  await expect(page.locator('section .row')).toHaveCount(1)
+  if(width<640){
+   await page.getByLabel('Find a tab or profile').fill('draft')
+   await expect(page.locator('section .row')).toHaveCount(1)
+  }else{
+   await expect(page.locator('#popup')).toBeVisible()
+   expect(await page.evaluate(()=>window.finder.map(t=>t.title))).toEqual(['Test','Draft'])
+  }
   await page.keyboard.press('Escape')
   await page.getByTitle('Window menu').click()
   await expect(page.getByText('Copy to')).toBeVisible()
@@ -311,6 +318,14 @@ try {
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('Enter')
   await expect.poll(()=>page.evaluate(()=>window.picked)).toBe(3)
+  await page.goto('http://localhost/')
+  await page.goto('http://localhost/?commands#find')
+  const search=page.getByRole('searchbox')
+  await expect(search).toBeFocused()
+  await search.fill('def')
+  await expect(page.locator('.pick')).toHaveCount(1)
+  await search.press('Enter')
+  await expect.poll(()=>page.evaluate(()=>window.picked)).toBe(6)
   await page.close()
   console.log(width,'OK')
  }

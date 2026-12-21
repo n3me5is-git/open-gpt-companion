@@ -88,10 +88,10 @@ impl Session {
         self.add(i,temporary,None)
     }
 
-    fn other_viewer(&self,i:usize,id:&str,visible:&[bool;3])->Option<usize>{
+    fn other_viewer(&self,i:usize,id:&str)->Option<usize>{
         if i==0 || id.is_empty(){return None}
         let other=3-i;
-        (visible[other] && self.selected[other]==id).then_some(other)
+        (self.selected[other]==id).then_some(other)
     }
 
     // Return the window to hide. A hidden Companion needs no replacement tab
@@ -105,12 +105,8 @@ impl Session {
             let reserved=self.group(owner).any(|t|t.id==self.selected[other]);
             let count=self.group(owner).count();
             if !visible[owner] && count>0 {return None}
-            if count==1 && reserved && visible[other] {
-                return Some(owner);
-            }
-            if count==1 && reserved && self.prefs["newOnClose"]!=true {
-                self.selected[other].clear();
-            }
+            // A hidden peer retains its selection just like a visible peer.
+            if count==1 && reserved {return Some(owner)}
         }
         if self.prefs["newOnClose"]==true {
             self.add(owner,self.prefs["temporary"]==true,None);
@@ -342,8 +338,8 @@ fn visibility(a:&AppHandle)->[bool;3]{
 #[cfg(not(windows))]
 fn confirm_other(_:&tauri::Window,other:usize,it:bool)->Result<bool,String>{
     let name=if other==1{"Companion Main"}else{"Companion Twice"};
-    let text=if it {format!("Vuoi chiudere la scheda visualizzata in {name}?")}
-        else{format!("Close the tab currently displayed in {name}?")};
+    let text=if it {format!("Vuoi chiudere la scheda selezionata in {name}?")}
+        else{format!("Close the tab selected in {name}?")};
     shell::portable::confirm(&text)
 }
 #[cfg(not(windows))]
@@ -356,9 +352,9 @@ fn confirm_other(w:&tauri::Window,other:usize,it:bool)->Result<bool,String>{
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
     let name=if other==1{"Companion Main"}else{"Companion Twice"};
     let message=if it {
-        format!("Vuoi chiudere la scheda visualizzata in {name}?")
+        format!("Vuoi chiudere la scheda selezionata in {name}?")
     }else{
-        format!("Close the tab currently displayed in {name}?")
+        format!("Close the tab selected in {name}?")
     };
     let text:Vec<_>=message.encode_utf16().chain([0]).collect();
     let hwnd=w.hwnd().map_err(|e|e.to_string())?;
@@ -438,7 +434,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
     if action=="close" && i!=0 {
         let before=state.0.lock().unwrap().clone();
         let key=data["id"].as_str().unwrap_or(&before.selected[i]);
-        if let Some(other)=before.other_viewer(i,key,&visibility(a)){
+        if let Some(other)=before.other_viewer(i,key){
             let parent=a.get_window(win).ok_or("Window unavailable")?;
             if !confirm_other(&parent,other,before.prefs["language"]=="it")? {
                 return run(a,win,"state",json!({}));
@@ -526,7 +522,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 .ok_or("Unknown tab")?;
             if action == "close" {
                 let visible=visibility(a);
-                let viewer=s.other_viewer(i,&id,&visible).map(|other|(other,id.clone()));
+                let viewer=s.other_viewer(i,&id).map(|other|(other,id.clone()));
                 if viewer!=approved {
                     return Ok(snapshot(a,&old,i));
                 }
@@ -892,8 +888,8 @@ mod tests {
             let keep=s.selected[other].clone();
             let id=s.selected[owner].clone();
             let both=[true,true,true];
-            assert_eq!(s.other_viewer(other,&id,&both),Some(owner));
-            assert_eq!(s.other_viewer(owner,&id,&both),None);
+            assert_eq!(s.other_viewer(other,&id),Some(owner));
+            assert_eq!(s.other_viewer(owner,&id),None);
             let index=s.tabs.iter().position(|t|t.id==id).unwrap();
             assert_eq!(s.close_tab(index,&both),Some(owner));
             assert_eq!(s.tabs.len(),1);
@@ -906,20 +902,30 @@ mod tests {
         }
     }
     #[test]
-    fn closing_with_one_visible_companion_reuses_hidden_tab(){
-        let mut s=super::Session::default();
-        s.ensure(1);
-        s.ensure(2);
-        let visible=[true,true,false];
-        let keep=s.selected[2].clone();
-        assert_eq!(s.other_viewer(1,&keep,&visible),None);
-        assert_eq!(s.close_tab(0,&visible),None);
-        assert_eq!(s.selected[1],keep);
-        assert!(s.selected[2].is_empty());
-        assert_eq!(s.tabs.len(),1);
-        s.close_tab(0,&visible);
-        assert_eq!(s.tabs.len(),1);
-        assert_ne!(s.selected[1],keep);
+    fn paired_close_keeps_hidden_selections_and_prompts_for_the_peer(){
+        for hidden in [1,2]{
+            for owner in [1,2]{
+                for new in [true,false]{
+                    let mut s=super::Session::default();
+                    s.prefs=serde_json::json!({"newOnClose":new});
+                    s.ensure(1);
+                    s.ensure(2);
+                    let mut visible=[true;3];
+                    visible[hidden]=false;
+                    let keep=s.selected[3-owner].clone();
+                    let id=s.selected[owner].clone();
+                    assert_eq!(s.other_viewer(3-owner,&id),Some(owner));
+                    assert_eq!(s.other_viewer(owner,&id),None);
+                    assert_eq!(s.close_tab(owner-1,&visible),visible[owner].then_some(owner));
+                    assert_eq!(s.selected[3-owner],keep);
+                    assert!(s.selected[owner].is_empty());
+                    assert_eq!(s.tabs.len(),1);
+                    s.ensure(owner);
+                    assert_ne!(s.selected[owner],keep);
+                    assert_eq!(s.tabs.len(),2);
+                }
+            }
+        }
     }
     #[test]
     fn close_preference_respects_background_and_temporary_mode(){
