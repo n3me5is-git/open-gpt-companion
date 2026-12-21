@@ -219,7 +219,6 @@ pub fn create(
     let demo = *crate::diagnostics::DEMO;
     let page = if demo { WebviewUrl::App("demo.html".into()) } else { WebviewUrl::External(u) };
     let folder = if demo { app.path().app_local_data_dir().map_err(err)?.join("demo") } else {directory(app, account)?};
-    let nav_app=app.clone();
     let nav_window=win.to_owned();
     let popup_window=nav_window.clone();
     let builder = WebviewBuilder::new(id, page);
@@ -235,7 +234,7 @@ pub fn create(
         .on_navigation(move |u| if demo {
             (u.host_str() == Some("tauri.localhost") || ((cfg!(debug_assertions)||u.scheme()=="tauri") && u.host_str()==Some("localhost"))) && u.path() == "/demo.html"
         } else {
-            let ok=(crate::reader::emergency(u) && crate::settings(&nav_app)["allowPopups"]==true) || allowed(u) || (custom_url(u) && custom_origin.as_ref()==Some(&u.origin())) || u.as_str().starts_with("blob:https://chatgpt.com/");
+            let ok=allowed(u) || (custom_url(u) && custom_origin.as_ref()==Some(&u.origin())) || u.as_str().starts_with("blob:https://chatgpt.com/");
             crate::diagnostics::record(&nav_window,route_event(u),ok,0);
             ok
         })
