@@ -34,10 +34,11 @@ try {
      tab.account=data.account
      tab.saved=false
     }
-    if(['cookies','cache','local-storage','factory-reset'].includes(action)){
+    if(['cookies','google-cookies','cache','local-storage','factory-reset'].includes(action)){
      if(data.confirmed!==true)throw Error('Missing confirmation')
      window.cleared=action+':'+(data.account||'')
     }
+    if(action==='open-url')window.openRequest=data
     if(action==='check-update')state.available='1.2.3'
     if(action==='install-update')throw Error('Updates must not start on preview')
     if(action==='trace')state.diagnostics=data.enabled
@@ -123,7 +124,7 @@ try {
   await page.getByTitle('Window menu').click()
   await page.locator('#popup').getByText('Settings',{exact:true}).click()
   await page.getByRole('button',{name:'Advanced',exact:true}).click()
-  for(const name of ['Clear app cache','Clear local storage · Work','Clear cookies · Work','Reset all app data']){
+  for(const name of ['Clear app cache','Clear local storage · Work','Clear cookies · Work','Clear Google cookies · Work','Reset all app data']){
    await page.getByText(name,{exact:true}).click()
    const modal=page.getByRole('dialog')
    await expect(modal).toBeVisible()
@@ -131,6 +132,9 @@ try {
    await expect(modal).toHaveCount(0)
    expect(await page.evaluate(()=>window.cleared)).toBeUndefined()
   }
+  await page.getByText('Clear Google cookies · Work').click()
+  await page.getByRole('dialog').getByRole('button',{name:'Clear Google cookies'}).click()
+  await expect.poll(()=>page.evaluate(()=>window.cleared)).toBe('google-cookies:Work')
   await page.getByText('Clear local storage · Work').click()
   await page.getByRole('dialog').getByRole('button',{name:'Clear local storage'}).click()
   await expect.poll(()=>page.evaluate(()=>window.cleared)).toBe('local-storage:Work')
@@ -160,6 +164,12 @@ try {
   await expect(page.getByTitle('Menu finestra')).toBeVisible()
   await page.getByTitle('Menu finestra').click()
   await expect(page.locator('#popup').getByText('Indietro')).toBeVisible()
+  await page.locator('#popup').getByText('Impostazioni',{exact:true}).click()
+  await page.getByRole('button',{name:'Avanzate',exact:true}).click()
+  await page.getByLabel('URL',{exact:true}).fill('https://example.org/')
+  await page.getByText('Apri in nuova scheda',{exact:true}).click()
+  await expect.poll(()=>page.evaluate(()=>window.openRequest?.url)).toBe('https://example.org/')
+  await expect(page.getByTitle('Riduci a icona')).toBeVisible()
   await page.goto('http://localhost/demo.html')
   for(const on of [true,false]){
    await page.addScriptTag({content:'(()=>{const floating='+on+';'+readFileSync('src-tauri/src/browser/floating.js','utf8')+'\n})()'})

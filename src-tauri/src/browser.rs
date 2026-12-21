@@ -65,6 +65,14 @@ pub fn saved(u: &Url) -> bool {
             .query_pairs()
             .any(|(k, v)| k == "temporary-chat" && v == "true")
 }
+pub fn custom_url(u:&Url)->bool{
+    u.scheme()=="https" && u.username().is_empty() && u.password().is_none()
+        && u.port().is_none() && u.domain().is_some_and(|host|{
+            let h=host.trim_end_matches('.');
+            h.contains('.') && !h.ends_with(".localhost") && !h.ends_with(".local")
+        })
+}
+
 fn auth_popup(u:&Url)->bool{
     allowed(u) && (matches!(u.host_str(),Some(
         "auth.openai.com"|"auth0.openai.com"|"accounts.google.com"|
@@ -177,9 +185,8 @@ pub fn create(
         url.as_deref().unwrap_or("https://chatgpt.com/")
     };
     let u = Url::parse(start).map_err(err)?;
-    if !chat(&u) {
-        return Err("Expected a ChatGPT URL".into());
-    }
+    if !custom_url(&u){return Err("Expected an HTTPS URL".into())}
+    let custom_origin=(!chat(&u)).then(||u.origin());
     let language = s["webLanguage"].as_str().unwrap_or("en-US");
     let language = if language.len() <= 35
         && language
@@ -206,7 +213,7 @@ pub fn create(
         .on_navigation(move |u| if demo {
             (u.host_str() == Some("tauri.localhost") || (cfg!(debug_assertions) && u.host_str()==Some("localhost"))) && u.path() == "/demo.html"
         } else {
-            let ok=allowed(u) || u.as_str().starts_with("blob:https://chatgpt.com/");
+            let ok=allowed(u) || (custom_url(u) && custom_origin.as_ref()==Some(&u.origin())) || u.as_str().starts_with("blob:https://chatgpt.com/");
             crate::diagnostics::record(&nav_window,route_event(u),ok,0);
             ok
         })
@@ -296,7 +303,7 @@ pub fn display(app: &AppHandle, win: &str, id: &str) -> Result {
     result.map_err(err)
 }
 #[derive(Clone,Copy)]
-pub enum DataKind { Cache, Cookies, LocalStorage }
+pub enum DataKind { Cache, Cookies, LocalStorage, Google }
 
 pub fn clear(app: &AppHandle, account: &str, kind: DataKind) -> Result {
     let views = app.webviews();
@@ -332,7 +339,7 @@ pub fn clear(app: &AppHandle, account: &str, kind: DataKind) -> Result {
 }
 fn scoped(v: &Webview, body: &str) {
     let _ = v.eval(format!(
-        "(()=>{{if(self!==top||location.origin!=='https://chatgpt.com'||/^\\/(auth|login|signup|oauth)(\\/|$)/i.test(location.pathname))return;{body}\n}})()"
+        "(()=>{{if(self!==top||location.origin!=='https://chatgpt.com'||/^\\/(auth|login|signup|oauth|api)(\\/|$)/i.test(location.pathname))return;{body}\n}})()"
     ));
 }
 fn custom_allowed(settings: &Value, safe: bool) -> bool {
@@ -426,7 +433,7 @@ pub fn shown(app: &AppHandle, id: &str) {
                 format!("if(!window.__ogcShow||window.__ogcShow<{generation}){{window.__ogcShow={generation};const duration={};(()=>{{{}\n}})()}}",duration-elapsed,include_str!("browser/gesture.js"))
             }else{String::new()};
             let script=format!(r#"(()=>{{
-                if(self!==top||(!{}&&(location.origin!=='https://chatgpt.com'||/^\/(auth|login|signup|oauth)(\/|$)/i.test(location.pathname))))return null;
+                if(self!==top||(!{}&&(location.origin!=='https://chatgpt.com'||/^\/(auth|login|signup|oauth|api)(\/|$)/i.test(location.pathname))))return null;
                 const nonce='{nonce}';
                 {install}
                 return window.__ogcGesture ? window.__ogcGesture(nonce) : 'loading'
@@ -462,6 +469,13 @@ mod tests {
             ("http://auth.openai.com",false),
             ("https://user@auth.openai.com",false),
         ]{assert_eq!(auth_popup(&Url::parse(url).unwrap()),expected)}
+    }
+    #[test]
+    fn custom_tabs_restrict_schemes_and_shell_origins(){
+        for value in ["http://example.org","https://tauri.localhost/","https://tauri.localhost./","https://127.0.0.1","https://user@example.com","javascript:void(0)","file:///tmp/test"]{
+            assert!(!custom_url(&Url::parse(value).unwrap()));
+        }
+        assert!(custom_url(&Url::parse("https://example.org/path").unwrap()));
     }
     #[test]
     fn routes() {

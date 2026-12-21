@@ -30,6 +30,7 @@ export const names:Record<string,[string,string]>={
  new:['New chat','Nuova chat'],temp:['New temporary chat','Nuova chat temporanea'],close:['Close tab','Chiudi scheda'],
  previous:['Previous tab','Scheda precedente'],next:['Next tab','Scheda successiva'],delete:['Delete chat','Elimina chat'],
  reload:['Reload','Ricarica'],settings:['Settings','Impostazioni'],pin:['Always on top','Sempre in primo piano'],
+ minimize:['Minimize','Riduci a icona'],'google-cookies':['Clear Google cookies','Cancella cookie Google'],
  hide:['Hide window','Nascondi finestra'],maximize:['Maximize or restore','Ingrandisci o ripristina'],
  codex:['Draft in Codex','Prepara bozza in Codex'],reference:['Copy chat reference','Copia riferimento chat'],
  'local-storage':['Clear local storage','Cancella memoria locale'],'factory-reset':['Reset all app data','Elimina tutti i dati dell’app'],

@@ -263,10 +263,50 @@ pub(super) fn navigate(v:&Webview, back:bool)->Result<bool>{
     rx.recv_timeout(std::time::Duration::from_secs(3)).map_err(err)?
 }
 
+fn google_domain(domain:&str)->bool{
+    let host=domain.trim_start_matches('.').to_ascii_lowercase();
+    ["google.com","google.it"].iter().any(|d|host==*d || host.ends_with(&format!(".{d}")))
+}
+
+#[test]
+fn google_filter_preserves_chat_and_similar_names(){
+    for d in [".google.com","accounts.google.com","accounts.google.it"]{assert!(google_domain(d))}
+    for d in ["chatgpt.com","auth.openai.com","google.com.example.org","notgoogle.com"]{assert!(!google_domain(d))}
+}
+
 pub(super) fn clear(v: &Webview, data: DataKind) -> Result {
     let (tx, rx) = mpsc::channel();
     v.with_webview(move |platform| unsafe {
         let kind = match data {
+            DataKind::Google => {
+                // Only inspect domain metadata. Never read or serialize cookie values.
+                let done=tx.clone();
+                let start=|| -> windows_core::Result<()> {
+                    let manager=platform.controller().CoreWebView2()?.cast::<ICoreWebView2_2>()?.CookieManager()?;
+                    let remove=manager.clone();
+                    manager.GetCookies(windows_core::PCWSTR::null(),&webview2_com::GetCookiesCompletedHandler::create(Box::new(move |status,list|{
+                        let clear=|| -> Result {
+                            status.map_err(err)?;
+                            let list=list.ok_or("Cookie list unavailable")?;
+                            let mut count=0;
+                            list.Count(&mut count).map_err(err)?;
+                            for i in 0..count {
+                                let item=list.GetValueAtIndex(i).map_err(err)?;
+                                let mut domain=windows_core::PWSTR::null();
+                                item.Domain(&mut domain).map_err(err)?;
+                                if google_domain(&webview2_com::take_pwstr(domain)){
+                                    remove.DeleteCookie(&item).map_err(err)?;
+                                }
+                            }
+                            Ok(())
+                        };
+                        let _=done.send(clear());
+                        Ok(())
+                    })))
+                };
+                if let Err(e)=start(){let _=tx.send(Err(err(e)));}
+                return;
+            }
             DataKind::Cookies => COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES,
             DataKind::Cache => COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE,
             DataKind::LocalStorage => COREWEBVIEW2_BROWSING_DATA_KINDS_LOCAL_STORAGE,

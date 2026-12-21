@@ -10,6 +10,8 @@ For every change, review the implementation first, then re-read the final diff f
 | Per-tab profile | Fresh WebView identity | Selection, temporary flag and default isolation | Rust session and Edge fixtures | Two signed-in accounts |
 | NN, theme | Late editor mount, bounded listener | Click, draft and navigation handling | Edge editable, textarea and root mutation fixtures | Live site updates |
 | Browsing data | Separate WebView2 flags | Explicit profile and confirmation | Edge modal cancellation and dispatch | Live profile persistence |
+| URL tabs, minimize | HTTPS and shell-origin filtering | Local IPC boundary, window-specific minimize | Rust URL cases, Edge form fixture | Redirects and taskbar |
+| Google cookies | Domain metadata only | Suffix boundaries and cancel path | Rust domain fixtures, Edge confirmation | Disposable Google profile |
 | Authentication | HTTPS provider popup scope | Fixed navigation event labels without URLs | Rust origin cases | Live post-2FA redirect |
 | Local reset | Named targets on next start | Marker consumption and file scope | Rust isolated fixture | Restart on installed build |
 

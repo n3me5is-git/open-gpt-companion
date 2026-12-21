@@ -8,7 +8,7 @@ By default the app stores saved private conversation URLs, profile labels, tab o
 
 Treat profile directories, cookies, browser storage, settings, custom scripts, logs and crash dumps as sensitive. Use distinct WebView2 profiles for accounts. Never serialize login cookies into app settings. Account labels are local identifiers and can reveal identity.
 
-Clear cache and clear cookies have different scopes. Clearing cookies can sign out every tab using the affected profile. Test with disposable accounts. Neither operation deletes remote conversation history. Downloads and user-saved screenshots can remain outside the profile. Temporary mode does not guarantee erasure of local files.
+Clear cache removes only WebView2 disk cache. Clear local storage removes localStorage for one profile. Clear Google cookies checks domain metadata in the chosen profile without reading cookie values and removes cookies for google.com, google.it and their subdomains. The full reset removes managed profile folders and app settings on restart. These commands require confirmation. Clearing cookies can sign out every tab using the affected profile. Test with disposable accounts. Neither operation deletes remote conversation history. Downloads and user-saved screenshots can remain outside the profile. Temporary mode does not guarantee erasure of local files.
 
 ## User-controlled access
 

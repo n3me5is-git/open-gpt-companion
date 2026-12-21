@@ -162,15 +162,20 @@ fn link(a: &AppHandle, id: &str) -> Option<String> {
 }
 fn snapshot(a: &AppHandle, s: &Session, i: usize) -> Value {
     let tabs=s.group(i).map(|t|{
-        let waiting = a.get_webview(&t.id).is_none() && t.initial.as_ref()
+        let view=a.get_webview(&t.id);
+        let location=view.as_ref().and_then(|v|v.url().ok());
+        let waiting = view.is_none() && t.initial.as_ref()
             .and_then(|u|u.parse().ok()).and_then(private_url).is_some();
-        let saved=!t.temporary&&(waiting || link(a,&t.id).is_some());
+        let saved=!t.temporary&&(waiting || location.clone().and_then(private_url).is_some());
         let it=s.prefs["language"]=="it";
         let title=match (t.temporary,saved,it){
           (true,_,true)=>"Temporanea",(true,_,false)=>"Temporary",
           (_,true,_)=>"Chat",(_,_,true)=>"Nuova chat",_=>"New chat"
         };
-        let caption = if waiting {
+        let domain=location
+            .filter(|url|url.host_str()!=Some("chatgpt.com") && browser::custom_url(url))
+            .and_then(|url|url.host_str().map(str::to_owned));
+        let caption = if domain.is_some(){domain}else if waiting {
             Some(format!("{} · {}", if it {"Salvata"} else {"Saved"}, t.account))
         } else { browser::title(&t.id).filter(|_| saved) };
         json!({"selectedIn":s.selected.iter().position(|v|v==&t.id).map(|p|NAMES[p]),"id":t.id,"account":t.account,"title":caption.as_deref().unwrap_or(title),"temporary":t.temporary,"saved":saved})
@@ -266,10 +271,10 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         }
         return Ok(report);
     }
-    if *diagnostics::DEMO && matches!(action, "cookies" | "cache" | "local-storage" | "factory-reset" | "delete" | "reference" | "codex" | "context") {
+    if *diagnostics::DEMO && matches!(action, "open-url" | "google-cookies" | "cookies" | "cache" | "local-storage" | "factory-reset" | "delete" | "reference" | "codex" | "context") {
         return Err("Unavailable in offline demo".into());
     }
-    if matches!(action,"cache"|"cookies"|"local-storage"|"factory-reset") && data["confirmed"]!=true {
+    if matches!(action,"cache"|"google-cookies"|"cookies"|"local-storage"|"factory-reset") && data["confirmed"]!=true {
         return Err("Confirmation required".into());
     }
     if action == "state" {
@@ -412,6 +417,17 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 browser::apply(a, &t.id, p);
             }
         }
+        "open-url" => {
+            let profile=data["account"].as_str().filter(|name|
+                s.prefs["accounts"].as_array().is_some_and(|list|list.iter().any(|v|v==*name))
+            ).ok_or("Unknown profile")?;
+            let u=data["url"].as_str().filter(|s|s.len()<=4096)
+                .and_then(|s|url::Url::parse(s.trim()).ok()).filter(browser::custom_url)
+                .ok_or(if it{"Indirizzo HTTPS non valido"}else{"Invalid HTTPS address"})?;
+            let profile=profile.to_owned();
+            s.add(i,false,Some((profile,u.to_string())));
+            draw=true;
+        }
         "switch-profile" => {
             s.switch_profile(i,&id,data["account"].as_str().ok_or("Missing profile")?)?;
             draw=true;
@@ -422,7 +438,8 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             persist(a, &s.prefs)?;
             shell::pin(a, win, on)
         }
-        "hide" => {
+        "minimize" if i==0 => window.minimize().map_err(|e|e.to_string())?,
+        "hide" | "minimize" => {
             window.hide().map_err(|e| e.to_string())?;
             shell::dock::undock(&window);
         }
@@ -454,11 +471,15 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             drop(guard);
             a.restart()
         }
-        "cookies" | "local-storage" => {
+        "cookies" | "local-storage" | "google-cookies" => {
             let profile=data["account"].as_str().filter(|name|
                 s.prefs["accounts"].as_array().is_some_and(|list|list.iter().any(|v|v==*name))
             ).ok_or("Unknown profile")?;
-            browser::clear(a,profile,if action=="cookies"{browser::DataKind::Cookies}else{browser::DataKind::LocalStorage})?
+            browser::clear(a,profile,match action{
+                "cookies"=>browser::DataKind::Cookies,
+                "google-cookies"=>browser::DataKind::Google,
+                _=>browser::DataKind::LocalStorage,
+            })?
         }
         "delete" => {
             if saved().is_some() {

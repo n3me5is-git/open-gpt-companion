@@ -33,7 +33,7 @@ fn permitted(win: &str, action: &str) -> bool {
     super::NAMES.contains(&win) && matches!(action,
         "nav-google" | "nav-auth" | "nav-return" | "nav-chat" | "nav-provider" | "nav-challenge" |
         "nav-other" | "auth-popup" | "other-popup" | "nav-denied" | "nav-rate-limit" |
-        "nav-client-error" | "nav-server-error" | "nav-finished" | "switch-profile" | "reset-size" |
+        "nav-client-error" | "nav-server-error" | "nav-finished" | "switch-profile" | "reset-size" | "minimize" |
         "new" | "temp" | "chat" | "select" | "next" | "previous" | "move" | "copy" |
         "close" | "pin" | "hide" | "shown" | "maximize" | "reload" | "settings" | "save" |
         "memory-low" | "memory-normal" | "back" | "forward" | "ready" | "toggle" | "focus" | "blur" | "transfer" | "global" | "tray" | "gesture")

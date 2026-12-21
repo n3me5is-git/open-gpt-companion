@@ -10,14 +10,14 @@ Settings → General has four independent options. All start off.
 
 - **Main companion position** pairs the first Companion with a resizable desktop window on the left or right. Set a preferred width of 360–720 logical pixels. Hide and reopen the Companion over the target to apply changes. The side panel uses at most 45% of that monitor’s work area. Very narrow displays fall back to free placement.
 - **Floating composer** visually separates the original ChatGPT editor from responses in both companions. It leaves the page’s input, attachment and voice handlers in place. Website changes may affect styling.
-- **Back and forward controls** use per-tab WebView2 history. Look in Tab actions on narrow windows or use the toolbar on wider screens. Navigating away may discard drafts.
+- **Back and forward controls** use per-tab WebView2 history. Look in Window menu on narrow windows or use the toolbar on wider screens. Navigating away may discard drafts.
 - **Save memory on inactive tabs** asks supported WebView2 runtimes to lower memory use on unselected tabs. It does not discard or reload them. The selected tabs of all three windows remain at normal priority.
 
 Docking does not reserve desktop space. A newly maximized foreground window on the same display can replace the paired window. Minimized windows stay minimized. Manually resizing the paired window cancels its automatic restoration. Fixed windows, owned dialogs and exclusive full-screen applications are outside the supported workflow. Elevated apps may refuse resizing. A forced termination can leave a paired window resized.
 
 ## Load with Context
 
-With two or more profiles, open a saved conversation, use ChatGPT’s Share dialog to review the audience and copy a shared link. In Tab actions → Load with Context, choose another profile, paste the link and open a new tab. Verify the destination profile is signed into the intended account. The selected profile name is a local label. ChatGPT controls access and continuation. A personal share link may be readable by anyone who obtains it. The app checks the link format but cannot verify that it represents the current conversation. No cookies are copied between profiles. The original stays open.
+With two or more profiles, open a saved conversation, use ChatGPT’s Share dialog to review the audience and copy a shared link. In Window menu → Load with Context, choose another profile, paste the link and open a new tab. Verify the destination profile is signed into the intended account. The selected profile name is a local label. ChatGPT controls access and continuation. A personal share link may be readable by anyone who obtains it. The app checks the link format but cannot verify that it represents the current conversation. No cookies are copied between profiles. The original stays open.
 
 [![Windows build](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml/badge.svg)](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml) · [MIT](LICENSE) · Windows x64 · English and Italian
 
@@ -70,6 +70,8 @@ Use the tray menu to access windows, profiles and settings. Enable **Start with 
 Choose a default profile in **Settings → Accounts** for new tabs. Right-click a tab → **Switch profile** to start a fresh chat in that slot without changing other tabs. Save drafts first. Temporary chats cannot be recovered. Tabs in one profile share browser data. Use **Load with Context** for an explicit handoff via a shared link.
 
 **Advanced → Browsing data** asks for confirmation before every operation. Disk cache clearing covers every configured profile and preserves cookies. Cookie removal and localStorage removal are separate, per-profile operations. Open sites may recreate storage. Reset restarts the app, removes local profiles, settings, tab history, window positions, diagnostics and cached updates, and turns off startup. Saved chats on ChatGPT and files downloaded outside the app remain intact.
+
+**Clear Google cookies** targets google.com and google.it and their subdomains in one profile. Other Google services may sign out. ChatGPT cookies remain. Use **Advanced → Open a website** to open a trusted HTTPS URL in a selected profile. Normal navigation stays on the original origin or the built-in service allowlist. External sites are excluded from tab restoration.
 
 The window menu and tab context menus are native Windows popups. Copy is available only for saved chats. Light is the initial theme. ChatGPT theme synchronization is best effort. The web language preference and app language are independent. ChatGPT may override the browser preference.
 

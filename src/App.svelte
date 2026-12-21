@@ -8,6 +8,7 @@
  import Pin from '@lucide/svelte/icons/pin'
  import PinOff from '@lucide/svelte/icons/pin-off'
  import X from '@lucide/svelte/icons/x'
+ import Minus from '@lucide/svelte/icons/minus'
  import Square from '@lucide/svelte/icons/square'
  import Ellipsis from '@lucide/svelte/icons/ellipsis'
  import MessageCircleDashed from '@lucide/svelte/icons/message-circle-dashed'
@@ -145,7 +146,9 @@
  })
   let changeTab=$state('')
  const target=$derived(snapshot?.tabs.find(v=>v.id===changeTab))
- const clearActions=['cache','cookies','local-storage','factory-reset']
+ let urlField=$state('')
+ let urlProfile=$state('')
+ const clearActions=['cache','google-cookies','cookies','local-storage','factory-reset']
  function cancelConfirmation(){
   if(panel==='confirm')void show('')
   else pending=''
@@ -223,12 +226,14 @@
   if(groups.includes(next)&&!draft){
    original=JSON.stringify(snapshot.settings)
    draft=JSON.parse(original)
+   urlProfile=active?.account??snapshot.settings.account
+   urlField=''
    account=''
   }
   if(next!=='context')shared=''
   query=''
   panel=next
-  if(!next){report='';draft=undefined;returnFocus?.focus()}
+  if(!next){urlField='';report='';draft=undefined;returnFocus?.focus()}
   else {await tick();document.querySelector<HTMLElement>(next==='tabs'?'#find-tab':'section h1')?.focus()}
  }
  async function act(action:string,data:object={}){
@@ -314,6 +319,7 @@
   {/if}
   <button title={label('actions')} onclick={e=>popup(e)}><Ellipsis/></button>
   <button class="wide" title={label('settings')} onclick={()=>show('general')}><Settings2/></button>
+  <button title={label('minimize')} onclick={()=>act('minimize')}><Minus/></button>
   <button class="wide" title={label('maximize')} onclick={()=>act('maximize')}><Square/></button>
   <button class="exit" title={label('hide')} onclick={()=>act('hide')}><X/></button>
  {/if}
@@ -345,6 +351,8 @@
     <p>{t('Restart and erase all local profiles, sign-ins, tabs, drafts, settings, custom code and diagnostics. Temporary chats will be lost. Chats saved on ChatGPT are unaffected. This cannot be undone.','Riavvia ed elimina tutti i profili locali, accessi, schede, bozze, impostazioni, codice personalizzato e diagnostica. Perderai le chat temporanee. Le chat salvate su ChatGPT restano disponibili. Operazione irreversibile.')}</p>
    {:else if pending==='local-storage'}
     <p>{cookieTarget} · {t('Remove localStorage for all sites in this profile. Local preferences and drafts may be lost. Cookies are kept.','Elimina il localStorage di tutti i siti del profilo. Potresti perdere preferenze e bozze locali. I cookie restano invariati.')}</p>
+   {:else if pending==='google-cookies'}
+    <p>{cookieTarget} · {t('Remove cookies from google.com and google.it, including all subdomains. Google services may sign out. ChatGPT cookies are kept.','Elimina i cookie di google.com e google.it, inclusi i sottodomini. I servizi Google potrebbero disconnettersi. I cookie di ChatGPT restano invariati.')}</p>
    {:else if pending==='cookies'}
     <p>{t('This signs out every tab using','Disconnette tutte le schede di')} {cookieTarget}.</p>
    {:else if pending==='cache'}
@@ -429,10 +437,22 @@
      <button class="primary" disabled={dirty||busy||checking} onclick={proposeUpdate}>{t('Update','Aggiorna')} · {snapshot.available}</button>
      {#if dirty}<p>{t('Save settings before updating.','Salva le impostazioni prima di aggiornare.')}</p>{/if}
     {:else if checked}<p role="status">{t('No newer stable release.','Nessuna versione stabile più recente.')}</p>{/if}
+    <h2>{t('Open a website','Apri un sito')}</h2>
+    <p>{t('Only open trusted HTTPS addresses. The site uses the selected profile.','Apri solo indirizzi HTTPS affidabili. Il sito usa il profilo selezionato.')}</p>
+    <label>{t('Profile','Profilo')}<select bind:value={urlProfile}>{#each snapshot.settings.accounts as profile}<option>{profile}</option>{/each}</select></label>
+    <form onsubmit={e=>{
+      e.preventDefault()
+      if(!dirty&&!snapshot?.demo&&urlField.trim())void act('open-url',{url:urlField.trim(),account:urlProfile})
+    }}>
+     <input type="url" aria-label="URL" placeholder="https://…" autocomplete="off" spellcheck="false" maxlength="4096" pattern="https://.+" required bind:value={urlField}/>
+     <button disabled={busy||dirty||snapshot.demo||!urlField.trim()}>{t('Open in new tab','Apri in nuova scheda')}</button>
+    </form>
+    {#if dirty}<p>{t('Save settings before opening a website.','Salva le impostazioni prima di aprire un sito.')}</p>{/if}
     <h2>{t('Browsing data','Dati di navigazione')}</h2>
     <button class="line" disabled={snapshot.demo} onclick={()=>act('cache')}>{label('cache')}</button>
     {#each snapshot.settings.accounts as profile}
      <button class="line" disabled={snapshot.demo} onclick={()=>{cookieTarget=profile;void act('local-storage')}}>{label('local-storage')} · {profile}</button>
+     <button class="line" disabled={snapshot.demo} onclick={()=>{cookieTarget=profile;void act('google-cookies')}}>{label('google-cookies')} · {profile}</button>
      <button class="line danger" disabled={snapshot.demo} onclick={()=>{cookieTarget=profile;void act('cookies')}}>{label('cookies')} · {profile}</button>
     {/each}
     <button class="line danger" disabled={snapshot.demo} onclick={()=>act('factory-reset')}>{label('factory-reset')}</button>
