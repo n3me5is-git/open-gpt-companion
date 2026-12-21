@@ -68,6 +68,37 @@ impl Session {
         }
         Ok(())
     }
+    fn other_viewer(&self,i:usize,id:&str,visible:&[bool;3])->Option<usize>{
+        if i==0 || id.is_empty(){return None}
+        let other=3-i;
+        (visible[other] && self.selected[other]==id).then_some(other)
+    }
+
+    // Return the window to hide. A hidden Companion needs no replacement tab
+    // until it is shown again. Never steal the other visible editor.
+    fn close_tab(&mut self,index:usize,visible:&[bool;3])->Option<usize>{
+        let tab=self.tabs.remove(index);
+        let owner=self.selected.iter().position(|key|key==&tab.id)?;
+        self.selected[owner].clear();
+        if owner!=0 {
+            let other=3-owner;
+            let reserved=self.group(owner).any(|t|t.id==self.selected[other]);
+            let count=self.group(owner).count();
+            if !visible[owner] && count>0 {return None}
+            if count==1 && reserved && visible[other] {
+                return Some(owner);
+            }
+            if count==1 && reserved && self.prefs["newOnClose"]!=true {
+                self.selected[other].clear();
+            }
+        }
+        if self.prefs["newOnClose"]==true {
+            self.add(owner,self.prefs["temporary"]==true,None);
+        } else {
+            self.ensure(owner);
+        }
+        None
+    }
     fn ensure(&mut self, i: usize) {
         if self.group(i).any(|t| t.id == self.selected[i]) {
             return;
@@ -223,6 +254,25 @@ fn render(a: &AppHandle, s: &Session, old: &Session, focus: usize) -> Result<(),
     }
     Ok(())
 }
+fn visibility(a:&AppHandle)->[bool;3]{
+    NAMES.map(|name|a.get_window(name).is_some_and(|w|
+        w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false)))
+}
+
+fn confirm_other(w:&tauri::Window,other:usize,it:bool)->Result<bool,String>{
+    use windows_sys::Win32::UI::WindowsAndMessaging::*;
+    let name=if other==1{"Companion Main"}else{"Companion Twice"};
+    let message=if it {
+        format!("Vuoi chiudere la scheda visualizzata in {name}?")
+    }else{
+        format!("Close the tab currently displayed in {name}?")
+    };
+    let text:Vec<_>=message.encode_utf16().chain([0]).collect();
+    let hwnd=w.hwnd().map_err(|e|e.to_string())?;
+    Ok(unsafe{MessageBoxW(hwnd.0,text.as_ptr(),windows_sys::w!("Open GPT Companion"),
+        MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)==IDYES})
+}
+
 fn confirm(it: bool) -> bool {
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
     let text = if it {
@@ -284,6 +334,19 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
     if NAMES.contains(&action) {
         shell::toggle(a, action, true);
         return run(a, win, "state", json!({}));
+    }
+    // Do not block a second window's commands while the question is open.
+    let mut approved=None;
+    if action=="close" && i!=0 {
+        let before=state.0.lock().unwrap().clone();
+        let key=data["id"].as_str().unwrap_or(&before.selected[i]);
+        if let Some(other)=before.other_viewer(i,key,&visibility(a)){
+            let parent=a.get_window(win).ok_or("Window unavailable")?;
+            if !confirm_other(&parent,other,before.prefs["language"]=="it")? {
+                return run(a,win,"state",json!({}));
+            }
+            approved=Some((other,key.to_owned()));
+        }
     }
     let guard = state.1.lock().unwrap();
     let old = state.0.lock().unwrap().clone();
@@ -358,7 +421,18 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 .position(|t| t.id == id && t.companion == (i != 0))
                 .ok_or("Unknown tab")?;
             if action == "close" {
-                s.tabs.remove(index);
+                let visible=visibility(a);
+                let viewer=s.other_viewer(i,&id,&visible).map(|other|(other,id.clone()));
+                if viewer!=approved {
+                    return Ok(snapshot(a,&old,i));
+                }
+                if let Some(owner)=s.close_tab(index,&visible){
+                    let closing=a.get_window(NAMES[owner]).ok_or("Window unavailable")?;
+                    closing.hide().map_err(|e|e.to_string())?;
+                    shell::dock::undock(&closing);
+                } else {
+                    draw=s.selected!=old.selected;
+                }
             } else {
                 focus = NAMES
                     .iter()
@@ -382,11 +456,11 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 }
             }
             for j in 0..3 {
-                if old.selected[j] == id && action != "copy" {
+                if old.selected[j] == id && action == "move" {
                     s.ensure(j)
                 }
             }
-            draw = true;
+            if action!="close" {draw=true}
         }
 
         "save" => {
@@ -561,7 +635,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         }
     }
     *state.0.lock().unwrap() = s.clone();
-    if draw || action=="reorder" || action=="save" {session::changed(a)}
+    if draw || action=="close" || action=="reorder" || action=="save" {session::changed(a)}
     drop(guard);
     if action == "shown" {
         browser::shown(a, &s.selected[i]);
@@ -616,7 +690,7 @@ fn main() {
             if !*diagnostics::DEMO {
                 storage::finish_reset(app.handle())?;
             }
-            let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"nnSeconds":3,"temporary":false,
+            let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"nnSeconds":3,"newOnClose":false,"temporary":false,
               "pins":[true,true],"nn":true,"hotkey":"Alt+Space","autostart":false,"clickMain":false,
               "checkUpdates":true,"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
@@ -654,6 +728,69 @@ fn main() {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn closing_a_pair_hides_only_its_viewer_even_after_swap(){
+        for owner in [1,2]{
+            let mut s=super::Session::default();
+            s.prefs=serde_json::json!({"newOnClose":true,"temporary":true});
+            s.ensure(1);
+            s.ensure(2);
+            s.select(1,s.selected[2].clone());
+            let other=3-owner;
+            let keep=s.selected[other].clone();
+            let id=s.selected[owner].clone();
+            let both=[true,true,true];
+            assert_eq!(s.other_viewer(other,&id,&both),Some(owner));
+            assert_eq!(s.other_viewer(owner,&id,&both),None);
+            let index=s.tabs.iter().position(|t|t.id==id).unwrap();
+            assert_eq!(s.close_tab(index,&both),Some(owner));
+            assert_eq!(s.tabs.len(),1);
+            assert_eq!(s.selected[other],keep);
+            assert!(s.selected[owner].is_empty());
+            s.ensure(owner);
+            assert_eq!(s.tabs.len(),2);
+            assert_ne!(s.selected[owner],keep);
+            assert!(s.tabs[1].temporary);
+        }
+    }
+    #[test]
+    fn closing_with_one_visible_companion_reuses_hidden_tab(){
+        let mut s=super::Session::default();
+        s.ensure(1);
+        s.ensure(2);
+        let visible=[true,true,false];
+        let keep=s.selected[2].clone();
+        assert_eq!(s.other_viewer(1,&keep,&visible),None);
+        assert_eq!(s.close_tab(0,&visible),None);
+        assert_eq!(s.selected[1],keep);
+        assert!(s.selected[2].is_empty());
+        assert_eq!(s.tabs.len(),1);
+        s.close_tab(0,&visible);
+        assert_eq!(s.tabs.len(),1);
+        assert_ne!(s.selected[1],keep);
+    }
+    #[test]
+    fn close_preference_respects_background_and_temporary_mode(){
+        for win in [0,1,2]{
+            for new in [true,false]{
+                let mut s=super::Session::default();
+                s.prefs=serde_json::json!({"newOnClose":new,"temporary":true});
+                if win!=0{s.ensure(3-win)}
+                s.add(win,false,None);
+                let spare=s.selected[win].clone();
+                s.add(win,false,None);
+                s.add(win,false,None);
+                let before=s.selected.clone();
+                let visible=[true;3];
+                s.close_tab(s.tabs.len()-2,&visible);
+                assert_eq!(before,s.selected);
+                assert_eq!(s.close_tab(s.tabs.len()-1,&visible),None);
+                assert_eq!(s.selected[win]==spare,!new);
+                assert_eq!(s.tabs.last().unwrap().temporary,new);
+                if win!=0{assert_eq!(s.selected[3-win],before[3-win]);}
+            }
+        }
+    }
     #[test]
     fn switch_only_one_companion_profile(){
         let mut s=super::Session{prefs:serde_json::json!({"accounts":["Home","Work"],"account":"Home"}),..Default::default()};

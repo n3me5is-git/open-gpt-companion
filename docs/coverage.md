@@ -2,6 +2,14 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## 0.1.5 development
+
+| Feature | First review | Second review | Automated coverage | Remaining checks |
+| --- | --- | --- | --- | --- |
+| Companion close | Confirm the other visible viewer | Revalidate after dialog, hide and undock owner | Rust swap, hidden peer and reopen | Native dialog and window visibility |
+| Active tab fallback | Prefer existing tab unless configured | Background isolation and temporary defaults | Rust in all three windows, Edge preference round trip | Live drafts |
+| Worldwide Google cookie scope | Offline published domain set | Exact suffix boundary, no values inspected | Rust regional and unrelated host fixtures | Disposable signed-in profile |
+
 ## 0.1.4 development
 
 [Windows build 8698633](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50864548465) passed 19 Rust tests, two model tests, three packaging tests, one Python distribution test and Edge smoke checks at 340 and 960 pixels. Svelte reported zero errors and warnings.

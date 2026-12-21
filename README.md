@@ -61,6 +61,10 @@ Stable installers will appear under [Releases](https://github.com/n3me5is-git/op
 | Copy a saved chat | Open its private URL in the same profile. Drafts and scroll positions are independent. |
 | Close a companion tab | Remove it from both companion tab strips. A separate copy in the main window stays open. |
 
+When both Companions show the only two tabs, closing one hides its window and leaves the other tab running. Closing a tab shown in the other visible Companion asks for confirmation. Reopening the hidden Companion creates a tab if there is no spare.
+
+**Settings → General → After closing the active tab** selects another tab by default or starts a new chat using the default profile and temporary mode preference. Closing an unselected background tab keeps the current selection. The two-window rule takes priority over this setting.
+
 Use **+** for a new conversation. The last tab is replaced automatically. The main window has its own tabs. Each companion remembers its position and pin state. Inside the app, key assignments are listed under **Settings → Shortcuts**. Choose another global binding if Windows or another app has already registered it.
 
 Use the tray menu to access windows, profiles and settings. Enable **Start with Windows** to start in the tray. Closing a window hides it. Quit ends the process. Save important work before reloading or quitting.
@@ -71,7 +75,7 @@ Choose a default profile in **Settings → Accounts** for new tabs. Right-click 
 
 **Advanced → Browsing data** asks for confirmation before every operation. Disk cache clearing covers every configured profile and preserves cookies. Cookie removal and localStorage removal are separate, per-profile operations. Open sites may recreate storage. Reset restarts the app, removes local profiles, settings, tab history, window positions, diagnostics and cached updates, and turns off startup. Saved chats on ChatGPT and files downloaded outside the app remain intact.
 
-**Clear Google cookies** targets google.com and google.it and their subdomains in one profile. Other Google services may sign out. ChatGPT cookies remain. Use **Advanced → Open a website** to open a trusted HTTPS URL in a selected profile. Normal navigation stays on the original origin or the built-in service allowlist. External sites are excluded from tab restoration.
+**Clear Google cookies** targets the 187 [Google domains](https://www.google.com/supported_domains) bundled with this build and their subdomains in one profile. Other Google services may sign out. ChatGPT cookies remain. Use **Advanced → Open a website** to open a trusted HTTPS URL in a selected profile. Normal navigation stays on the original origin or the built-in service allowlist. External sites are excluded from tab restoration.
 
 The window menu and tab context menus are native Windows popups. Copy is available only for saved chats. Light is the initial theme. ChatGPT theme synchronization is best effort. The web language preference and app language are independent. ChatGPT may override the browser preference.
 

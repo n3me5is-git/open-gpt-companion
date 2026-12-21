@@ -10,7 +10,7 @@ try {
   page.on('pageerror',console.error)
   await page.route('http://localhost/**',route=>route.fulfill({path:resolve('dist','.'+(new URL(route.request().url()).pathname.replace(/^\/$/,'/index.html')))}))
   await page.addInitScript(()=>{
-   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.4',settings:{restore:true,duplicateSaved:false,checkUpdates:true,language:'en',webLanguage:'en-US',dark:false,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
+   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.5',settings:{restore:true,duplicateSaved:false,checkUpdates:true,language:'en',webLanguage:'en-US',dark:false,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,data})=>{
     if(cmd!=='dispatch')return 1
     if(action==='popup')return new Promise(resolve=>{
@@ -150,6 +150,9 @@ try {
   await expect(page.getByTitle('Work · Shared')).toHaveCount(1)
   await page.getByTitle('Window menu').click()
   await page.getByText('Settings',{exact:true}).click()
+  const onClose=page.getByLabel('After closing the active tab')
+  await expect(onClose).toHaveValue('switch')
+  await onClose.selectOption('new')
   await page.getByLabel('Main companion position').selectOption('right')
   await expect(page.getByRole('slider')).toHaveValue('420')
   await page.getByLabel('Floating composer in companions').check()
@@ -165,6 +168,7 @@ try {
   await page.getByTitle('Menu finestra').click()
   await expect(page.locator('#popup').getByText('Indietro')).toBeVisible()
   await page.locator('#popup').getByText('Impostazioni',{exact:true}).click()
+  await expect(page.getByLabel('Alla chiusura della scheda attiva')).toHaveValue('new')
   await page.getByRole('button',{name:'Avanzate',exact:true}).click()
   await page.getByLabel('URL',{exact:true}).fill('https://example.org/')
   await page.getByText('Apri in nuova scheda',{exact:true}).click()

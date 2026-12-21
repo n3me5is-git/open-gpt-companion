@@ -352,7 +352,7 @@
    {:else if pending==='local-storage'}
     <p>{cookieTarget} · {t('Remove localStorage for all sites in this profile. Local preferences and drafts may be lost. Cookies are kept.','Elimina il localStorage di tutti i siti del profilo. Potresti perdere preferenze e bozze locali. I cookie restano invariati.')}</p>
    {:else if pending==='google-cookies'}
-    <p>{cookieTarget} · {t('Remove cookies from google.com and google.it, including all subdomains. Google services may sign out. ChatGPT cookies are kept.','Elimina i cookie di google.com e google.it, inclusi i sottodomini. I servizi Google potrebbero disconnettersi. I cookie di ChatGPT restano invariati.')}</p>
+    <p>{cookieTarget} · {t('Remove cookies from all supported Google domains worldwide, including subdomains. Google services may sign out. ChatGPT cookies are kept.','Elimina i cookie di tutti i domini Google supportati nel mondo, inclusi i sottodomini. I servizi Google potrebbero disconnettersi. I cookie di ChatGPT restano invariati.')}</p>
    {:else if pending==='cookies'}
     <p>{t('This signs out every tab using','Disconnette tutte le schede di')} {cookieTarget}.</p>
    {:else if pending==='cache'}
@@ -379,6 +379,13 @@
     <div class="row">{t('Theme','Tema')}<div><button aria-pressed={!draft.dark} onclick={()=>draft!.dark=false}><Sun/>{t('Light','Chiaro')}</button><button aria-pressed={draft.dark} onclick={()=>draft!.dark=true}><Moon/>{t('Dark','Scuro')}</button></div></div>
     <label>{t('Allow independent views of saved chats in both companions','Consenti viste indipendenti delle chat salvate nelle due Companion')}<input type="checkbox" bind:checked={draft.duplicateSaved}/></label>
     <label>{t('New chats are temporary by default','Nuove chat temporanee per impostazione predefinita')}<input type="checkbox" bind:checked={draft.temporary}/></label>
+    <label>{t('After closing the active tab','Alla chiusura della scheda attiva')}
+     <select value={draft.newOnClose===true?'new':'switch'} onchange={e=>draft!.newOnClose=e.currentTarget.value==='new'}>
+      <option value="switch">{t('Switch to another tab','Passa a un’altra scheda')}</option>
+      <option value="new">{t('Open a new chat','Apri una nuova chat')}</option>
+     </select>
+    </label>
+    <p>{t('With two tabs and both Companions open, closing a tab hides its Companion. New chats follow the temporary chat preference.','Con due schede ed entrambe le Companion aperte, chiudere una scheda nasconde la sua Companion. Le nuove chat seguono la preferenza per le chat temporanee.')}</p>
     <label>{t('Restore saved tabs on startup','Ripristina schede salvate all’avvio')}<input type="checkbox" bind:checked={draft.restore}/></label>
     <p>{t('Stores private chat URLs and profiles locally. Turn off and save to clear this list. Temporary chats and drafts are excluded.','Salva sul dispositivo gli URL privati e i profili. Disattiva e salva per eliminare l’elenco. Chat temporanee e bozze sono escluse.')}</p>
     <label>{t('Start with Windows in the tray','Avvia con Windows nell’area di notifica')}<input type="checkbox" disabled={snapshot.demo||snapshot.installation==='portable'} bind:checked={draft.autostart}/></label>
