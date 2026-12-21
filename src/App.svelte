@@ -328,7 +328,16 @@
  function key(e:KeyboardEvent){
   if(recording&&draft){
    e.preventDefault()
-   if(e.key==='Escape'){recording='';return}
+   if(e.key==='Escape'){recording='';showError('');return}
+   if(recording==='double-tap'){
+    if(e.repeat||e.isComposing)return
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.length!==1||!/[\p{L}\p{N}\p{P}\p{S}]/u.test(e.key)){
+     showError(t('Press one character without modifiers. Escape cancels.','Premi un carattere senza modificatori. Esc annulla.'))
+     return
+    }
+    draft.nnKey=e.key.replace(/[A-Z]/,c=>c.toLowerCase())
+    recording='';showError('');return
+   }
    const value=chord(e)
    if(!value||e.repeat)return
    if(recording==='global'){
@@ -544,13 +553,15 @@
     {#if snapshot.hotkeyReady===false&&snapshot.settings.hotkey}
      <p role="alert">{t('The system could not register the global shortcut. Another app may be using it. Choose a different combination or quit the other app and restart Companion.','Il sistema non ha registrato la scorciatoia globale. Potrebbe usarla un’altra app. Cambia combinazione oppure chiudi l’altra app e riavvia Companion.')}</p>
     {/if}
-    <label>{t('Double-tap a key for a new tab after opening a Companion','Doppio tocco per una nuova scheda dopo la comparsa di una Companion')}<input type="checkbox" bind:checked={draft.nn}/></label>
+    <label>{t('Double-tap a key for a new tab after opening a Companion','Doppio tocco per una nuova scheda dopo la comparsa di una Companion')}<input type="checkbox" bind:checked={draft.nn} onchange={()=>{if(recording==='double-tap')recording=''}}/></label>
     {#if draft.nn}
-     <label>{t('Double-tap key','Tasto da premere due volte')}
-      <select bind:value={draft.nnKey}>{#each Array.from('abcdefghijklmnopqrstuvwxyz0123456789') as letter}
-       <option value={letter}>{letter.toUpperCase()} · {letter.toUpperCase()}</option>
-      {/each}</select>
-     </label>
+     <div class="row">{t('Double-tap key','Tasto da premere due volte')}
+      <button class="key" aria-label={t('Double-tap key','Tasto da premere due volte')} aria-pressed={recording==='double-tap'}
+       title={t('Press one character without modifiers. Escape cancels.','Premi un carattere senza modificatori. Esc annulla.')}
+       onclick={()=>recording=recording==='double-tap'?'':'double-tap'}>
+       {recording==='double-tap'?t('Press keys…','Premi i tasti…'):Array(2).fill((draft.nnKey||'n').toUpperCase()).join(' ')}
+      </button>
+     </div>
      <label>{t('Time window (seconds)','Intervallo (secondi)')}<select value={draft.nnSeconds??3} onchange={e=>draft!.nnSeconds=Number(e.currentTarget.value)}>{#each [1,2,3,4,5,6,7,8] as n}<option value={n}>{n}</option>{/each}</select></label>{/if}
     {#if draft.secondEnabled!==false}<p>{t('Select a key binding and press the new combination. Escape cancels. Tap the final key twice for Companion Twice.','Seleziona un comando e premi la nuova combinazione. Esc annulla. Premi due volte il tasto finale per Companion Twice.')}</p>{/if}
     {#each ['global',...new Set([...local,...Object.keys(draft.shortcuts)])] as k}

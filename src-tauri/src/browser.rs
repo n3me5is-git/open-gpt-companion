@@ -485,11 +485,20 @@ pub fn delete(app: &AppHandle, id: &str) {
         }
     }
 }
+// Serialize the character as a JS string literal, including quotes and backslashes.
+fn gesture_literal(value:Option<&str>)->String{
+    let key=value.and_then(|s|{
+        let mut chars=s.chars();
+        let c=chars.next()?;
+        (chars.next().is_none() && c.len_utf16()==1 && !c.is_control() && !c.is_whitespace()).then_some(c.to_ascii_lowercase())
+    }).unwrap_or('n');
+    serde_json::json!(key).to_string()
+}
 pub fn shown(app: &AppHandle, id: &str) {
     let Some(v) = app.get_webview(id) else { return };
     let win = v.window().label().to_string();
     let prefs=crate::settings(app);
-    let gesture=prefs["nnKey"].as_str().filter(|v|v.len()==1 && v.as_bytes()[0].is_ascii_alphanumeric()).unwrap_or("n").to_ascii_lowercase();
+    let gesture=gesture_literal(prefs["nnKey"].as_str());
     if win == "main" || prefs["nn"] != true {
         return;
     }
@@ -509,7 +518,7 @@ pub fn shown(app: &AppHandle, id: &str) {
             // A navigation can replace the document before the editor mounts.
             // Reinstall only in a fresh document, within the original time budget.
             let install=if arm && elapsed<duration {
-                format!("if(!window.__ogcShow||window.__ogcShow<{generation}){{window.__ogcShow={generation};const duration={};const gestureKey='{gesture}';(()=>{{{}\n}})()}}",duration-elapsed,include_str!("browser/gesture.js"))
+                format!("if(!window.__ogcShow||window.__ogcShow<{generation}){{window.__ogcShow={generation};const duration={};const gestureKey={gesture};(()=>{{{}\n}})()}}",duration-elapsed,include_str!("browser/gesture.js"))
             }else{String::new()};
             let script=format!(r#"(()=>{{
                 if(self!==top||(!{}&&(location.origin!=='https://chatgpt.com'||/^\/(auth|login|signup|oauth|api)(\/|$)/i.test(location.pathname))))return null;
@@ -536,6 +545,14 @@ pub fn shown(app: &AppHandle, id: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn gesture_accepts_single_characters_and_quotes_them(){
+        for c in [".",",",";","'","\"","\\","è","1"]{
+            assert_eq!(gesture_literal(Some(c)),serde_json::json!(c).to_string());
+        }
+        assert_eq!(gesture_literal(Some("Q")),r#""q""#);
+        for bad in [None,Some(""),Some(".."),Some(" "),Some("\n"),Some("Enter"),Some("';alert(1)")]{assert_eq!(gesture_literal(bad),r#""n""#)}
+    }
     #[test]
     fn provider_windows_are_strictly_scoped(){
         for (url,expected) in [

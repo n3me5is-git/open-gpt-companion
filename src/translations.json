@@ -584,6 +584,7 @@
     "Raccourci global",
     "Atalho global"
   ],
+  "Press one character without modifiers. Escape cancels.": ["Pulsa un carácter sin modificadores. Esc cancela.","Ein Zeichen ohne Zusatztasten drücken. Esc bricht ab.","Appuyez sur un caractère sans modificateur. Échap annule.","Pressione um caractere sem modificadores. Esc cancela."],
   "Press keys…": [
     "Pulsa teclas…",
     "Tasten drücken…",

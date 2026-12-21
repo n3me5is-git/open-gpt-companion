@@ -30,7 +30,7 @@ This independent desktop client uses the ChatGPT website. It is not affiliated w
 3. Pick a different chat in each window. Both Companions share a tab strip and remember separate selections. Selecting the other window’s active tab swaps the two views. For saved chats you can optionally open independent views instead.
 4. Right-click a tab and choose **Move to Main Window** to continue on a larger canvas. A move keeps the live page, including a temporary chat. **Copy** opens a separate view of a saved chat.
 
-For a fresh question without disturbing the current tab, tap <kbd>N</kbd> twice in an empty composer within three seconds of opening a Companion. Change the key, time window and global shortcut in **Settings → Shortcuts**. On macOS and Linux the default shortcut also includes Shift.
+For a fresh question without disturbing the current tab, tap <kbd>N</kbd> twice in an empty composer within three seconds of opening a Companion. To use two periods instead, open **Settings → Shortcuts**, click **Double-tap key**, press <kbd>.</kbd> once and save. Tap the chosen character twice within 380 milliseconds. A single tap or typing in an existing draft leaves your text intact. On macOS and Linux the default shortcut also includes Shift.
 
 ## More ways to work
 
@@ -137,7 +137,7 @@ Stop active calls or recordings and reload the affected tabs after saving drafts
 | --- | --- |
 | Press Alt + Space | Show or hide Companion Main. An unpinned window in the background comes forward. |
 | Hold Alt and tap Space twice quickly | Toggle Companion Twice without toggling the first window. |
-| Press N twice just after opening a companion | Use a rapid double tap in an empty composer. Settings → Shortcuts lets you choose any letter A–Z or digit 0–9, set the activation window (1–8 seconds, default 3) or turn the gesture off. |
+| Press N twice just after opening a companion | Use a rapid double tap in an empty composer. Settings → Shortcuts lets you click **Double-tap key** and press a single unmodified character such as a period (.), comma or letter, set the activation window (1–8 seconds, default 3) or turn the gesture off. |
 | Select a tab already visible in the other companion | Swap selections. For saved chats you can enable independent views. |
 | Use the tab menu to move a chat | Transfer the live page between the main window and a companion. |
 | Copy a saved chat | Open its private URL in the same profile. Drafts and scroll positions are independent. |
