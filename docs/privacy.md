@@ -21,4 +21,6 @@ Clear cache and clear cookies have different scopes. Clearing cookies can sign o
 
 Use fictional accounts, generated fixtures and placeholder conversation IDs. Do not upload captured HTML, browser profiles, cookies, tokens, private URLs, screenshots of real chats, clipboard dumps or raw traces. Inspect logs and issue attachments before sharing. Reproduce sensitive failures with a synthetic page. Report security issues privately to the maintainer and omit secrets.
 
-The Windows artifact allowlist consists of the NSIS installer and SHA256SUMS.txt. Inspect the bundled resources separately before publication. A checksum detects changed bytes but cannot identify the publisher.
+An update check contacts api.github.com with the client version, without account data or conversation links. The startup check can be disabled. Installation requires a separate user action. The portable Data folder contains sensitive local state. WebView2 logins can be tied to the Windows profile and might require a new sign-in on another PC.
+
+The Windows artifact allowlist consists of both NSIS installers, the portable ZIP and SHA256SUMS.txt. Inspect the bundled resources separately before publication. A checksum detects changed bytes but cannot identify the publisher.

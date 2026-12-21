@@ -63,8 +63,11 @@ pub fn check(app:&AppHandle)->Result<()> {
     let _=app.emit("refresh",());
     Ok(())
 }
+fn digest(bytes:&[u8])->String {
+    Sha256::digest(bytes).iter().map(|b|format!("{b:02x}")).collect()
+}
 fn verified(a:&Asset,bytes:&[u8])->bool{
-    a.size==bytes.len() as u64 && format!("{:x}",Sha256::digest(bytes))==a.digest
+    a.size==bytes.len() as u64 && digest(bytes)==a.digest
 }
 fn unpack(bytes:Vec<u8>)->Result<Vec<u8>>{
     let mut zip=zip::ZipArchive::new(Cursor::new(bytes)).map_err(|_|BAD)?;
@@ -140,10 +143,11 @@ mod tests{
     use serde_json::json;
     #[test]
     fn restrict_release_and_package(){
+        assert_eq!(digest(b"abc"),"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
         let bytes=[42u8;123];
         let name="Open-GPT-Companion-v99.0.0-x64-setup.exe";
         let mut r=json!({"tag_name":"v99.0.0","prerelease":false,"draft":false,"assets":[{
-            "name":name,"size":123,"state":"uploaded","digest":format!("sha256:{:x}",Sha256::digest(bytes)),
+            "name":name,"size":123,"state":"uploaded","digest":format!("sha256:{}",digest(&bytes)),
             "browser_download_url":format!("https://github.com/{REPO}/releases/download/v99.0.0/{name}")
         }]});
         let a=release(&r,"personal").unwrap().unwrap();

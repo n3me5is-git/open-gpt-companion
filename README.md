@@ -25,6 +25,22 @@ Keep ChatGPT Web nearby while you work. Bring up a floating window, ask a quick 
 
 This independent desktop client uses the ChatGPT website. It is not affiliated with or endorsed by OpenAI. You sign in on the website. No API key is required. Feature availability depends on your account and the web service.
 
+## Windows packages
+
+| File ending | Use |
+| --- | --- |
+| `-x64-setup.exe` | Recommended personal setup. Defaults to LocalAppData without administrator access. |
+| `-x64-all-users-setup.exe` | Installs in Program Files for all users. Requires administrator permission. Each user controls startup separately in Settings. |
+| `-x64-portable.zip` | Extract to a writable folder and run Open-GPT-Companion-Portable.exe. Keep the executable name and the Data folder together. Requires WebView2. |
+
+Setup offers a destination and desktop shortcut. Personal setup can enable tray startup on first installation. Existing personal installations can be updated in place. To switch scopes, quit the app, uninstall the previous scope with data removal unchecked, and install the new one. Confirm each Windows account has removed its personal installation before deploying system-wide. Removing data is optional and applies to the uninstalling profile. Portable mode leaves the Windows startup setting alone and skips jump-list registration.
+
+### Updating
+
+Settings → Advanced includes a manual check and an optional startup check, enabled by default. A newer stable GitHub release adds an update arrow to the toolbar. Review the version, save any drafts and confirm **Update and restart** to download the matching package. A personal installation stays personal. A machine installation prompts for elevation. Portable updates replace the executable and keep Data. If a replacement fails, close all copies and extract the new ZIP over the old folder. Keep the Data folder private.
+
+Updates use GitHub’s release API and SHA-256 asset digest over HTTPS. This trusts the repository and GitHub. Packages lack an independent publisher signature. Only stable releases qualify. Development builds in Actions are excluded.
+
 ## Install a development build
 
 1. On Windows x64 with the Edge WebView2 Runtime, open the [Windows build history](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml). Choose a successful run on `main` and download **windows-x64** while signed into GitHub.

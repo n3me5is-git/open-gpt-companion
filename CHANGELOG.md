@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added personal and all-users installers, a portable ZIP and user-confirmed updates from stable GitHub releases.
+
 - Added optional left and right pairing for Companion Main with adjustable width.
 - Added a floating composer, back and forward controls and a WebView2 memory-saving option.
 
