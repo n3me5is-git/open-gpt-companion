@@ -27,7 +27,7 @@ export function duplicate(s:Pick<Settings,'hotkey'|'shortcuts'>){
 }
 export const names:Record<string,[string,string]>={
  chat:['ChatGPT new chat','Nuova chat ChatGPT'],
- main:['Main window','Finestra principale'],first:['Companion Main','Companion Main'],second:['Companion Twice','Companion Twice'],
+ main:['Main Window','Finestra principale'],first:['Companion Main','Companion Main'],second:['Companion Twice','Companion Twice'],
  new:['New chat','Nuova chat'],temp:['New temporary chat','Nuova chat temporanea'],close:['Close tab','Chiudi scheda'],
  previous:['Previous tab','Scheda precedente'],next:['Next tab','Scheda successiva'],delete:['Delete chat','Elimina chat'],
  reload:['Reload','Ricarica'],settings:['Settings','Impostazioni'],pin:['Always on top','Sempre in primo piano'],
@@ -35,7 +35,7 @@ export const names:Record<string,[string,string]>={
  hide:['Hide window','Nascondi finestra'],maximize:['Maximize or restore','Ingrandisci o ripristina'],
  codex:['Draft in Codex','Prepara bozza in Codex'],reference:['Copy chat reference','Copia riferimento chat'],
  'local-storage':['Clear local storage','Cancella memoria locale'],'factory-reset':['Reset all app data','Elimina tutti i dati dell’app'],
- quit:['Quit','Esci'],cache:['Clear app cache','Svuota cache app'],cookies:['Clear cookies','Cancella cookie'],
+ quit:['Quit','Esci'],cache:['Clear app cache','Svuota cache app'],'all-cookies':['Clear all cookies','Cancella tutti i cookie'],cookies:['Clear cookies','Cancella cookie'],
  general:['General','Generali'],accounts:['Accounts','Account'],shortcuts:['Shortcuts','Scorciatoie'],advanced:['Advanced','Avanzate'],
  actions:['Window menu','Menu finestra'],windows:['Windows','Finestre'],tabs:['Tabs','Schede'],save:['Save changes','Salva modifiche'],
  cancel:['Cancel','Annulla'],move:['Move to','Sposta in'],copy:['Copy to','Copia in']

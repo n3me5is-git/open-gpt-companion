@@ -17,7 +17,7 @@ Docking does not reserve desktop space. A newly maximized foreground window on t
 
 ## Load with Context
 
-With two or more profiles, open a saved conversation, use ChatGPT’s Share dialog to review the audience and copy a shared link. In Window menu → Load with Context, choose another profile, paste the link and open a new tab. Verify the destination profile is signed into the intended account. The selected profile name is a local label. ChatGPT controls access and continuation. A personal share link may be readable by anyone who obtains it. The app checks the link format but cannot verify that it represents the current conversation. No cookies are copied between profiles. The original stays open.
+With two or more profiles, open a saved conversation, use ChatGPT’s Share dialog to review the audience and copy a shared link. In Window menu → Active tab actions → Load with Context, choose another profile, paste the link and open a new tab. Verify the destination profile is signed into the intended account. The selected profile name is a local label. ChatGPT controls access and continuation. A personal share link may be readable by anyone who obtains it. The app checks the link format but cannot verify that it represents the current conversation. No cookies are copied between profiles. The original stays open.
 
 [![Windows build](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml/badge.svg)](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml) · [MIT](LICENSE) · Windows x64 · English and Italian
 
@@ -27,7 +27,7 @@ This independent desktop client uses the ChatGPT website. It is not affiliated w
 
 ## Companion Browser
 
-Enable **Companion Browser** in Advanced settings to open external HTTPS links in private tabs. Use the tray entry to return to the current tab. When there are no tabs, the tray opens your configured new tab page. Choose a blank page (default), Google or a custom external HTTPS address. The selected home address is stored in settings. Avoid private links and tokens there.
+Choose **Companion Browser** in the window menu or enable it in Advanced settings to open external HTTPS links in private tabs. Use the tray entry to return to the current tab. When there are no tabs, the tray opens your configured new tab page. Choose a blank page (default), Google or a custom external HTTPS address. The selected home address is stored in settings. Avoid private links and tokens there.
 
 Use the address field to enter a domain or HTTPS URL and press Enter. The toolbar provides Back, Forward, Stop, Reload and Open in default browser. The floating window starts unpinned. Dock it to the right of the main window, then use the two header buttons to collapse the panel or detach it. Collapsing keeps pages alive. Closing the browser ends the session. Opening a page in the system browser uses that browser's regular privacy settings.
 
@@ -94,7 +94,7 @@ Choose a default profile in **Settings → Accounts** for new tabs. Right-click 
 
 **Clear Google cookies** targets the 187 [Google domains](https://www.google.com/supported_domains) bundled with this build and their subdomains in one profile. Other Google services may sign out. ChatGPT cookies remain. Use **Advanced → Open a website** to open a trusted HTTPS URL in a selected profile. Normal navigation stays on the original origin or the built-in service allowlist. External sites are excluded from tab restoration.
 
-Window, tab and new-chat menus use a compact themed panel. Choose **Active tab actions** or right-click a tab for tab-specific commands. Right-click + for explicit normal and temporary chats. Copy is available only for saved chats. Light is the initial theme. ChatGPT theme synchronization is best effort. The web language preference and app language are independent. ChatGPT may override the browser preference.
+Window, tab and new-chat menus use a compact themed panel. Choose **Active tab actions** or right-click a tab for tab-specific commands. Right-click + for explicit normal and temporary chats. Copy is available only for saved chats. Light is the initial theme. On Windows, choose System in ChatGPT appearance to follow the WebView2 color scheme. Explicit site preferences take priority. The web language preference and app language are independent. ChatGPT may override the browser preference.
 
 Custom CSS and JavaScript run in the context of your ChatGPT page. Only use code you trust. To recover, fully quit and launch with `--safe-mode`. See [privacy](docs/privacy.md) and [security](SECURITY.md).
 

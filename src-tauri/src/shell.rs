@@ -57,7 +57,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegr
 
 const LABELS: [&str; 3] = ["main", "first", "second"];
 const TASKS: [(&str, &str, &str); 5] = [
-    ("main", "Open main window", "Apri finestra principale"),
+    ("main", "Open Main Window", "Apri finestra principale"),
     ("first", "Open Companion Main", "Apri Companion Main"),
     ("second", "Open Companion Twice", "Apri Companion Twice"),
     ("reload", "Reload", "Ricarica"),

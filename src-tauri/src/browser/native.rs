@@ -33,6 +33,19 @@ fn normalize(key: &str) -> String {
     parts.join("+")
 }
 pub(super) fn configure(v: &Webview, s: &Value) {
+    // All tabs for one account share this preference. ChatGPT's System mode follows it.
+    let dark=s["dark"]==true;
+    let _=v.with_webview(move |platform| unsafe {
+        let result=platform.controller().CoreWebView2()
+            .and_then(|view|view.cast::<ICoreWebView2_13>())
+            .and_then(|view|view.Profile())
+            .and_then(|profile|profile.SetPreferredColorScheme(if dark {
+                COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK
+            } else {
+                COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT
+            }));
+        if result.is_err(){eprintln!("WebView2 color scheme unavailable")}
+    });
     let Some(bindings) = MAP.lock().unwrap().get(v.label()).and_then(Weak::upgrade) else {
         return;
     };

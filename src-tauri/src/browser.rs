@@ -454,7 +454,7 @@ pub fn apply(app: &AppHandle, id: &str, s: &Value) {
     let custom = custom_allowed(s, *crate::diagnostics::SAFE);
     let css=if custom{s["css"].as_str().unwrap_or("")}else{""};
     let options =
-        json!({"dark":s["dark"],"css":css,"lang":s["webLanguage"],"shortcuts":s["shortcuts"]});
+        json!({"css":css,"lang":s["webLanguage"],"shortcuts":s["shortcuts"]});
     scoped(
         &v,
         &format!("const prefs={options};{}", include_str!("browser/theme.js")),

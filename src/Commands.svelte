@@ -2,6 +2,7 @@
  import {onMount,tick} from 'svelte'
  import {invoke} from '@tauri-apps/api/core'
  import {listen} from '@tauri-apps/api/event'
+ import Globe from '@lucide/svelte/icons/globe'
  import ChevronRight from '@lucide/svelte/icons/chevron-right'
  import SquarePen from '@lucide/svelte/icons/square-pen'
  import MessageCircleDashed from '@lucide/svelte/icons/message-circle-dashed'
@@ -26,7 +27,7 @@
  import Settings from '@lucide/svelte/icons/settings'
  import Power from '@lucide/svelte/icons/power'
  import AppWindow from '@lucide/svelte/icons/app-window'
- const icons={new:SquarePen,temp:MessageCircleDashed,back:ArrowLeft,forward:ArrowRight,reload:RotateCw,profile:UserRound,move:ArrowRightLeft,copy:Copy,context:MessagesSquare,codex:Terminal,reference:Link,delete:Trash2,close:X,main:PanelsTopLeft,first:PanelTop,second:PanelRight,maximize:Maximize2,reset:Minimize2,hide:Minus,accounts:Users,settings:Settings,quit:Power,chatgpt:AppWindow}
+ const icons={reader:Globe,new:SquarePen,temp:MessageCircleDashed,back:ArrowLeft,forward:ArrowRight,reload:RotateCw,profile:UserRound,move:ArrowRightLeft,copy:Copy,context:MessagesSquare,codex:Terminal,reference:Link,delete:Trash2,close:X,main:PanelsTopLeft,first:PanelTop,second:PanelRight,maximize:Maximize2,reset:Minimize2,hide:Minus,accounts:Users,settings:Settings,quit:Power,chatgpt:AppWindow}
  type Spec={token:number,it?:boolean,dark:boolean,items:{text:string,icon:keyof typeof icons,group:string}[]}
  let menu=$state<Spec>(),body=$state<HTMLDivElement>(),active=0
  let more=$state(false)

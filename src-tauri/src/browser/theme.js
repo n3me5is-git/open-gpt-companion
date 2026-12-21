@@ -1,17 +1,4 @@
-const root = document.documentElement
-const mode = prefs.dark ? 'dark' : 'light'
-window.__ogcTheme?.disconnect()
-const syncTheme = () => {
-  const opposite = prefs.dark ? 'light' : 'dark'
-  if (root.classList.contains(opposite)) root.classList.remove(opposite)
-  if (!root.classList.contains(mode)) root.classList.add(mode)
-  if (root.style.colorScheme !== mode) root.style.colorScheme = mode
-  if (root.hasAttribute('data-theme') && root.dataset.theme !== mode) root.dataset.theme = mode
-}
-syncTheme()
-window.__ogcTheme = new MutationObserver(syncTheme)
-window.__ogcTheme.observe(root,{attributes:true,attributeFilter:['class','style','data-theme']})
-try { localStorage.setItem('theme', mode) } catch {}
+// Respect ChatGPT's own appearance setting. The host supplies prefers-color-scheme.
 let style = document.getElementById('ogc-user-style')
 if (!style) {
   style = document.createElement('style')

@@ -60,7 +60,7 @@ try {
      tab.account=data.account
      tab.saved=false
     }
-    if(['cookies','google-cookies','cache','local-storage','factory-reset'].includes(action)){
+    if(['all-cookies','cookies','google-cookies','cache','local-storage','factory-reset'].includes(action)){
      if(data.confirmed!==true)throw Error('Missing confirmation')
      window.cleared=action+':'+(data.account||'')
     }
@@ -108,6 +108,8 @@ try {
   await page.keyboard.press('Escape')
   await page.getByTitle('Window menu').click()
   await expect(page.locator('#popup')).toContainText('Reset Companion size')
+  await expect(page.locator('#popup')).toContainText('Companion Browser')
+  await expect(page.locator('#popup')).toContainText('Main Window')
   await expect(page.getByText('Copy to')).toHaveCount(0)
   await page.keyboard.press('Escape')
   const plus=page.getByTitle('New chat',{exact:true})
@@ -159,7 +161,7 @@ try {
   await page.getByTitle('Window menu').click()
   await page.locator('#popup').getByText('Settings',{exact:true}).click()
   await page.getByRole('button',{name:'Advanced',exact:true}).click()
-  for(const name of ['Clear app cache','Clear local storage · Work','Clear cookies · Work','Clear Google cookies · Work','Reset all app data']){
+  for(const name of ['Clear app cache','Clear local storage · Work','Clear all cookies','Clear Google cookies · Work','Reset all app data']){
    await page.getByText(name,{exact:true}).click()
    const modal=page.getByRole('dialog')
    await expect(modal).toBeVisible()
@@ -173,6 +175,13 @@ try {
   await page.getByText('Clear local storage · Work').click()
   await page.getByRole('dialog').getByRole('button',{name:'Clear local storage'}).click()
   await expect.poll(()=>page.evaluate(()=>window.cleared)).toBe('local-storage:Work')
+  await expect(page.getByText('Clear cookies · Work')).toHaveCount(0)
+  await page.getByText('Clear all cookies',{exact:true}).click()
+  await page.getByRole('dialog').getByRole('button',{name:'Clear all cookies',exact:true}).click()
+  await expect.poll(()=>page.evaluate(()=>window.cleared)).toBe('all-cookies:')
+  await page.getByRole('button',{name:'Accounts',exact:true}).click()
+  await expect(page.getByText('Clear all cookies')).toHaveCount(0)
+  await expect(page.getByText('Clear Google cookies · Work')).toHaveCount(0)
   await page.getByText('Clear cookies · Work').click()
   await page.getByRole('button',{name:'Clear cookies',exact:true}).click()
   await expect.poll(()=>page.evaluate(()=>window.cleared)).toBe('cookies:Work')
@@ -245,10 +254,14 @@ try {
   await box.pressSequentially('nn')
   await expect(box).toHaveText('')
   expect(await page.evaluate(()=>window.__ogcGesture('test'))).toBe(true)
+  await page.evaluate(()=>localStorage.setItem('theme','system'))
   for(const dark of [true,false]){
+   await page.emulateMedia({colorScheme:dark?'dark':'light'})
    await page.addScriptTag({content:'(()=>{const prefs={dark:'+dark+'};'+readFileSync('src-tauri/src/browser/theme.js','utf8')+'\n})()'})
    await page.evaluate(()=>document.documentElement.className='reset')
-   await expect(page.locator('html')).toHaveClass(dark?/dark/:/light/)
+   await expect(page.locator('html')).toHaveClass('reset')
+   expect(await page.evaluate(()=>localStorage.getItem('theme'))).toBe('system')
+   expect(await page.evaluate(()=>matchMedia('(prefers-color-scheme: dark)').matches)).toBe(dark)
   }
   if(width===960){
    expect(await page.evaluate(async()=>{

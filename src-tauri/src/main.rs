@@ -357,6 +357,10 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         .ok_or("Unknown window")?;
     let state = a.try_state::<State>().ok_or("Desktop is still starting")?;
     if action=="popup" {return shell::popup::open(a,win,data)}
+    if action=="reader"{
+        reader::show(a);
+        return run(a,win,"state",json!({}))
+    }
     if action=="check-update" || action=="install-update" {
         if action=="check-update" {update::check(a)?}
         else {update::install(a,data["version"].as_str().ok_or("Missing version")?)?}
@@ -374,10 +378,10 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         }
         return Ok(report);
     }
-    if *diagnostics::DEMO && matches!(action, "open-url" | "google-cookies" | "cookies" | "cache" | "local-storage" | "factory-reset" | "delete" | "reference" | "chatgpt" | "codex" | "context") {
+    if *diagnostics::DEMO && matches!(action, "open-url" | "google-cookies" | "cookies" | "all-cookies" | "cache" | "local-storage" | "factory-reset" | "delete" | "reference" | "chatgpt" | "codex" | "context") {
         return Err("Unavailable in offline demo".into());
     }
-    if matches!(action,"cache"|"google-cookies"|"cookies"|"local-storage"|"factory-reset") && data["confirmed"]!=true {
+    if matches!(action,"cache"|"all-cookies"|"google-cookies"|"cookies"|"local-storage"|"factory-reset") && data["confirmed"]!=true {
         return Err("Confirmation required".into());
     }
     if action == "state" {
@@ -585,14 +589,14 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             window.maximize()
         }
         .map_err(|e| e.to_string())?},
-        "cache" => {
+        "cache" | "all-cookies" => {
             for name in s.prefs["accounts"]
                 .as_array()
                 .unwrap()
                 .iter()
                 .filter_map(Value::as_str)
             {
-                browser::clear(a, name, browser::DataKind::Cache)?;
+                browser::clear(a, name, if action=="cache"{browser::DataKind::Cache}else{browser::DataKind::Cookies})?;
             }
         }
         "reset-size" if i>0 => shell::reset_size(&window)?,

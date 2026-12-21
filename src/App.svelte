@@ -139,8 +139,8 @@
   const stop=listen('refresh',()=>{if(!stopped)void send('state')}).catch(e=>{error=String(e)})
   void send('state')
   const open=listen<string>('open-settings',async e=>{
-   await show(e.payload==='logout'?'advanced':e.payload==='accounts'?'accounts':'general')
-   if(e.payload==='logout'&&panel==='advanced'&&snapshot){cookieTarget=active?.account??snapshot.settings.account;pending='cookies'}
+   await show(e.payload==='logout'?'accounts':e.payload==='accounts'?'accounts':'general')
+   if(e.payload==='logout'&&panel==='accounts'&&snapshot){cookieTarget=active?.account??snapshot.settings.account;pending='cookies'}
   })
   const notice=listen<string>('shell-error',e=>error=e.payload)
   return ()=>{stopped=true;for(const listener of [stop,open,notice])void listener.then(fn=>fn?.())}
@@ -149,7 +149,7 @@
  const target=$derived(snapshot?.tabs.find(v=>v.id===changeTab))
  let urlField=$state('')
  let urlProfile=$state('')
- const clearActions=['cache','google-cookies','cookies','local-storage','factory-reset']
+ const clearActions=['all-cookies','cache','google-cookies','cookies','local-storage','factory-reset']
  function cancelConfirmation(){
   if(panel==='confirm')void show('')
   else pending=''
@@ -215,6 +215,14 @@
   if(!id){
    group=t('Windows','Finestre')
    for(const w of windows)if(w!==snapshot.win)command(w)
+   add('reader','Companion Browser',async()=>{
+    if(snapshot?.settings.references){await act('reader');return}
+    await show('advanced')
+    await tick()
+    const control=document.getElementById('enable-reader')
+    control?.scrollIntoView({block:'center'})
+    control?.focus()
+   })
    if(companion)add('reset',t('Reset Companion size','Ripristina dimensioni Companion'),()=>act('reset-size'))
    command('maximize');command('hide')
    group=t('Application','Applicazione')
@@ -370,6 +378,8 @@
     <p>{cookieTarget} · {t('Remove localStorage for all sites in this profile. Local preferences and drafts may be lost. Cookies are kept.','Elimina il localStorage di tutti i siti del profilo. Potresti perdere preferenze e bozze locali. I cookie restano invariati.')}</p>
    {:else if pending==='google-cookies'}
     <p>{cookieTarget} · {t('Remove cookies from all supported Google domains worldwide, including subdomains. Google services may sign out. ChatGPT cookies are kept.','Elimina i cookie di tutti i domini Google supportati nel mondo, inclusi i sottodomini. I servizi Google potrebbero disconnettersi. I cookie di ChatGPT restano invariati.')}</p>
+   {:else if pending==='all-cookies'}
+    <p>{t('Remove cookies from every ChatGPT profile, including Google sign-ins. This can sign you out of all accounts.','Elimina i cookie di tutti i profili ChatGPT, inclusi gli accessi Google. Puoi essere disconnesso da tutti gli account.')}</p>
    {:else if pending==='cookies'}
     <p>{t('This signs out every tab using','Disconnette tutte le schede di')} {cookieTarget}.</p>
    {:else if pending==='cache'}
@@ -393,6 +403,7 @@
     <label>{t('Web language','Lingua web')}<input list="languages" bind:value={draft.webLanguage}/></label>
     <datalist id="languages">{#each ['en-US','it-IT','fr-FR','de-DE','es-ES','pt-BR','ja-JP'] as lang}<option value={lang}></option>{/each}</datalist>
     <p>{t('ChatGPT may use your account language instead.','ChatGPT può dare priorità alla lingua del tuo account.')}</p>
+    {#if isWindows}<p>{t('Choose System in ChatGPT appearance to follow this theme. Explicit ChatGPT colors take priority.','Scegli Sistema nell’aspetto di ChatGPT per seguire questo tema. Un tema scelto in ChatGPT ha la precedenza.')}</p>{/if}
     <div class="row">{t('Theme','Tema')}<div><button aria-pressed={!draft.dark} onclick={()=>draft!.dark=false}><Sun/>{t('Light','Chiaro')}</button><button aria-pressed={draft.dark} onclick={()=>draft!.dark=true}><Moon/>{t('Dark','Scuro')}</button></div></div>
     <label>{t('Allow independent views of saved chats in both companions','Consenti viste indipendenti delle chat salvate nelle due Companion')}<input type="checkbox" bind:checked={draft.duplicateSaved}/></label>
     <label>{t('New chats are temporary by default','Nuove chat temporanee per impostazione predefinita')}<input type="checkbox" bind:checked={draft.temporary}/></label>
@@ -446,6 +457,10 @@
      </div>
     {/each}
     <form onsubmit={e=>{e.preventDefault();add()}}><input aria-label={t('Profile name','Nome profilo')} placeholder={t('Profile name','Nome profilo')} maxlength="40" bind:value={account}/><button disabled={!account.trim()}><Plus/>{t('Add','Aggiungi')}</button></form>
+    <h2>{t('Profile cookies','Cookie dei profili')}</h2>
+    {#each snapshot.settings.accounts as profile}
+     <button class="line danger" disabled={snapshot.demo} onclick={()=>{cookieTarget=profile;void act('cookies')}}>{label('cookies')} · {profile}</button>
+    {/each}
   {:else if panel==='shortcuts'}
     {#if snapshot.hotkeyReady===false&&snapshot.settings.hotkey}
      <p role="alert">{t('The system could not register the global shortcut. Another app may be using it. Choose a different combination or quit the other app and restart Companion.','Il sistema non ha registrato la scorciatoia globale. Potrebbe usarla un’altra app. Cambia combinazione oppure chiudi l’altra app e riavvia Companion.')}</p>
@@ -475,7 +490,7 @@
      <p>{t('Preview build. Download updates from GitHub.','Versione di prova. Scarica gli aggiornamenti da GitHub.')}</p>
     {/if}
     <h2>Companion Browser</h2>
-    <label>{t('Open external links in private tabs','Apri i link esterni in schede private')}<input type="checkbox" bind:checked={draft.references}/></label>
+    <label>{t('Open external links in private tabs','Apri i link esterni in schede private')}<input id="enable-reader" type="checkbox" bind:checked={draft.references}/></label>
     {#if draft.references}
      <label>{t('New tab page','Pagina nuova scheda')}
       <select value={draft.browserHome==='about:blank'?'blank':draft.browserHome==='https://www.google.com/'?'google':'custom'} onchange={e=>draft!.browserHome=e.currentTarget.value==='blank'?'about:blank':e.currentTarget.value==='google'?'https://www.google.com/':''}>
@@ -513,8 +528,8 @@
     {#each snapshot.settings.accounts as profile}
     {#if isWindows}<button class="line" disabled={snapshot.demo} onclick={()=>{cookieTarget=profile;void act('local-storage')}}>{label('local-storage')} · {profile}</button>{/if}
      <button class="line" disabled={snapshot.demo} onclick={()=>{cookieTarget=profile;void act('google-cookies')}}>{label('google-cookies')} · {profile}</button>
-     <button class="line danger" disabled={snapshot.demo} onclick={()=>{cookieTarget=profile;void act('cookies')}}>{label('cookies')} · {profile}</button>
     {/each}
+    <button class="line danger" disabled={snapshot.demo} onclick={()=>{cookieTarget='';void act('all-cookies')}}>{label('all-cookies')}</button>
     {#if isWindows}<button class="line danger" disabled={snapshot.demo} onclick={()=>act('factory-reset')}>{label('factory-reset')}</button>{/if}
     <h2>{t('Diagnostics','Diagnostica')} · {snapshot.version}</h2>
     <p>{t('Records the last 96 window and action events in memory. Turning this off clears them. Export replaces latest.json locally.','Conserva in memoria gli ultimi 96 eventi di finestre e comandi. Disattiva per cancellarli. Esporta sostituisce latest.json in locale.')}</p>
