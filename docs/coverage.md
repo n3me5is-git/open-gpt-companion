@@ -2,6 +2,20 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## 0.1.8 Windows candidate
+
+[Windows CI](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50892413814) passed 30 Rust tests, Svelte diagnostics, packaging checks and Edge smoke tests at 340 and 960 pixels. The isolated Windows VM upgraded from 0.1.7 to 0.1.8. The earlier 0.1.7 wizard check verified personal scope selected and all-users unselected.
+
+| Feature | First review | Second review | Automated checks | Manual checks |
+| --- | --- | --- | --- | --- |
+| Themed menus | Local window and command routing | Keyboard dismissal, tab scope and panel size | Windows demo, maximized first launch, tab submenu, Escape and right-click + | Multi-monitor DPI, screen readers |
+| Cookie controls | Per-profile commands in Accounts | All-profile scope, confirmation and Google filters | Edge mock verifies placement, scope and cancellation | Sign-out on disposable profiles |
+| Theme | WebView2 preferred color scheme | Respect site preferences | Edge emulation preserves System storage and page classes | Real ChatGPT System appearance |
+| Open in ChatGPT and Codex | Private conversation URLs only | No auto-send, title, preview or query string | URL and draft unit tests | Installed ChatGPT conversation routing, access across accounts |
+| Desktop previews | Native visibility and tab switching | WebKit draft preservation | [Desktop checks](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50892413745) | Window manager and permission behavior on physical systems |
+
+A direct mouse click on Companion Browser in the main window menu opened the floating browser in the VM. UI Automation Invoke left the panel visible on a previous attempt. Retest assistive technology activation separately.
+
 ## 0.1.6 development
 
 Build [e878c73](https://github.com/n3me5is-git/open-gpt-companion/commit/e878c7384abf3f245cd2e94cbd6237d076c8d44d) passed [Windows verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50876841084) with 29 Rust tests and Edge controls at 340 and 960 pixels. [Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50876843219) passed 28 Linux tests and 26 tests on each Mac architecture. Each preview started the native app and ran the offline WebKit check. These tests do not establish parity for desktop permissions, window management or live authentication.
