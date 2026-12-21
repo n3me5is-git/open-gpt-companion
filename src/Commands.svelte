@@ -13,13 +13,13 @@
  import MessagesSquare from '@lucide/svelte/icons/messages-square'
  import Terminal from '@lucide/svelte/icons/terminal'
  import Link from '@lucide/svelte/icons/link'
- import Trash2 from '@lucide/svelte/icons/trash2'
+ import Trash2 from '@lucide/svelte/icons/trash-2'
  import X from '@lucide/svelte/icons/x'
  import PanelsTopLeft from '@lucide/svelte/icons/panels-top-left'
  import PanelTop from '@lucide/svelte/icons/panel-top'
  import PanelRight from '@lucide/svelte/icons/panel-right'
- import Maximize2 from '@lucide/svelte/icons/maximize2'
- import Minimize2 from '@lucide/svelte/icons/minimize2'
+ import Maximize2 from '@lucide/svelte/icons/maximize-2'
+ import Minimize2 from '@lucide/svelte/icons/minimize-2'
  import Minus from '@lucide/svelte/icons/minus'
  import Users from '@lucide/svelte/icons/users'
  import Settings from '@lucide/svelte/icons/settings'
@@ -63,6 +63,7 @@
  })
 </script>
 <svelte:window onblur={()=>choose()} onkeydown={key} oncontextmenu={e=>e.preventDefault()}/>
+{#snippet draw(Icon:typeof SquarePen)}<Icon/>{/snippet}
 {#if menu}
  <div class={['shell','commands',{light:!menu.dark}]}>
   <div id="popup" role="menu" bind:this={body}>
@@ -70,8 +71,8 @@
     {#if item.group&&item.group!==menu.items[index-1]?.group}
      <div class="group">{item.group}</div>
     {/if}
-    {@const Icon=icons[item.icon]||SquarePen}
-    <button role="menuitem" class={{danger:item.icon==='delete'||item.icon==='quit',accent:item.icon==='new'}} onclick={()=>choose(index)} title={item.text}><Icon/><span>{item.text}</span></button>
+
+    <button role="menuitem" class={{danger:item.icon==='delete'||item.icon==='quit',accent:item.icon==='new'}} onclick={()=>choose(index)} title={item.text}>{@render draw(icons[item.icon]||SquarePen)}<span>{item.text}</span></button>
    {/each}
   </div>
  </div>
