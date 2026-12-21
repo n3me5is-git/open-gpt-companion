@@ -22,19 +22,18 @@
  }
 </script>
 <svelte:window onkeydown={e=>{if(e.key==='Escape'&&!busy)void close()}}/>
-<div class="shell" class:light={!data?.theme} role="dialog" aria-labelledby="heading">
+<div class={['shell',{light:!data?.theme}]}  role="dialog" aria-labelledby="heading">
  <div class="top" data-tauri-drag-region><strong id="heading">{data?.ask?t('Ask Open GPT Companion','Chiedi a Open GPT Companion'):t('Send to Chat','Invia alla chat')}</strong><button disabled={busy} aria-label={t('Cancel','Annulla')} onclick={close}><X size={18}/></button></div>
  {#if failed || data?.valid===false}
-  <p role="alert">{t('Check the chat and file. Select one local file up to 20 MiB.','Verifica chat e file. Seleziona un solo file locale fino a 20 MiB.')}</p>
+  <p role="alert">{t('Check the chat and file. Select one local file up to 512 MB.','Verifica chat e file. Seleziona un solo file locale fino a 512 MB.')}</p>
  {:else if data}
   <div class="file"><Paperclip size={17}/><bdi dir="ltr">{data.file}</bdi></div>
   <div class="groups">
    {#each ['main','first','second'] as win}
-    {@const rows=data.rows.filter(row=>row.win===win)}
-    {#if rows.length}
+    {#if data.rows.some(row=>row.win===win)}
      <fieldset><legend>{win==='main'?t('Main Window','Finestra principale'):win==='first'?'Companion Main':'Companion Twice'}</legend>
-      {#each rows as row}
-       <label class:active={row.active} class:chosen={selected===row.index}>
+      {#each data.rows.filter(row=>row.win===win) as row}
+       <label class={{active:row.active,chosen:selected===row.index}}>
         <input type="radio" name="chat" value={row.index} bind:group={selected} disabled={busy}/>
         <span title={row.title}>{row.title}</span><small>{row.account}</small>
        </label>

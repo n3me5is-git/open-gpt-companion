@@ -178,7 +178,7 @@ pub(super) fn place(app: &AppHandle, w: &Window) {
                 }
                 let (next, adjust) = desired.avoid(bounds, r);
                 if let Some(adjust) = adjust {
-                    apply(&other, adjust);
+                    if w.label()!="first" || !matches!(crate::settings(app)["dock"].as_str(),Some("left"|"right")){apply(&other, adjust);}
                 }
                 apply(w, next);
                 return;

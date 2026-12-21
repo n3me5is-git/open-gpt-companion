@@ -4,6 +4,27 @@ import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 const browser=await chromium.launch({channel:'msedge',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
 try {
+ const upload=await browser.newPage()
+ await upload.route('https://chatgpt.com/**',r=>r.fulfill({contentType:'text/html',body:'<form><input type=file><div id="prompt-textarea" contenteditable></div></form>'}))
+ await upload.goto('https://chatgpt.com/')
+ const attach=readFileSync('src-tauri/src/attach.js','utf8')
+ const result=await upload.evaluate(`(()=>{
+  const send=(${attach})
+  const file={url:location.href,name:"example.txt",prompt:"Review this",size:6,token:'test'}
+  let changes=0
+  document.addEventListener('change',()=>changes++)
+  const editor=document.querySelector('div')
+  const first=send({...file,offset:0,bytes:btoa('abc')})
+  const midway=changes
+  const mismatch=send({...file,offset:4,bytes:btoa('def')})
+  const done=send({...file,offset:3,bytes:btoa('def')})
+  const bytes=document.querySelector('input').files[0].size
+  const wrong=send({...file,url:'https://example.com/',prompt:''})
+  const preserve=send({...file,prompt:'',offset:0,bytes:btoa('abcdef')})
+  return [first,midway,mismatch,done,bytes,wrong,preserve,changes,editor.innerText]
+ })()`)
+ expect(result).toEqual([true,0,false,true,6,false,true,2,'Review this'])
+ await upload.close()
  for(const width of [340,960]){
   const page=await browser.newPage({viewport:{width,height:600}})
   page.setDefaultTimeout(4000)
@@ -40,7 +61,7 @@ try {
     }}
     return
    }
-   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.6',settings:{references:false,browserWidth:100,browserHome:'about:blank',dockMain:true,collapseOnSide:false,allowPopups:false,referenceCache:false,cacheHours:1,restore:true,duplicateSaved:false,checkUpdates:true,language:'en',webLanguage:'en-US',dark:false,temporary:false,pins:[true,true],nn:true,nnKey:'n',secondEnabled:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,keepSelectedReady:true,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
+   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.6',settings:{references:false,browserWidth:100,browserHome:'about:blank',dockMain:true,collapseOnSide:false,allowPopups:false,referenceCache:false,cacheHours:1,restore:true,duplicateSaved:false,checkUpdates:true,language:'en',webLanguage:'en-US',dark:false,temporary:false,pins:[true,true],nn:true,nnKey:'n',fileIntegration:false,secondEnabled:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,keepSelectedReady:true,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,data,id}={})=>{
     if(location.hash==='#panel'){
      state.win='main'

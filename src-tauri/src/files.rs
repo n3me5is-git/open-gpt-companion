@@ -6,7 +6,7 @@ use tauri::{Manager,AppHandle,Webview,WebviewWindowBuilder,WebviewUrl};
 #[path="file_menu.rs"]
 pub mod menu;
 
-const MAX:u64=20*1024*1024;
+const MAX:u64=512*1024*1024;
 #[derive(Clone)]
 struct Choice{win:usize,id:String,profile:String,temporary:bool,url:Option<String>}
 struct Offer{token:String,path:PathBuf,choices:Vec<Choice>,data:Value}
@@ -19,7 +19,7 @@ fn acceptable(path:&Path)->bool{
     path.is_absolute() && !s.starts_with("//") && !s.chars().any(|c|c.is_control()||matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}')) &&
     path.file_name().is_some() && !path.components().any(|c|matches!(c,std::path::Component::ParentDir))
 }
-fn read(path:&Path)->Option<Vec<u8>>{
+fn read(path:&Path)->Option<std::fs::File>{
     if !acceptable(path){return None}
     for p in path.ancestors(){
         let meta=p.symlink_metadata().ok()?;
@@ -27,9 +27,9 @@ fn read(path:&Path)->Option<Vec<u8>>{
         if std::os::windows::fs::MetadataExt::file_attributes(&meta)&0x400!=0{return None}
         if meta.is_symlink() || (p==path && (!meta.is_file() || meta.len()>MAX)){return None}
     }
-    let mut bytes=Vec::new();
-    std::fs::File::open(path).ok()?.take(MAX+1).read_to_end(&mut bytes).ok()?;
-    (!bytes.is_empty() && bytes.len()<=MAX as usize).then_some(bytes)
+    let file=std::fs::File::open(path).ok()?;
+    let meta=file.metadata().ok()?;
+    (meta.is_file() && (1..=MAX).contains(&meta.len())).then_some(file)
 }
 fn target(flag:&str)->Option<Option<usize>>{
     match flag{
@@ -107,7 +107,7 @@ fn deliver(a:&AppHandle,offer:Offer,index:usize)->Outcome{
     if ask && (s.prefs["account"]!=c.profile || (s.prefs["temporary"]==true)!=c.temporary){return Err("Changed".into())}
     if !ask && (!s.group(i).any(|t|t.id==c.id && t.account==c.profile) ||
         s.selected.iter().enumerate().any(|(j,id)|j!=i && id==&c.id)){return Err("Changed".into())}
-    let bytes=read(&offer.path).ok_or("File")?;
+    let mut file=read(&offer.path).ok_or("File")?;
     let r=run(a,win,if ask{"new"}else{"select"},json!({"id":c.id,"temporary":c.temporary}))?;
     let id=r["active"].as_str().ok_or("Unavailable")?;
     if !ask && id!=c.id{return Err("Changed".into())}
@@ -126,8 +126,24 @@ fn deliver(a:&AppHandle,offer:Offer,index:usize)->Outcome{
         let script=include_str!("attach.js");
         let probe=json!({"url":url.as_str(),"prompt":prompt});
         if !evaluate(&v,format!("({script})({probe})")){continue}
-        let payload=json!({"url":url.as_str(),"name":offer.path.file_name().and_then(|f|f.to_str()),"prompt":prompt,"bytes":STANDARD.encode(&bytes)});
-        return Ok(json!(evaluate(&v,format!("({script})({payload})"))))
+        let token=&offer.token;
+        let size=file.metadata().map_err(|_|"File")?.len();
+        let mut buf=vec![0u8;1024*1024];
+        let mut offset=0;
+        while offset<size && size<=MAX{
+            let current=state.0.lock().unwrap().clone();
+            if current.prefs["fileIntegration"]!=true || current.selected[i]!=id || v.window().label()!=win ||
+                v.url().ok().as_ref()!=Some(&url){break}
+            let count=(size-offset).min(buf.len() as u64) as usize;
+            if file.read_exact(&mut buf[..count]).is_err(){break}
+            let payload=json!({"url":url.as_str(),"token":token,"offset":offset,"size":size,
+                "name":offer.path.file_name().and_then(|f|f.to_str()),"prompt":prompt,"bytes":STANDARD.encode(&buf[..count])});
+            if !evaluate(&v,format!("({script})({payload})")){break}
+            offset+=count as u64;
+        }
+        if offset==size && size>0{return Ok(json!(true))}
+        let _=v.eval(format!("delete window['ogc-{}']",token));
+        return Err("Interrupted".into())
     }
     Err("Unavailable".into())
 }

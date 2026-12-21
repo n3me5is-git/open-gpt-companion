@@ -82,7 +82,7 @@ fn install(a:&AppHandle,enable:bool,title:&str,tasks:Vec<(&str,&str)>)->ResultBo
     #[cfg(target_os="linux")]
     let exe=std::env::current_exe()?;
     #[cfg(target_os="linux")]
-    let exe=a.env().appimage.clone().unwrap_or(exe);
+    let exe=a.env().appimage.clone().map(std::path::PathBuf::from).unwrap_or(exe);
     #[cfg(target_os="macos")]
     let exe=std::env::current_exe()?;
     let path=exe.to_str().ok_or("Unsupported path")?;

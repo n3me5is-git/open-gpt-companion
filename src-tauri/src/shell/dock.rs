@@ -298,13 +298,34 @@ pub fn show(window:&tauri::Window,side:&str,width:i32,candidate:usize)->tauri::R
     PREPARING.store(false,SeqCst);
     result.map(|_|paired && active())
 }
+// A floating tool can own focus even though the workspace behind it is
+// the intended peer. Only look through overlays on the same desktop/monitor.
+fn workspace_peer(app:&tauri::AppHandle,fg:HWND)->Option<HWND>{
+    if fg.is_null(){return None}
+    let floating=|h|unsafe{GetWindowLongW(h,GWL_EXSTYLE) as u32 & WS_EX_TOPMOST!=0};
+    let own_overlay=(fg as usize==READER.load(SeqCst) && floating(fg)) || ["second","commands","files"].iter().any(|label|
+        app.get_window(label).and_then(|w|w.hwnd().ok()).is_some_and(|h|h.0==fg));
+    if !own_overlay && (!floating(fg) || fg as usize==READER.load(SeqCst) || unsafe{IsZoomed(fg)}!=0){
+        return eligible(fg).then_some(fg)
+    }
+    let area=BoxPx::from(info(fg)?.rcWork);
+    let mut h=fg;
+    for _ in 0..256{
+        h=unsafe{GetWindow(h,GW_HWNDNEXT)};
+        if h.is_null(){break}
+        if floating(h) || !eligible(h) || info(h).map(|m|BoxPx::from(m.rcWork))!=Some(area){continue}
+        let mut cloaked=0u32;
+        if unsafe{DwmGetWindowAttribute(h,windows_sys::Win32::Graphics::Dwm::DWMWA_CLOAKED as u32,
+            (&mut cloaked as *mut u32).cast(),4)}==0 && cloaked==0{return Some(h)}
+    }
+    if !own_overlay && eligible(fg){Some(fg)}else{None}
+}
 fn prepare(window:&tauri::Window,side:&str,width:i32,candidate:usize)->Option<()>{
     remember_main(window.app_handle());
     if active(){return Some(())}
     let generation = GENERATION.load(SeqCst);
     let handle=window.hwnd().ok()?.0;
-    let fg=candidate as HWND;
-    if !eligible(fg){return None}
+    let fg=workspace_peer(window.app_handle(),candidate as HWND)?;
     let original=rect(handle)?;
     let m=info(fg)?;
     let scale=window.monitor_from_point(m.rcWork.left as f64+1.,m.rcWork.top as f64+1.)
@@ -398,7 +419,7 @@ pub fn watch(window:&tauri::Window){
                 }
             }
             let fg=unsafe{GetForegroundWindow()};
-            if fg as usize==last || unsafe{IsZoomed(fg)}==0 || !eligible(fg) {continue}
+            if fg as usize==last || unsafe{IsZoomed(fg)}==0 || !eligible(fg) || (fg as usize==READER.load(SeqCst) && unsafe{GetWindowLongW(fg,GWL_EXSTYLE)} as u32 & WS_EX_TOPMOST!=0) {continue}
             let (Some(a),Some(b),Some(bar))=(info(h),info(fg),rect(h)) else{continue};
             let area=BoxPx::from(a.rcWork);
             if area!=BoxPx::from(b.rcWork) || bar.1!=area.1 || !flush_bottom(h,bar,area) {continue}
