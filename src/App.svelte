@@ -109,7 +109,7 @@
  let report=$state('')
  async function inspect(action:'report'|'export'){
   try{report=JSON.stringify(await invoke('dispatch',{action,data:{}}),null,2)}
-  catch(e){error=String(e)}
+  catch(e){error=translate(lang,String(e),String(e))}
  }
  let panel=$state(''), error=$state(''), account=$state(''), recording=$state(''), pending=$state('')
  let busy=$state(false),original='', returnFocus:HTMLElement|null=null
@@ -134,19 +134,19 @@
    snapshot=await invoke<Snapshot>('dispatch',{action,data})
    if(!snapshot.diagnostics)report=""
    return true
-  }).catch(e=>{error=String(e);return false})
+  }).catch(e=>{error=translate(lang,String(e),String(e));return false})
   queue=task.then(()=>{})
   return task
  }
  onMount(()=>{
   let stopped=false
-  const stop=listen('refresh',()=>{if(!stopped)void send('state')}).catch(e=>{error=String(e)})
+  const stop=listen('refresh',()=>{if(!stopped)void send('state')}).catch(e=>{error=translate(lang,String(e),String(e))})
   void send('state')
   const open=listen<string>('open-settings',async e=>{
    await show(e.payload==='logout'?'accounts':e.payload==='accounts'?'accounts':'general')
    if(e.payload==='logout'&&panel==='accounts'&&snapshot){cookieTarget=active?.account??snapshot.settings.account;pending='cookies'}
   })
-  const notice=listen<string>('shell-error',e=>error=e.payload)
+  const notice=listen<string>('shell-error',e=>error=translate(lang,e.payload,e.payload))
   return ()=>{stopped=true;for(const listener of [stop,open,notice])void listener.then(fn=>fn?.())}
  })
   let changeTab=$state('')
@@ -181,7 +181,7 @@
    if(op<2)return act(op?'close':'select',{id:tab.id})
    const target=tabs[i+(op===2?-1:1)]
    if(target)reorder('tab',tab.id,target.id)
-  }catch(err){error=String(err)}
+  }catch(err){error=translate(lang,String(err),String(err))}
  }
  async function newTabMenu(e:MouseEvent){
   e.preventDefault()
@@ -193,7 +193,7 @@
    }})
    if(index===0)await act('new',{temporary:false})
    if(index===1)await act('temp')
-  }catch(err){error=String(err)}
+  }catch(err){error=translate(lang,String(err),String(err))}
  }
  async function popup(e:MouseEvent,id?:string){
   e.preventDefault()
@@ -260,7 +260,7 @@
     items:items.map(({text,group,icon})=>({text,group,icon})),x:id?e.clientX:rect.right,y:rect.bottom,right:!id
    }})
    if(index!=null)items[index]?.run()
-  }catch(err){error=String(err)}
+  }catch(err){error=translate(lang,String(err),String(err))}
  }
  async function show(next:string){
   if(busy||!snapshot)return

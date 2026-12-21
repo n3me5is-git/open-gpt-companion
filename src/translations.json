@@ -11,6 +11,13 @@
     "Échec de la mise à jour. Vérifiez la connexion, les droits et la version.",
     "Falha na atualização. Confira conexão, permissões e versão."
   ],
+  "Invalid HTTPS address": ["Dirección HTTPS no válida","Ungültige HTTPS-Adresse","Adresse HTTPS invalide","Endereço HTTPS inválido"],
+  "No page in this direction": ["No hay página en esta dirección","Keine Seite in dieser Richtung","Aucune page dans ce sens","Nenhuma página nessa direção"],
+  "Save the conversation first": ["Guarda el chat primero","Zuerst den Chat speichern","Enregistrez d’abord la discussion","Salve a conversa primeiro"],
+  "Open Codex and copy the reference": ["Abre Codex y copia la referencia","Codex öffnen und Verweis kopieren","Ouvrez Codex et copiez la référence","Abra o Codex e copie a referência"],
+  "Could not open the new ChatGPT app. Check your installation.": ["Verifica la instalación de ChatGPT.","ChatGPT-Installation prüfen.","Vérifiez l’installation de ChatGPT.","Verifique a instalação do ChatGPT."],
+  "Could not open private reference": ["No se pudo abrir el enlace privado","Privater Link konnte nicht geöffnet werden","Impossible d’ouvrir le lien privé","Não foi possível abrir o link privado"],
+  "Temporary": ["Temporal", "Temporär", "Temporaire", "Temporária"],
   "Chat": [
     "Chat",
     "Chat",
