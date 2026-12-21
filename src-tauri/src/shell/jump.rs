@@ -21,7 +21,7 @@ const TITLE: PROPERTYKEY = PROPERTYKEY {
     pid: 2,
 };
 
-pub(super) fn publish(id: String, it: bool) {
+pub(super) fn publish(id: String, it: bool,second:bool) {
     std::thread::spawn(move || {
         let Ok(path) = std::env::current_exe() else {
             return;
@@ -32,7 +32,7 @@ pub(super) fn publish(id: String, it: bool) {
                 eprintln!("Jump List COM: {e}");
                 return;
             }
-            let result = commit(&HSTRING::from(path.as_os_str()), &HSTRING::from(id), it);
+            let result = commit(&HSTRING::from(path.as_os_str()), &HSTRING::from(id), it, second);
             CoUninitialize();
             result
         };
@@ -42,7 +42,7 @@ pub(super) fn publish(id: String, it: bool) {
     });
 }
 
-fn commit(path: &HSTRING, id: &HSTRING, it: bool) -> Result<()> {
+fn commit(path: &HSTRING, id: &HSTRING, it: bool,second:bool) -> Result<()> {
     unsafe {
         let list: ICustomDestinationList =
             CoCreateInstance(&DestinationList, None, CLSCTX_INPROC_SERVER)?;
@@ -53,6 +53,7 @@ fn commit(path: &HSTRING, id: &HSTRING, it: bool) -> Result<()> {
             let tasks: IObjectCollection =
                 CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
             for (action, en, italian) in super::TASKS {
+                if action=="second" && !second{continue}
                 let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
                 link.SetPath(path)?;
                 link.SetIconLocation(path, 0)?;

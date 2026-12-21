@@ -3,7 +3,7 @@ export type Settings = {
  language:'en'|'it'; webLanguage:string; dark:boolean; temporary:boolean; newOnClose?:boolean; pins:boolean[]
  references?:boolean;referenceCache?:boolean;cacheHours?:number;browserWidth?:number;browserHome?:string;allowPopups?:boolean;dockMain?:boolean;collapseOnSide?:boolean
  dock?:'off'|'left'|'right'; dockWidth?:number; floating?:boolean; navigation?:boolean; memorySaver?:boolean; keepSelectedReady?:boolean
- checkUpdates?:boolean; restore?:boolean; customEnabled?:boolean; duplicateSaved?:boolean; nnSeconds?:number; nn:boolean; hotkey:string; autostart:boolean; clickMain:boolean; css:string; js:string
+ checkUpdates?:boolean; restore?:boolean; customEnabled?:boolean; duplicateSaved?:boolean; secondEnabled?:boolean; nnKey?:string; nnSeconds?:number; nn:boolean; hotkey:string; autostart:boolean; clickMain:boolean; css:string; js:string
  accounts:string[]; account:string; shortcuts:Record<string,string>
 }
 export type Snapshot = {platform?:string;installation?:string;available?:string;diagnostics?:boolean;demo?:boolean;safe?:boolean;hotkeyReady?:boolean;version?:string;win:Win; tabs:{selectedIn?:Win;id:string;title:string;account:string;temporary:boolean;saved:boolean}[];active:string;settings:Settings}

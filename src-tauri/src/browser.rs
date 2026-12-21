@@ -488,7 +488,9 @@ pub fn delete(app: &AppHandle, id: &str) {
 pub fn shown(app: &AppHandle, id: &str) {
     let Some(v) = app.get_webview(id) else { return };
     let win = v.window().label().to_string();
-    if win == "main" || crate::settings(app)["nn"] != true {
+    let prefs=crate::settings(app);
+    let gesture=prefs["nnKey"].as_str().filter(|v|v.len()==1 && v.as_bytes()[0].is_ascii_alphanumeric()).unwrap_or("n").to_ascii_lowercase();
+    if win == "main" || prefs["nn"] != true {
         return;
     }
     use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
@@ -507,7 +509,7 @@ pub fn shown(app: &AppHandle, id: &str) {
             // A navigation can replace the document before the editor mounts.
             // Reinstall only in a fresh document, within the original time budget.
             let install=if arm && elapsed<duration {
-                format!("if(!window.__ogcShow||window.__ogcShow<{generation}){{window.__ogcShow={generation};const duration={};(()=>{{{}\n}})()}}",duration-elapsed,include_str!("browser/gesture.js"))
+                format!("if(!window.__ogcShow||window.__ogcShow<{generation}){{window.__ogcShow={generation};const duration={};const gestureKey='{gesture}';(()=>{{{}\n}})()}}",duration-elapsed,include_str!("browser/gesture.js"))
             }else{String::new()};
             let script=format!(r#"(()=>{{
                 if(self!==top||(!{}&&(location.origin!=='https://chatgpt.com'||/^\/(auth|login|signup|oauth|api)(\/|$)/i.test(location.pathname))))return null;

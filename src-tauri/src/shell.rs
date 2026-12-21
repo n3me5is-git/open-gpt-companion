@@ -106,6 +106,7 @@ pub fn toggle_from(app:&AppHandle,win:&str,force_show:bool,_from_main:bool){
     };
     let Some(w) = app.get_window(win) else { return };
     let state = app.state::<Shell>();
+    if i==2 && crate::settings(app)["secondEnabled"]==false{return}
     let pinned = i > 0 && state.pins[i - 1].load(SeqCst);
     #[cfg(not(windows))]
     let foreground=w.is_focused().unwrap_or(false);
@@ -221,7 +222,7 @@ fn command(app: &AppHandle, id: &str) {
     }
 }
 
-fn menu(app: &AppHandle, it: bool, auto: bool, browser:bool) -> tauri::Result<Menu<tauri::Wry>> {
+fn menu(app: &AppHandle, it: bool, auto: bool, browser:bool, second:bool) -> tauri::Result<Menu<tauri::Wry>> {
     let m = Menu::new(app)?;
     let add = |id: &str, en: &str, italian: &str| {
         m.append(&MenuItem::with_id(
@@ -242,7 +243,7 @@ fn menu(app: &AppHandle, it: bool, auto: bool, browser:bool) -> tauri::Result<Me
     add("reload", "Reload", "Ricarica")?;
     sep()?;
     for (id, en, italian) in &TASKS[..3] {
-        add(id, en, italian)?;
+        if *id!="second" || second {add(id, en, italian)?;}
     }
     sep()?;
     if browser {add("reader","Companion Browser","Companion Browser")?;}
@@ -280,10 +281,10 @@ pub fn configure(app: &AppHandle, s: &Value) -> Result<(), String> {
     }
     let it = s["language"] == "it";
     #[cfg(windows)]
-    let language = if it { 2 } else { 1 };
+    let language = (if it { 2 } else { 1 }) + if s["secondEnabled"]==false{2}else{0};
     #[cfg(windows)]
     if crate::storage::portable_dir().is_none() && !*crate::diagnostics::DEMO && state.language.swap(language, SeqCst) != language {
-        jump::publish(app.config().identifier.clone(), it);
+        jump::publish(app.config().identifier.clone(), it,s["secondEnabled"]!=false);
     }
     let auto = app.autolaunch();
     let enabled = s["autostart"] == true;
@@ -299,7 +300,7 @@ pub fn configure(app: &AppHandle, s: &Value) -> Result<(), String> {
     })};
     if let Some(tray) = app.tray_by_id(TRAY) {
         tray.set_menu(Some(
-            menu(app, it, !portable && auto.is_enabled().unwrap_or(false),s["references"]==true).map_err(err)?,
+            menu(app, it, !portable && auto.is_enabled().unwrap_or(false),s["references"]==true,s["secondEnabled"]!=false).map_err(err)?,
         ))
         .map_err(err)?;
     }

@@ -470,6 +470,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
     let mut draw = false;
     match action {
         "shown" => {
+            if i==2 && s.prefs["secondEnabled"]==false{let _=window.hide();return Ok(snapshot(a,&s,i))}
             s.ensure(i);
             // A hidden window keeps its child views. Reuse the current one as-is.
             if let Some(view)=a.get_webview(&s.selected[i]).filter(|v|
@@ -547,6 +548,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                     .iter()
                     .position(|name| Some(*name) == data["target"].as_str())
                     .ok_or("Invalid target")?;
+                if focus==2 && s.prefs["secondEnabled"]==false{return Err("Companion Twice is disabled".into())}
                 if (focus == 0) == (i == 0) {
                     return Err("Choose another tab group".into());
                 }
@@ -591,6 +593,11 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             }
             if p["dock"]!=old.prefs["dock"] && p["dock"]=="off" {
                 if let Some(first)=a.get_window("first"){shell::dock::undock(&first)}
+            }
+            if p["secondEnabled"]==false{
+                if let Some(second)=a.get_window("second"){let _=second.hide();}
+                s.selected[2].clear();
+                s.panels[2]=false;
             }
             s.prefs = p.clone();
             if p["restore"] == false {
@@ -836,7 +843,7 @@ fn main() {
             reader::sweep(app.handle());
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"nnSeconds":3,"newOnClose":false,"temporary":false,
               "browserWidth":100,"browserHome":"about:blank","references":false,"referenceCache":false,"cacheHours":1,"allowPopups":false,"dockMain":true,"collapseOnSide":false,
-              "pins":[true,true],"nn":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
+              "pins":[true,true],"secondEnabled":true,"nnKey":"n","nn":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
               "checkUpdates":cfg!(windows),"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",
@@ -863,6 +870,7 @@ fn main() {
             reader::configure_width(&prefs);
             let mut session=Session{prefs,..Default::default()};
             session::load(app.handle(), &mut session);
+            if session.prefs["secondEnabled"]==false{session.selected[2].clear()}
             app.manage(State(Mutex::new(session),Mutex::new(())));
             shell::setup(app.handle(),reload_main).map_err(std::io::Error::other)?;
             if !*diagnostics::DEMO && settings(app.handle())["checkUpdates"]==true {

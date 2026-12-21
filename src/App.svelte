@@ -122,7 +122,8 @@
  const isWindows=$derived(!snapshot?.platform||snapshot.platform==='windows')
  const companion=$derived(snapshot?.win!=='main')
  const pinned=$derived(snapshot?.settings.pins[snapshot.win==='first'?0:1])
- const targets=$derived(companion?windows.slice(0,1):windows.slice(1))
+ const destinations=$derived(windows.filter(w=>w!=='second'||snapshot?.settings.secondEnabled!==false))
+ const targets=$derived(companion?destinations.slice(0,1):destinations.slice(1))
  const dirty=$derived(draft&&JSON.stringify(draft)!==original)
  $effect(()=>{document.documentElement.lang=it?'it':'en'})
  $effect(()=>{if(snapshot?.active)tick().then(()=>document.querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'}))})
@@ -239,7 +240,7 @@
   }
   if(!id){
    group=t('Windows','Finestre')
-   for(const w of windows)if(w!==snapshot.win)command(w)
+   for(const w of destinations)if(w!==snapshot.win)command(w)
    add('reader','Companion Browser',async()=>{
     if(snapshot?.settings.references){await act('reader');return}
     await show('browser')
@@ -431,7 +432,7 @@
     <p>{t('ChatGPT may use your account language instead.','ChatGPT può dare priorità alla lingua del tuo account.')}</p>
     {#if isWindows}<p>{t('Choose System in ChatGPT appearance to follow this theme. Explicit ChatGPT colors take priority.','Scegli Sistema nell’aspetto di ChatGPT per seguire questo tema. Un tema scelto in ChatGPT ha la precedenza.')}</p>{/if}
     <div class="row">{t('Theme','Tema')}<div><button aria-pressed={!draft.dark} onclick={()=>draft!.dark=false}><Sun/>{t('Light','Chiaro')}</button><button aria-pressed={draft.dark} onclick={()=>draft!.dark=true}><Moon/>{t('Dark','Scuro')}</button></div></div>
-    <label>{t('Allow independent views of saved chats in both companions','Consenti viste indipendenti delle chat salvate nelle due Companion')}<input type="checkbox" bind:checked={draft.duplicateSaved}/></label>
+    {#if draft.secondEnabled!==false}<label>{t('Allow independent views of saved chats in both companions','Consenti viste indipendenti delle chat salvate nelle due Companion')}<input type="checkbox" bind:checked={draft.duplicateSaved}/></label>{/if}
     <label>{t('New chats are temporary by default','Nuove chat temporanee per impostazione predefinita')}<input type="checkbox" bind:checked={draft.temporary}/></label>
     <label>{t('After closing the active tab','Alla chiusura della scheda attiva')}
      <select value={draft.newOnClose===true?'new':'switch'} onchange={e=>draft!.newOnClose=e.currentTarget.value==='new'}>
@@ -472,8 +473,11 @@
      <p>{t('Excludes the selected tab in Main Window and each Companion from memory saving while minimized or hidden. Windows can still reclaim memory.','Esclude dal risparmio memoria la scheda selezionata nella finestra principale e in ciascuna Companion anche se ridotte a icona o nascoste. Windows può comunque liberare memoria.')}</p>
     {/if}
     {/if}
+    <h2>Companion Twice</h2>
+    <label>{t('Enable second Companion','Abilita seconda Companion')}<input type="checkbox" bind:checked={draft.secondEnabled}/></label>
+    <p>{t('Turning this off keeps all shared tabs in Companion Main.','Se disattivi questa opzione tutte le schede condivise restano in Companion Main.')}</p>
     <h2>{label('pin')}</h2>
-    {#each ['first','second'] as w,i}<label>{label(w)}<input type="checkbox" bind:checked={draft.pins[i]}/></label>{/each}
+    {#each (draft.secondEnabled===false?['first']:['first','second']) as w,i}<label>{label(w)}<input type="checkbox" bind:checked={draft.pins[i]}/></label>{/each}
   {:else if panel==='browser'}
     <h2>Companion Browser</h2>
     <label>{t('Open external links in private tabs','Apri i link esterni in schede private')}<input id="enable-reader" type="checkbox" bind:checked={draft.references}/></label>
@@ -521,9 +525,15 @@
     {#if snapshot.hotkeyReady===false&&snapshot.settings.hotkey}
      <p role="alert">{t('The system could not register the global shortcut. Another app may be using it. Choose a different combination or quit the other app and restart Companion.','Il sistema non ha registrato la scorciatoia globale. Potrebbe usarla un’altra app. Cambia combinazione oppure chiudi l’altra app e riavvia Companion.')}</p>
     {/if}
-    <label>{t('Open a new tab with NN after showing a Companion','Apri una scheda con NN alla comparsa di una Companion')}<input type="checkbox" bind:checked={draft.nn}/></label>
-    {#if draft.nn}<label>{t('NN time window (seconds)','Intervallo NN (secondi)')}<select value={draft.nnSeconds??3} onchange={e=>draft!.nnSeconds=Number(e.currentTarget.value)}>{#each [1,2,3,4,5,6,7,8] as n}<option value={n}>{n}</option>{/each}</select></label>{/if}
-    <p>{t('Select a key binding and press the new combination. Escape cancels. Tap the final key twice for Companion Twice.','Seleziona un comando e premi la nuova combinazione. Esc annulla. Premi due volte il tasto finale per Companion Twice.')}</p>
+    <label>{t('Double-tap a key for a new tab after opening a Companion','Doppio tocco per una nuova scheda dopo la comparsa di una Companion')}<input type="checkbox" bind:checked={draft.nn}/></label>
+    {#if draft.nn}
+     <label>{t('Double-tap key','Tasto da premere due volte')}
+      <select bind:value={draft.nnKey}>{#each Array.from('abcdefghijklmnopqrstuvwxyz0123456789') as letter}
+       <option value={letter}>{letter.toUpperCase()} · {letter.toUpperCase()}</option>
+      {/each}</select>
+     </label>
+     <label>{t('Time window (seconds)','Intervallo (secondi)')}<select value={draft.nnSeconds??3} onchange={e=>draft!.nnSeconds=Number(e.currentTarget.value)}>{#each [1,2,3,4,5,6,7,8] as n}<option value={n}>{n}</option>{/each}</select></label>{/if}
+    {#if draft.secondEnabled!==false}<p>{t('Select a key binding and press the new combination. Escape cancels. Tap the final key twice for Companion Twice.','Seleziona un comando e premi la nuova combinazione. Esc annulla. Premi due volte il tasto finale per Companion Twice.')}</p>{/if}
     {#each ['global',...new Set([...local,...Object.keys(draft.shortcuts)])] as k}
      
      <div class="row">{k==='global'?t('Global shortcut','Scorciatoia globale'):label(k)}

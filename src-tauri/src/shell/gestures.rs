@@ -41,7 +41,7 @@ fn pressed(app: &AppHandle, key: &Shortcut) {
     crate::diagnostics::record("first", "global", true, 0);
     let now = Instant::now();
     let mods = key.mods;
-    let continuous = !mods.is_empty() && held(mods);
+    let continuous = crate::settings(app)["secondEnabled"]!=false && !mods.is_empty() && held(mods);
     let mut pending = keys.pending.lock().unwrap();
     let previous = pending.take();
     let twice = continuous && previous.is_some_and(|t| now.duration_since(t) <= DELAY);
@@ -144,7 +144,7 @@ pub(super) fn click(app: &AppHandle, source: usize, double: bool) {
         if state.main_click.load(SeqCst) {
             toggle(&app, "main", true);
         } else {
-            toggle(&app, if twice { "second" } else { "first" }, false);
+            toggle(&app, if twice && crate::settings(&app)["secondEnabled"]!=false { "second" } else { "first" }, false);
         }
     });
 }

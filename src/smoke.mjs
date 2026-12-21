@@ -40,7 +40,7 @@ try {
     }}
     return
    }
-   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.6',settings:{references:false,browserWidth:100,browserHome:'about:blank',dockMain:true,collapseOnSide:false,allowPopups:false,referenceCache:false,cacheHours:1,restore:true,duplicateSaved:false,checkUpdates:true,language:'en',webLanguage:'en-US',dark:false,temporary:false,pins:[true,true],nn:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,keepSelectedReady:true,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
+   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.6',settings:{references:false,browserWidth:100,browserHome:'about:blank',dockMain:true,collapseOnSide:false,allowPopups:false,referenceCache:false,cacheHours:1,restore:true,duplicateSaved:false,checkUpdates:true,language:'en',webLanguage:'en-US',dark:false,temporary:false,pins:[true,true],nn:true,nnKey:'n',secondEnabled:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,keepSelectedReady:true,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,data,id}={})=>{
     if(location.hash==='#panel'){
      state.win='main'
@@ -248,6 +248,12 @@ try {
   await expect(page.getByRole('slider')).toHaveValue('420')
   await page.getByLabel('Floating composer in companions').check()
   await page.getByLabel('Back and forward controls').check()
+  await page.getByLabel('Enable second Companion').uncheck()
+  await page.getByRole('button',{name:'Shortcuts',exact:true}).click()
+  await page.getByLabel('Double-tap key').selectOption('q')
+  await page.getByLabel('Double-tap a key for a new tab').uncheck()
+  await expect(page.getByLabel('Double-tap key')).toHaveCount(0)
+  await page.getByRole('button',{name:'General',exact:true}).click()
   await page.getByLabel('Save memory on inactive tabs').check()
   const keepReady=page.getByLabel('Keep selected tabs ready')
   await expect(keepReady).toBeChecked()
@@ -261,6 +267,7 @@ try {
   await page.getByText('Salva modifiche').click()
   await expect(page.getByTitle('Menu finestra')).toBeVisible()
   await page.getByTitle('Menu finestra').click()
+  await expect(page.locator('#popup')).not.toContainText('Companion Twice')
   await expect(page.locator('#popup')).not.toContainText('Indietro')
   await expect(page.locator('#popup')).not.toContainText('Ricarica')
   await page.keyboard.press('Escape')
@@ -292,6 +299,10 @@ try {
   await box.fill('')
   await arm()
   await box.pressSequentially('nn')
+  await expect(box).toHaveValue('')
+  expect(await page.evaluate(()=>window.__ogcGesture('test'))).toBe(true)
+  await page.addScriptTag({content:"(()=>{const nonce='test',gestureKey='q';"+readFileSync('src-tauri/src/browser/gesture.js','utf8')+"\n})()"})
+  await box.pressSequentially('qq')
   await expect(box).toHaveValue('')
   expect(await page.evaluate(()=>window.__ogcGesture('test'))).toBe(true)
   await box.fill('draft ')

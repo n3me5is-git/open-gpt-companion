@@ -1,5 +1,6 @@
 // A bounded, single-use gesture. No page messages, privileged APIs or command names.
 window.__ogcStop?.()
+const trigger = typeof gestureKey === 'string' ? gestureKey : 'n'
 const controller = new AbortController()
 const options = {capture:true, signal:controller.signal}
 const selector = '#prompt-textarea, .ProseMirror[contenteditable="true"]'
@@ -31,7 +32,7 @@ window.__ogcGesture = key => {
 window.addEventListener('keydown', e => {
   if (!e.isTrusted) return
   if (!pending) composer = e.target.closest?.(selector)
-  if (!composer || e.target.closest?.(selector) !== composer || e.isComposing || e.repeat || e.key !== 'n' ||
+  if (!composer || e.target.closest?.(selector) !== composer || e.isComposing || e.repeat || e.key !== trigger ||
       e.altKey || e.shiftKey || e.metaKey || e.ctrlKey) return stop()
   // Never buffer the first keystroke. Preserve ordinary typing, blur and existing drafts.
   if (!pending) {
@@ -40,13 +41,13 @@ window.addEventListener('keydown', e => {
     timer = setTimeout(stop, 380)
     return
   }
-  if (value() !== 'n') return stop()
+  if (value() !== trigger) return stop()
   if (composer instanceof HTMLTextAreaElement) {
     if (composer.selectionStart !== 1 || composer.selectionEnd !== 1) return stop()
     composer.setSelectionRange(0, 1)
   } else {
     const sel = getSelection()
-    if (!sel?.isCollapsed || sel.anchorOffset !== 1 || sel.anchorNode?.textContent !== 'n'
+    if (!sel?.isCollapsed || sel.anchorOffset !== 1 || sel.anchorNode?.textContent !== trigger
         || !composer.contains(sel.anchorNode)) return stop()
     sel.modify('extend', 'backward', 'character')
   }
