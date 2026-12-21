@@ -105,6 +105,7 @@ try {
    }}
   })
   await page.goto('http://localhost/')
+  await expect(page.locator('header').getByTitle('Settings',{exact:true})).toHaveCount(0)
   await expect(page.locator('header')).toHaveCSS('height','44px')
   await page.getByTitle('Global shortcut unavailable').click()
   await expect(page.getByRole('alert')).toContainText('system')

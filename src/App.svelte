@@ -14,7 +14,6 @@
  import Square from '@lucide/svelte/icons/square'
  import Ellipsis from '@lucide/svelte/icons/ellipsis'
  import MessageCircleDashed from '@lucide/svelte/icons/message-circle-dashed'
- import Settings2 from '@lucide/svelte/icons/settings-2'
  import ArrowLeft from '@lucide/svelte/icons/arrow-left'
  import Check from '@lucide/svelte/icons/check'
  import Sun from '@lucide/svelte/icons/sun'
@@ -367,7 +366,6 @@
   {/if}
   {#if snapshot.win==='main'}<Reader/>{/if}
   <button title={label('actions')} onclick={e=>popup(e)}><Ellipsis/></button>
-  <button class="wide" title={label('settings')} onclick={()=>show('general')}><Settings2/></button>
   <button title={label('minimize')} onclick={()=>act('minimize')}><Minus/></button>
   <button class="wide" title={label('maximize')} onclick={()=>act('maximize')}><Square/></button>
   <button class="exit" title={label('hide')} onclick={()=>act('hide')}><X/></button>
