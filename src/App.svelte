@@ -152,7 +152,7 @@
  const target=$derived(snapshot?.tabs.find(v=>v.id===changeTab))
  let urlField=$state('')
  let urlProfile=$state('')
- const clearActions=['all-cookies','cache','google-cookies','cookies','local-storage','factory-reset']
+ const clearActions=['remove-profile','all-cookies','cache','google-cookies','cookies','local-storage','factory-reset']
  function cancelConfirmation(){
   if(panel==='confirm')void show('')
   else pending=''
@@ -296,7 +296,7 @@
   if(['delete',...clearActions,'quit'].includes(action)&&pending!==action){if(!panel)await show('confirm');pending=action;return}
   if(clearActions.includes(action)){
    if(pending!==action)return
-   data={account:cookieTarget,confirmed:true}
+   data={account:cookieTarget,confirmed:true,accounts:snapshot?.settings.accounts}
   }
   pending='';error=''
   if(action==='save'&&draft){
@@ -310,6 +310,12 @@
   busy=true
   const ok=await send(action,data)
   busy=false
+  if(ok&&action==='remove-profile'&&snapshot){
+   original=JSON.stringify(snapshot.settings)
+   draft=JSON.parse(original)
+   urlProfile=snapshot.settings.account
+   cookieTarget=''
+  }
   if(ok&&action==='save')await show('')
  }
  function key(e:KeyboardEvent){
@@ -405,6 +411,8 @@
     <p>{cookieTarget} · {t('Remove cookies from all supported Google domains worldwide, including subdomains. Google services may sign out. ChatGPT cookies are kept.','Elimina i cookie di tutti i domini Google supportati nel mondo, inclusi i sottodomini. I servizi Google potrebbero disconnettersi. I cookie di ChatGPT restano invariati.')}</p>
    {:else if pending==='all-cookies'}
     <p>{t('Remove cookies from every ChatGPT profile, including Google sign-ins. This can sign you out of all accounts.','Elimina i cookie di tutti i profili ChatGPT, inclusi gli accessi Google. Puoi essere disconnesso da tutti gli account.')}</p>
+   {:else if pending==='remove-profile'}
+    <p>{cookieTarget} · {t('Close this profile’s tabs, discard drafts and clear local browsing data including cookies. The last profile is replaced with a fresh Default profile. Your online account stays active.','Chiudi le schede del profilo, elimina le bozze e cancella i dati locali inclusi i cookie. Se è l’ultimo profilo verrà creato un profilo Default vuoto. L’account online resta attivo.')}</p>
    {:else if pending==='cookies'}
     <p>{t('This signs out every tab using','Disconnette tutte le schede di')} {cookieTarget}.</p>
    {:else if pending==='cache'}
@@ -513,6 +521,9 @@
       {#if draft.accounts.length>1}
        <button title={t('Move up','Sposta su')+' · '+a} disabled={!i} onclick={()=>reorder('account',a,draft!.accounts[i-1])}>↑</button>
        <button title={t('Move down','Sposta giù')+' · '+a} disabled={i===draft.accounts.length-1} onclick={()=>reorder('account',a,draft!.accounts[i+1])}>↓</button>
+      {/if}
+      {#if snapshot.settings.accounts.includes(a)}
+       <button class="danger" disabled={dirty||snapshot.demo} title={label('remove-profile')+' · '+a} onclick={()=>{cookieTarget=a;void act('remove-profile')}}><X/></button>
       {/if}
      </div>
     {/each}

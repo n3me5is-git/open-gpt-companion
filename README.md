@@ -70,17 +70,25 @@ Updates use GitHub’s release API and SHA-256 asset digest over HTTPS. This tru
 
 Stable installers will appear under [Releases](https://github.com/n3me5is-git/open-gpt-companion/releases) after testing and approval.
 
+## ChatGPT permissions on Windows
+
+Open **Window menu → Settings → Permissions**, select a saved profile, and choose **Ask**, **Allow** or **Block**. Changes apply immediately to https://chatgpt.com in that WebView2 profile. Ask removes a stored decision, including an earlier denial. The controls cover microphone, camera, notifications, location, clipboard reading and multiple automatic downloads. Refresh permissions to check decisions made in a site prompt. Other profiles and Companion Browser have separate storage.
+
+Stop active calls or recordings and reload the affected tabs after saving drafts. Windows device privacy controls still apply. Site notification permission allows WebView2 to display notifications requested by the site. Delivery depends on ChatGPT, Windows notification settings and the running browser. No background push service is installed.
+
 ## Work with windows
 
 | Action | Result |
 | --- | --- |
 | Press Alt + Space | Show or hide Companion Main. An unpinned window in the background comes forward. |
 | Hold Alt and tap Space twice quickly | Toggle Companion Twice without toggling the first window. |
-| Press N twice just after opening a companion | Use a rapid double tap in an empty composer. Configure the activation window (1–8 seconds, default 3) or disable it in Settings → Shortcuts. |
+| Press N twice just after opening a companion | Use a rapid double tap in an empty composer. Settings → Shortcuts lets you choose any letter A–Z or digit 0–9, set the activation window (1–8 seconds, default 3) or turn the gesture off. |
 | Select a tab already visible in the other companion | Swap selections. For saved chats you can enable independent views. |
 | Use the tab menu to move a chat | Transfer the live page between the main window and a companion. |
 | Copy a saved chat | Open its private URL in the same profile. Drafts and scroll positions are independent. |
 | Close a companion tab | Remove it from both companion tab strips. A separate copy in the main window stays open. |
+
+**Settings → General → Enable second Companion** is on by default. Turning it off hides Companion Twice, releases its selection and keeps its tabs in Companion Main. The tray, window menus and tab destinations follow this preference. On Windows the installed app also updates its taskbar tasks.
 
 When each Companion has one of the only two tabs selected, closing one hides its window if visible and leaves the other selection intact. Closing the other Companion’s selected tab asks for confirmation even if that window is hidden or minimized. Reopening the hidden Companion creates a tab if there is no spare.
 

@@ -38,13 +38,50 @@ impl Session {
     }
 }
 
+#[cfg(windows)]
+fn protect(bytes:&[u8],encrypt:bool)->Result<Vec<u8>,String>{
+    use windows_sys::Win32::{Foundation::LocalFree,Security::Cryptography::*};
+    use std::ptr::{null,null_mut};
+    let input=CRYPT_INTEGER_BLOB{cbData:bytes.len().try_into().map_err(|_|"Session too large")?,pbData:bytes.as_ptr() as *mut u8};
+    let mut output=CRYPT_INTEGER_BLOB::default();
+    unsafe{
+        let ok=if encrypt{
+            CryptProtectData(&input,null(),null(),null(),null(),CRYPTPROTECT_UI_FORBIDDEN,&mut output)
+        }else{
+            CryptUnprotectData(&input,null_mut(),null(),null(),null(),CRYPTPROTECT_UI_FORBIDDEN,&mut output)
+        };
+        if ok==0 || output.pbData.is_null(){return Err("Windows could not protect or open session data".into())}
+        let result=std::slice::from_raw_parts(output.pbData,output.cbData as usize).to_vec();
+        LocalFree(output.pbData.cast());
+        Ok(result)
+    }
+}
+#[cfg(windows)]
+#[test]
+fn session_protection_round_trip(){
+    let plain=br#"[{"url":"fixture"}]"#;
+    let encrypted=protect(plain,true).unwrap();
+    assert_ne!(encrypted,plain);
+    assert_eq!(protect(&encrypted,false).unwrap(),plain);
+}
 pub fn load(app:&AppHandle, s:&mut Session) {
     if *diagnostics::DEMO || s.prefs["restore"] == false {return}
     let Ok(dir) = app.path().app_config_dir() else {return};
-    if let Some(rows) = std::fs::read(dir.join("tabs.json")).ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok()) {
-        s.restore(rows);
-    }
+    let path=dir.join("tabs.json");
+    let Ok(bytes)=std::fs::read(&path) else{return};
+    #[cfg(windows)]
+    let bytes=if bytes.first()==Some(&b'['){
+        // Upgrade the legacy JSON before any WebView starts.
+        let tmp=dir.join("tabs.tmp");
+        let migrated=protect(&bytes,true).ok().and_then(|sealed|
+            std::fs::write(&tmp,sealed).and_then(|_|std::fs::rename(&tmp,&path)).ok());
+        if migrated.is_none(){return}
+        bytes
+    }else{
+        let Ok(clear)=protect(&bytes,false) else{return};
+        clear
+    };
+    if let Ok(rows)=serde_json::from_slice(&bytes){s.restore(rows)}
 }
 
 pub fn save(app:&AppHandle, s:&Session) -> Result<(),String> {
@@ -65,7 +102,12 @@ pub fn save(app:&AppHandle, s:&Session) -> Result<(),String> {
         None => tab.initial.clone(),
     });
     let bytes = serde_json::to_vec(&rows).map_err(|e|e.to_string())?;
-    if std::fs::read(&path).ok().as_ref()==Some(&bytes) {return Ok(())}
+    let stored=std::fs::read(&path).ok();
+    #[cfg(windows)]
+    let stored=stored.and_then(|data|protect(&data,false).ok());
+    if stored.as_ref()==Some(&bytes){return Ok(())}
+    #[cfg(windows)]
+    let bytes=protect(&bytes,true)?;
     std::fs::create_dir_all(dir).and_then(|_| std::fs::write(&tmp,bytes))
         .and_then(|_| std::fs::rename(tmp,path)).map_err(|e|e.to_string())
 }

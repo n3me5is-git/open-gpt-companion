@@ -13,6 +13,6 @@
       <use xlink:href="#loop" transform="rotate(300)"/>
     </g>
     <!-- Circle centered at 742,736 with radius 236, interrupted only by the tail. -->
-    <path stroke-width="32" d="M548.68 871.36 A236 236 0 1 1 642.26 949.89 L499 993Z"/>
+    <path stroke-width="44" d="M548.68 871.36 A236 236 0 1 1 642.26 949.89 L499 993Z"/>
   </g>
 </svg>

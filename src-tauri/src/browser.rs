@@ -324,7 +324,7 @@ pub fn display(app: &AppHandle, win: &str, id: &str) -> Result {
     result.map_err(err)
 }
 #[derive(Clone,Copy)]
-pub enum DataKind { Cache, Cookies, LocalStorage, Google, ReferenceSites }
+pub enum DataKind { Profile, Cache, Cookies, LocalStorage, Google, ReferenceSites }
 #[cfg(windows)]
 pub fn hard_reload_reference(v:&Webview,clear:bool)->Result{
     if !v.label().starts_with("ref-"){return Err("Expected private browser tab".into())}

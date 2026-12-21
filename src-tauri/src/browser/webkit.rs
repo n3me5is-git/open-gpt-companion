@@ -9,6 +9,7 @@ pub(super) fn navigate(v:&Webview,back:bool)->Result<bool>{
     Ok(true)
 }
 pub(super) fn clear(v:&Webview,kind:DataKind)->Result{
+    if matches!(kind,DataKind::Profile){return v.clear_all_browsing_data().map_err(err)}
     if !matches!(kind,DataKind::Cookies|DataKind::Google){
         return Err("Selective WebKit storage clearing is unavailable".into())
     }

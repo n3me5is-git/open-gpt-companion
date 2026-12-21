@@ -171,7 +171,11 @@ pub(super) fn attach(v: &Webview) -> Result {
         let controller = platform.controller();
         let install = || -> windows_core::Result<()> {
             let mut token = 0;
-            controller.CoreWebView2()?.Settings()?.SetAreDefaultContextMenusEnabled(false)?;
+            let settings=controller.CoreWebView2()?.Settings()?;
+            settings.SetAreDefaultContextMenusEnabled(false)?;
+            let credentials=settings.cast::<ICoreWebView2Settings4>()?;
+            credentials.SetIsPasswordAutosaveEnabled(false)?;
+            credentials.SetIsGeneralAutofillEnabled(false)?;
             controller.CoreWebView2()?.add_NavigationCompleted(
                 &NavigationCompletedEventHandler::create(Box::new(move |_,args|{
                     if let Some(args)=args{
@@ -413,6 +417,7 @@ pub(super) fn clear(v: &Webview, data: DataKind) -> Result {
                 COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL.0 |
                 COREWEBVIEW2_BROWSING_DATA_KINDS_PASSWORD_AUTOSAVE.0 |
                 COREWEBVIEW2_BROWSING_DATA_KINDS_SETTINGS.0),
+            DataKind::Profile => COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_PROFILE,
             DataKind::Cookies => COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES,
             DataKind::Cache => COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE,
             DataKind::LocalStorage => COREWEBVIEW2_BROWSING_DATA_KINDS_LOCAL_STORAGE,

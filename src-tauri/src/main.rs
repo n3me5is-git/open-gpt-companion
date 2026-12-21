@@ -88,6 +88,22 @@ impl Session {
         self.add(i,temporary,None)
     }
 
+    fn remove_profile(&mut self,profile:&str)->Result<(),String>{
+        let accounts=self.prefs["accounts"].as_array_mut().ok_or("Unknown profile")?;
+        if !accounts.iter().any(|a|a==profile){return Err("Unknown profile".into())}
+        accounts.retain(|a|a!=profile);
+        if accounts.is_empty(){accounts.push(json!("Default"))}
+        let replacement=accounts[0].clone();
+        if self.prefs["account"]==profile{self.prefs["account"]=replacement;}
+        self.tabs.retain(|t|t.account!=profile);
+        for i in 0..3{
+            if !self.selected[i].is_empty() && !self.group(i).any(|t|t.id==self.selected[i]){
+                self.selected[i].clear();
+                self.ensure(i)
+            }
+        }
+        Ok(())
+    }
     fn other_viewer(&self,i:usize,id:&str)->Option<usize>{
         if i==0 || id.is_empty(){return None}
         let other=3-i;
@@ -424,10 +440,10 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         }
         return Ok(report);
     }
-    if *diagnostics::DEMO && matches!(action, "open-url" | "google-cookies" | "cookies" | "all-cookies" | "cache" | "local-storage" | "factory-reset" | "delete" | "reference" | "chatgpt" | "codex" | "context") {
+    if *diagnostics::DEMO && matches!(action, "remove-profile" | "open-url" | "google-cookies" | "cookies" | "all-cookies" | "cache" | "local-storage" | "factory-reset" | "delete" | "reference" | "chatgpt" | "codex" | "context") {
         return Err("Unavailable in offline demo".into());
     }
-    if matches!(action,"cache"|"all-cookies"|"google-cookies"|"cookies"|"local-storage"|"factory-reset") && data["confirmed"]!=true {
+    if matches!(action,"remove-profile"|"cache"|"all-cookies"|"google-cookies"|"cookies"|"local-storage"|"factory-reset") && data["confirmed"]!=true {
         return Err("Confirmation required".into());
     }
     if action == "state" {
@@ -665,6 +681,23 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             shell::dock::stop();
             drop(guard);
             a.restart()
+        }
+        "remove-profile"=>{
+            let profile=data["account"].as_str().ok_or("Missing profile")?;
+            if data["accounts"]!=old.prefs["accounts"]{return Err("Profiles changed. Reopen Settings.".into())}
+            s.remove_profile(profile)?;
+            browser::clear(a,profile,browser::DataKind::Profile)?;
+            persist(a,&s.prefs)?;
+            if let Err(e)=render(a,&s,&old,i){
+                let _=persist(a,&old.prefs);
+                let _=render(a,&old,&s,i);
+                return Err(e)
+            }
+            for tab in old.tabs.iter().filter(|t|t.account==profile){
+                browser::forget(&tab.id);
+                if let Some(view)=a.get_webview(&tab.id){let _=view.close();}
+            }
+            session::changed(a);
         }
         "cookies" | "local-storage" | "google-cookies" => {
             let profile=data["account"].as_str().filter(|name|
@@ -966,6 +999,23 @@ mod tests {
                 if win!=0{assert_eq!(s.selected[3-win],before[3-win]);}
             }
         }
+    }
+    #[test]
+    fn remove_profile_preserves_other_tabs_and_replaces_last_profile(){
+        let mut s=super::Session::default();
+        s.prefs=serde_json::json!({"accounts":["A","B"],"account":"A"});
+        s.ensure(0);s.ensure(1);s.ensure(2);
+        s.tabs[1].account="B".to_owned();
+        let keep=s.selected[1].clone();
+        assert!(s.remove_profile("C").is_err());
+        s.remove_profile("A").unwrap();
+        assert_eq!(s.prefs["account"],"B");
+        assert_eq!(keep,s.selected[1]);
+        assert!(s.tabs.iter().all(|t|t.account=="B"));
+        s.remove_profile("B").unwrap();
+        assert_eq!(s.prefs["account"],"Default");
+        assert!(s.tabs.iter().all(|t|t.account=="Default"));
+        assert_ne!(s.selected[1],s.selected[2]);
     }
     #[test]
     fn switch_only_one_companion_profile(){
