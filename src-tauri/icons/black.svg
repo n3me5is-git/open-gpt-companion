@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Open GPT Companion</title>
+  <defs>
+    <path id="loop" d="M-190 17.32V-260A190 190 0 0 1 181.87 -315.06A190 190 0 0 0 130.17 -294.55L107.75 -281.61A110 110 0 0 0 -110 -260V63.51Z"/>
+  </defs>
+  <g fill="#000" stroke="#fff" stroke-linejoin="round">
+    <g transform="translate(460 478)" stroke-width="10">
+      <use xlink:href="#loop" transform="rotate(0)"/>
+      <use xlink:href="#loop" transform="rotate(60)"/>
+      <use xlink:href="#loop" transform="rotate(120)"/>
+      <use xlink:href="#loop" transform="rotate(180)"/>
+      <use xlink:href="#loop" transform="rotate(240)"/>
+      <use xlink:href="#loop" transform="rotate(300)"/>
+    </g>
+    <!-- Circle centered at 742,736 with radius 236, interrupted only by the tail. -->
+    <path stroke-width="44" d="M548.68 871.36 A236 236 0 1 1 642.26 949.89 L499 993Z"/>
+  </g>
+</svg>

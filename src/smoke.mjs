@@ -24,6 +24,21 @@ try {
   return [first,midway,mismatch,done,bytes,wrong,preserve,changes,editor.innerText]
  })()`)
  expect(result).toEqual([true,0,false,true,6,false,true,2,'Review this'])
+ await upload.setContent('<form><input type=file accept="image/*"><input type=file id="octane-mobile-composer-files-input" multiple><input type=file capture><textarea id="mobile-composer-prompt"></textarea></form>')
+ const compact=await upload.evaluate(`(()=>{
+  const send=(${attach})
+  const file={url:location.href,name:"example.pdf",prompt:"Review this",size:3,token:"test",offset:0,bytes:btoa("abc")}
+  const editor=document.querySelector('textarea')
+  const events=[]
+  document.addEventListener('change',e=>events.push(e.target.id))
+  const ok=send(file)
+  const repeat=send(file)
+  const draft=editor.value
+  editor.value="Existing draft"
+  const keep=send({...file,prompt:''})
+  return [ok,repeat,draft,keep,editor.value,events]
+ })()`)
+ expect(compact).toEqual([true,false,'Review this',true,'Existing draft',['octane-mobile-composer-files-input','octane-mobile-composer-files-input']])
  await upload.close()
  for(const width of [340,960]){
   const page=await browser.newPage({viewport:{width,height:600}})

@@ -3,7 +3,7 @@ window.__ogcStop?.()
 const trigger = typeof gestureKey === 'string' ? gestureKey : 'n'
 const controller = new AbortController()
 const options = {capture:true, signal:controller.signal}
-const selector = '#prompt-textarea, .ProseMirror[contenteditable="true"]'
+const selector = '#prompt-textarea, #mobile-composer-prompt, .ProseMirror[contenteditable="true"]'
 let composer
 const focusEditor = () => {
   if (!controller.signal.aborted && document.activeElement === document.body) {

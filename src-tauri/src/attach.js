@@ -1,11 +1,22 @@
 function attach(data) {
   if (window !== window.top || location.origin !== 'https://chatgpt.com' || location.href !== data.url) return false
-  const editor = document.querySelector('#prompt-textarea')
-  if (!editor || !editor.isContentEditable || !editor.getClientRects().length || (data.prompt && editor.innerText.trim())) return false
-  const form = editor.closest('form') || editor.parentElement
-  const input = form.querySelector('input[type=file]:not([disabled]):not([webkitdirectory])') ||
-    document.querySelector('input#upload-files:not([disabled])')
-  if (!input) return false
+  const editor = [...document.querySelectorAll('#prompt-textarea,#mobile-composer-prompt,.ProseMirror[contenteditable=true]')]
+    .find(el=>el.getClientRects().length && (el.isContentEditable ||
+       (el instanceof HTMLTextAreaElement && !el.disabled && !el.readOnly)))
+  if (!editor) return false
+  const text = () => editor.value ?? editor.innerText
+  if (data.prompt && text().trim()) return false
+  const findInput = () => {
+    const form = editor.closest('form') || editor.parentElement
+    const usable = el => el?.type==='file' && !el.disabled && !el.webkitdirectory && !el.hasAttribute('capture') &&
+      !/camera|photos|folder|avatar/i.test(el.id)
+    const inputs = [...form.querySelectorAll('input[type=file]')].filter(usable)
+    const preferred = ['octane-mobile-composer-files-input','upload-files','file-upload']
+      .map(id=>document.getElementById(id)).find(usable)
+    return preferred || inputs.find(el=>!el.accept || el.accept==='*/*') ||
+      inputs.find(el=>!el.accept.startsWith('image/'))
+  }
+  if (!findInput()) return false
   if (!data.bytes) return true
   const key = 'ogc-'+data.token
   if (data.offset===0) window[key]={parts:[],offset:0}
@@ -25,10 +36,17 @@ function attach(data) {
   transfer.items.add(new File(batch.parts,data.name,{type:Object.hasOwn(mime,ext)?mime[ext]:''}))
   if (data.prompt) {
     editor.focus()
-    if (!document.execCommand('insertText',false,data.prompt)) return false
+    document.execCommand('insertText',false,data.prompt)
+    if (!text() && editor instanceof HTMLTextAreaElement) {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(editor,data.prompt)
+      editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:data.prompt}))
+    }
+    if (text().trim()!==data.prompt) return false
   }
-  if (!input.isConnected || location.href !== data.url) return false
+  const input=findInput()
+  if (!input?.isConnected || location.href !== data.url) return false
   input.files = transfer.files
+  input.dispatchEvent(new Event('input',{bubbles:true,composed:true}))
   input.dispatchEvent(new Event('change',{bubbles:true}))
   return true
 }

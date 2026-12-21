@@ -33,17 +33,26 @@ fn install(a:&AppHandle,enable:bool,title:&str,tasks:Vec<(&str,&str)>)->ResultBo
         return Ok(())
     }
     if (existing.is_some() || link.exists()) && owner.as_ref()!=Some(&path){return Err("File menu already registered by another installation".into())}
+    let icon=if crate::shell::appearance::explorer_light(){
+        let dir=a.path().app_local_data_dir()?.join("ShellIcons");
+        std::fs::create_dir_all(&dir)?;
+        let file=dir.join("companion-black.ico");
+        let bytes=include_bytes!("../icons/black.ico");
+        if std::fs::read(&file).ok().as_deref()!=Some(&bytes[..]){std::fs::write(&file,bytes)?;}
+        file.display().to_string()
+    }else{path.clone()};
+    let icon_value=format!("\"{icon}\",0");
     let k=root.create_subkey(key)?.0;
     k.set_value("Owner",&path)?;
     k.set_value("MUIVerb",&title)?;
-    k.set_value("Icon",&path)?;
+    k.set_value("Icon",&icon_value)?;
     k.set_value("SubCommands",&"")?;
     k.set_value("MultiSelectModel",&"Single")?;
     if k.open_subkey("shell").is_ok(){k.delete_subkey_all("shell")?}
     for (n,(id,label)) in tasks.iter().enumerate(){
         let item=k.create_subkey(format!(r"shell\{n}{id}"))?.0;
         item.set_value("MUIVerb",label)?;
-        item.set_value("Icon",&path)?;
+        item.set_value("Icon",&icon_value)?;
         item.create_subkey("command")?.0.set_value("",&format!("\"{path}\" {} \"%1\"",flag(id)))?;
     }
     std::fs::create_dir_all(link.parent().unwrap())?;
@@ -53,6 +62,7 @@ fn install(a:&AppHandle,enable:bool,title:&str,tasks:Vec<(&str,&str)>)->ResultBo
             let l:IShellLinkW=CoCreateInstance(&ShellLink,None,CLSCTX_INPROC_SERVER)?;
             l.SetPath(&HSTRING::from(path.as_str()))?;
             l.SetArguments(&HSTRING::from("--ogc-send"))?;
+            l.SetIconLocation(&HSTRING::from(icon.as_str()),0)?;
             l.cast::<IPersistFile>()?.Save(&HSTRING::from(link.as_os_str()),true)
         })();
         CoUninitialize();

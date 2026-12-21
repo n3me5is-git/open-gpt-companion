@@ -177,7 +177,8 @@
  button :global(svg){flex:none;width:17px;height:17px;stroke-width:1.75;color:var(--sub)}
  button:focus-visible{outline:none;box-shadow:inset 3px 0 var(--accent)}
  button:hover,button:focus-visible{background:color-mix(in srgb,var(--accent) 10%,var(--surface));color:var(--accent)}
- .accent :global(svg),button:hover :global(svg),button:focus-visible :global(svg){color:var(--accent)}
+ .accent :global(svg){color:var(--accent)}
+ button:hover :global(svg),button:focus-visible :global(svg){color:var(--sub)}
  .danger,.danger :global(svg){color:var(--danger)}
  .danger:hover,.danger:focus-visible{color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,var(--surface))}
 </style>

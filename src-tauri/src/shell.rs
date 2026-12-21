@@ -1,6 +1,8 @@
 //! Window activation, notification area and native Windows shell integration.
 #[cfg(windows)]
 pub(crate) mod dock;
+#[cfg(windows)]
+pub(crate) mod appearance;
 pub(crate) mod popup;
 #[cfg(not(windows))]
 pub(crate) mod portable;
@@ -403,6 +405,8 @@ pub fn setup(app: &AppHandle,reload_main:bool) -> Result<(), String> {
         .build(app)
         .map_err(err)?;
     // A conflicting hotkey should leave the settings UI available.
+    #[cfg(windows)]
+    appearance::watch(app);
     if let Err(e) = configure(app, &s) {
         eprintln!("Shell configuration: {e}");
         let _ = app.emit("shell-error", e);

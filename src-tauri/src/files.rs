@@ -10,6 +10,8 @@ const MAX:u64=512*1024*1024;
 #[derive(Clone)]
 struct Choice{win:usize,id:String,profile:String,temporary:bool,url:Option<String>}
 struct Offer{token:String,path:PathBuf,choices:Vec<Choice>,data:Value}
+static ACTIVE:Mutex<Option<String>>=Mutex::new(None);
+fn active(token:&str)->bool{ACTIVE.lock().unwrap().as_deref()==Some(token)}
 static PENDING:Mutex<Option<Offer>>=Mutex::new(None);
 
 fn acceptable(path:&Path)->bool{
@@ -40,7 +42,7 @@ fn target(flag:&str)->Option<Option<usize>>{
         _=>None
     }
 }
-pub fn cancel(){PENDING.lock().unwrap().take();}
+pub fn cancel(){PENDING.lock().unwrap().take(); ACTIVE.lock().unwrap().take();}
 pub fn offer(a:&AppHandle,args:&[String]){
     let Some(dst)=args.get(1).and_then(|v|target(v)) else{return};
     let s=a.state::<State>().0.lock().unwrap().clone();
@@ -87,14 +89,18 @@ pub async fn file_action(webview:Webview,action:String,token:String,index:usize)
         let offer=p.as_ref().ok_or("Expired")?;
         if action=="list"{return Ok(offer.data.clone())}
         if token!=offer.token || action!="attach" || offer.data["valid"]!=true{return Err("Expired".into())}
+        *ACTIVE.lock().unwrap()=Some(token.clone());
         p.take().unwrap()
     };
-    tauri::async_runtime::spawn_blocking(move||deliver(&a,offer,index)).await.map_err(|_|"Unavailable")?
+    let result=tauri::async_runtime::spawn_blocking(move||deliver(&a,offer,index)).await.map_err(|_|"Unavailable")?;
+    let mut current=ACTIVE.lock().unwrap();
+    if current.as_deref()==Some(&token){current.take();}
+    result
 }
-fn evaluate(v:&Webview,js:String)->bool{
+fn evaluate(v:&Webview,js:String,timeout:Duration)->bool{
     let (tx,rx)=std::sync::mpsc::channel();
     v.eval_with_callback(js,move|r|{let _=tx.send(r);}).is_ok() &&
-        rx.recv_timeout(Duration::from_secs(5)).as_deref()==Ok("true")
+        rx.recv_timeout(timeout).as_deref()==Ok("true")
 }
 fn deliver(a:&AppHandle,offer:Offer,index:usize)->Outcome{
     use base64::{Engine,engine::general_purpose::STANDARD};
@@ -109,14 +115,17 @@ fn deliver(a:&AppHandle,offer:Offer,index:usize)->Outcome{
     if !ask && (!s.group(i).any(|t|t.id==c.id && t.account==c.profile) ||
         s.selected.iter().enumerate().any(|(j,id)|j!=i && id==&c.id)){return Err("Changed".into())}
     let mut file=read(&offer.path).ok_or("File")?;
+    if !active(&offer.token){return Err("Cancelled".into())}
     let r=run(a,win,if ask{"new"}else{"select"},json!({"id":c.id,"temporary":c.temporary}))?;
     let id=r["active"].as_str().ok_or("Unavailable")?;
     if !ask && id!=c.id{return Err("Changed".into())}
     shell::toggle(a,win,true);
     let lang=i18n::index(s.prefs["language"].as_str().unwrap_or("en"));
     let prompt=if ask && offer.data["ask"]==true{i18n::tr(lang,"Summarize this file and highlight the key points.","Riassumi questo file ed evidenzia i punti principali.")}else{""};
-    for _ in 0..80{
-        std::thread::sleep(Duration::from_millis(250));
+    let deadline=std::time::Instant::now()+Duration::from_secs(15);
+    while std::time::Instant::now()<deadline{
+        std::thread::sleep(Duration::from_millis(180));
+        if !active(&offer.token){return Err("Cancelled".into())}
         let current=state.0.lock().unwrap().clone();
         if current.prefs["fileIntegration"]!=true || current.selected[i]!=id || !current.group(i).any(|t|t.id==id && t.account==c.profile){break}
         let Some(v)=a.get_webview(id) else{continue};
@@ -126,12 +135,14 @@ fn deliver(a:&AppHandle,offer:Offer,index:usize)->Outcome{
         if !ask && c.url.as_deref().is_some_and(|u|u!="about:blank" && u!=url.as_str()){continue}
         let script=include_str!("attach.js");
         let probe=json!({"url":url.as_str(),"prompt":prompt});
-        if !evaluate(&v,format!("({script})({probe})")){continue}
+        if !evaluate(&v,format!("({script})({probe})"),deadline.saturating_duration_since(std::time::Instant::now()).min(Duration::from_secs(1))){continue}
+        if !active(&offer.token){return Err("Cancelled".into())}
+        let _=tauri::Emitter::emit_to(a,"files","file-ready",offer.token.clone());
         let token=&offer.token;
         let size=file.metadata().map_err(|_|"File")?.len();
         let mut buf=vec![0u8;1024*1024];
         let mut offset=0;
-        while offset<size && size<=MAX{
+        while offset<size && size<=MAX && active(token){
             let current=state.0.lock().unwrap().clone();
             if current.prefs["fileIntegration"]!=true || current.selected[i]!=id || v.window().label()!=win ||
                 v.url().ok().as_ref()!=Some(&url){break}
@@ -139,14 +150,14 @@ fn deliver(a:&AppHandle,offer:Offer,index:usize)->Outcome{
             if file.read_exact(&mut buf[..count]).is_err(){break}
             let payload=json!({"url":url.as_str(),"token":token,"offset":offset,"size":size,
                 "name":offer.path.file_name().and_then(|f|f.to_str()),"prompt":prompt,"bytes":STANDARD.encode(&buf[..count])});
-            if !evaluate(&v,format!("({script})({payload})")){break}
+            if !active(token) || !evaluate(&v,format!("({script})({payload})"),Duration::from_secs(5)){break}
             offset+=count as u64;
         }
         if offset==size && size>0{return Ok(json!(true))}
         let _=v.eval(format!("delete window['ogc-{}']",token));
         return Err("Interrupted".into())
     }
-    Err("Unavailable".into())
+    Err("Composer".into())
 }
 #[cfg(test)]
 mod tests{
