@@ -1,7 +1,7 @@
 use super::*;
 use std::sync::{mpsc, Arc, Weak};
 use webview2_com::{
-    AcceleratorKeyPressedEventHandler, ClearBrowsingDataCompletedHandler,
+    AcceleratorKeyPressedEventHandler, NavigationCompletedEventHandler, ClearBrowsingDataCompletedHandler,
     Microsoft::Web::WebView2::Win32::*, PermissionRequestedEventHandler,
 };
 use windows_core::Interface;
@@ -146,6 +146,7 @@ fn chord(key: u32) -> String {
 pub(super) fn attach(v: &Webview) -> Result {
     let app = v.app_handle().clone();
     let id = v.label().to_owned();
+    let window_label=v.window().label().to_owned();
     let bindings = Arc::new(Bindings::default());
     {
         let mut map = MAP.lock().unwrap();
@@ -157,6 +158,27 @@ pub(super) fn attach(v: &Webview) -> Result {
         let controller = platform.controller();
         let install = || -> windows_core::Result<()> {
             let mut token = 0;
+            controller.CoreWebView2()?.add_NavigationCompleted(
+                &NavigationCompletedEventHandler::create(Box::new(move |_,args|{
+                    if let Some(args)=args{
+                        let mut success=Default::default();
+                        args.IsSuccess(&mut success)?;
+                        let event=if let Ok(details)=args.cast::<ICoreWebView2NavigationCompletedEventArgs2>(){
+                            let mut code=0;
+                            let _=details.HttpStatusCode(&mut code);
+                            match code {
+                                401|403=>"nav-denied",
+                                429=>"nav-rate-limit",
+                                400..=499=>"nav-client-error",
+                                500..=599=>"nav-server-error",
+                                _=>"nav-finished",
+                            }
+                        }else{"nav-finished"};
+                        crate::diagnostics::record(&window_label,event,success.as_bool()&&event=="nav-finished",0);
+                    }
+                    Ok(())
+                })),&mut token,
+            )?;
             controller.add_AcceleratorKeyPressed(
                 &AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
                     let Some(args) = args else { return Ok(()) };
@@ -241,13 +263,13 @@ pub(super) fn navigate(v:&Webview, back:bool)->Result<bool>{
     rx.recv_timeout(std::time::Duration::from_secs(3)).map_err(err)?
 }
 
-pub(super) fn clear(v: &Webview, cookies: bool) -> Result {
+pub(super) fn clear(v: &Webview, data: DataKind) -> Result {
     let (tx, rx) = mpsc::channel();
     v.with_webview(move |platform| unsafe {
-        let kind = if cookies {
-            COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES
-        } else {
-            COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE
+        let kind = match data {
+            DataKind::Cookies => COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES,
+            DataKind::Cache => COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE,
+            DataKind::LocalStorage => COREWEBVIEW2_BROWSING_DATA_KINDS_LOCAL_STORAGE,
         };
         let done = tx.clone();
         let op = || -> windows_core::Result<()> {

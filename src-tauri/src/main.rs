@@ -266,8 +266,11 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         }
         return Ok(report);
     }
-    if *diagnostics::DEMO && matches!(action, "cookies" | "cache" | "delete" | "reference" | "codex" | "context") {
+    if *diagnostics::DEMO && matches!(action, "cookies" | "cache" | "local-storage" | "factory-reset" | "delete" | "reference" | "codex" | "context") {
         return Err("Unavailable in offline demo".into());
+    }
+    if matches!(action,"cache"|"cookies"|"local-storage"|"factory-reset") && data["confirmed"]!=true {
+        return Err("Confirmation required".into());
     }
     if action == "state" {
         let s = state.0.lock().unwrap().clone();
@@ -441,15 +444,21 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 .iter()
                 .filter_map(Value::as_str)
             {
-                browser::clear(a, name, false)?;
+                browser::clear(a, name, browser::DataKind::Cache)?;
             }
         }
         "reset-size" if i>0 => shell::reset_size(&window)?,
-        "cookies" => {
+        "factory-reset" => {
+            storage::request_reset(a).map_err(|e|e.to_string())?;
+            shell::dock::stop();
+            drop(guard);
+            a.restart()
+        }
+        "cookies" | "local-storage" => {
             let profile=data["account"].as_str().filter(|name|
                 s.prefs["accounts"].as_array().is_some_and(|list|list.iter().any(|v|v==*name))
             ).ok_or("Unknown profile")?;
-            browser::clear(a,profile,true)?
+            browser::clear(a,profile,if action=="cookies"{browser::DataKind::Cookies}else{browser::DataKind::LocalStorage})?
         }
         "delete" => {
             if saved().is_some() {
@@ -583,6 +592,9 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![dispatch])
         .setup(|app|{
+            if !*diagnostics::DEMO {
+                storage::finish_reset(app.handle())?;
+            }
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"nnSeconds":3,"temporary":false,
               "pins":[true,true],"nn":true,"hotkey":"Alt+Space","autostart":false,"clickMain":false,
               "checkUpdates":true,"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",

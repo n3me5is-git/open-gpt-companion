@@ -65,8 +65,27 @@ pub fn saved(u: &Url) -> bool {
             .query_pairs()
             .any(|(k, v)| k == "temporary-chat" && v == "true")
 }
+fn auth_popup(u:&Url)->bool{
+    allowed(u) && (matches!(u.host_str(),Some(
+        "auth.openai.com"|"auth0.openai.com"|"accounts.google.com"|
+        "login.live.com"|"login.microsoftonline.com"|"appleid.apple.com"|"account.apple.com"
+    )) || (chat(u) && ["/auth/","/api/auth/","/oauth/"].iter().any(|prefix|u.path().starts_with(prefix))))
+}
+
+// Diagnostics use a closed vocabulary. Authentication URLs can contain secrets.
+fn route_event(u:&Url)->&'static str{
+    match u.host_str(){
+        Some("accounts.google.com")=>"nav-google",
+        Some("auth.openai.com"|"auth0.openai.com")=>"nav-auth",
+        Some("chatgpt.com") if auth_popup(u)=>"nav-return",
+        Some("chatgpt.com")=>"nav-chat",
+        Some("challenges.cloudflare.com")=>"nav-challenge",
+        Some(h) if h.starts_with("accounts.google.") || h.ends_with(".google.com")=>"nav-provider",
+        _=>"nav-other",
+    }
+}
 fn allowed(u: &Url) -> bool {
-    u.scheme() == "https"
+    u.username().is_empty() && u.password().is_none() && u.scheme() == "https"
         && u.port().is_none()
         && u.host_str().is_some_and(|h| {
             [
@@ -176,6 +195,8 @@ pub fn create(
     let demo = *crate::diagnostics::DEMO;
     let page = if demo { WebviewUrl::App("demo.html".into()) } else { WebviewUrl::External(u) };
     let folder = if demo { app.path().app_local_data_dir().map_err(err)?.join("demo") } else {directory(app, account)?};
+    let nav_window=win.to_owned();
+    let popup_window=nav_window.clone();
     let builder = WebviewBuilder::new(id, page)
         .data_directory(folder)
         .additional_browser_args(&format!(
@@ -184,9 +205,19 @@ pub fn create(
         .disable_drag_drop_handler()
         .on_navigation(move |u| if demo {
             (u.host_str() == Some("tauri.localhost") || (cfg!(debug_assertions) && u.host_str()==Some("localhost"))) && u.path() == "/demo.html"
-        } else {allowed(u) || u.as_str().starts_with("blob:https://chatgpt.com/")})
+        } else {
+            let ok=allowed(u) || u.as_str().starts_with("blob:https://chatgpt.com/");
+            crate::diagnostics::record(&nav_window,route_event(u),ok,0);
+            ok
+        })
         .on_new_window(move |u, _| {
             if demo { return NewWindowResponse::Deny; }
+            // Keep window.opener and the WebView2 session for provider callbacks.
+            if auth_popup(&u) {
+                crate::diagnostics::record(&popup_window,"auth-popup",true,0);
+                return NewWindowResponse::Allow;
+            }
+            crate::diagnostics::record(&popup_window,"other-popup",chat(&u),0);
             if chat(&u) {
                 let a = handle.clone();
                 let key = label.clone();
@@ -264,7 +295,10 @@ pub fn display(app: &AppHandle, win: &str, id: &str) -> Result {
     }
     result.map_err(err)
 }
-pub fn clear(app: &AppHandle, account: &str, cookies: bool) -> Result {
+#[derive(Clone,Copy)]
+pub enum DataKind { Cache, Cookies, LocalStorage }
+
+pub fn clear(app: &AppHandle, account: &str, kind: DataKind) -> Result {
     let views = app.webviews();
     let id = PROFILES
         .lock()
@@ -273,7 +307,7 @@ pub fn clear(app: &AppHandle, account: &str, cookies: bool) -> Result {
         .find(|(k, a)| a.as_str() == account && views.contains_key(*k))
         .map(|(k, _)| k.clone());
     if let Some(v) = id.and_then(|k| views.get(&k)) {
-        return native::clear(v, cookies);
+        return native::clear(v, kind);
     }
     let dir = directory(app, account)?;
     if !dir.exists() {
@@ -292,7 +326,7 @@ pub fn clear(app: &AppHandle, account: &str, cookies: bool) -> Result {
             PhysicalSize::new(1u32, 1u32),
         )
         .map_err(err)?;
-    let result = native::clear(&v, cookies);
+    let result = native::clear(&v, kind);
     let _ = v.close();
     result
 }
@@ -416,6 +450,19 @@ pub fn shown(app: &AppHandle, id: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn provider_windows_are_strictly_scoped(){
+        for (url,expected) in [
+            ("https://accounts.google.com/signin",true),
+            ("https://auth.openai.com/authorize",true),
+            ("https://chatgpt.com/api/auth/callback/example",true),
+            ("https://chatgpt.com/c/abc",false),
+            ("https://accounts.google.com.example.org",false),
+            ("https://accounts.google.com:444",false),
+            ("http://auth.openai.com",false),
+            ("https://user@auth.openai.com",false),
+        ]{assert_eq!(auth_popup(&Url::parse(url).unwrap()),expected)}
+    }
     #[test]
     fn routes() {
         for (u, expected) in [

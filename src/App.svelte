@@ -144,6 +144,12 @@
   return ()=>{stopped=true;for(const listener of [stop,open,notice])void listener.then(fn=>fn?.())}
  })
   let changeTab=$state('')
+ const target=$derived(snapshot?.tabs.find(v=>v.id===changeTab))
+ const clearActions=['cache','cookies','local-storage','factory-reset']
+ function cancelConfirmation(){
+  if(panel==='confirm')void show('')
+  else pending=''
+ }
  let changeProfile=$state('')
  let cookieTarget=$state('')
  async function popup(e:MouseEvent,id?:string){
@@ -228,8 +234,11 @@
  async function act(action:string,data:object={}){
   if(busy)return
   if(action==='settings'){await show('general');return}
-  if(['delete','cache','cookies','quit'].includes(action)&&pending!==action){if(!panel)await show('confirm');pending=action;return}
-  if(action==='cookies')data={account:cookieTarget}
+  if(['delete',...clearActions,'quit'].includes(action)&&pending!==action){if(!panel)await show('confirm');pending=action;return}
+  if(clearActions.includes(action)){
+   if(pending!==action)return
+   data={account:cookieTarget,confirmed:true}
+  }
   pending='';error=''
   if(action==='save'&&draft){
    const conflict=duplicate(draft)
@@ -238,7 +247,7 @@
    if(JSON.stringify(snapshot?.settings)!==original){error=t('Settings changed elsewhere. Cancel and reopen.','Impostazioni cambiate altrove. Annulla e riapri.');return}
    data={settings:$state.snapshot(draft)}
   }
-  if(panel&&!['save','cache','cookies'].includes(action)){await show('');if(panel)return}
+  if(panel&&!['save',...clearActions].includes(action)){await show('');if(panel)return}
   busy=true
   const ok=await send(action,data)
   busy=false
@@ -257,7 +266,7 @@
    recording='';error='';return
   }
   if(panel){
-   if(e.key==='Escape'&&!busy){if(pending&&panel!=='confirm')pending='';else void show('')}
+   if(e.key==='Escape'&&!busy){e.preventDefault();if(pending)cancelConfirmation();else void show('')}
    return
   }
   if(!snapshot||e.defaultPrevented||e.isComposing)return
@@ -319,7 +328,6 @@
   <div class="row"><button disabled={busy} onclick={()=>panel==='confirm'?show(''):pending=''}>{label('cancel')}</button>
    <button class="primary" disabled={busy} onclick={installUpdate}>{busy?t('Updating…','Aggiornamento…'):t('Update and restart','Aggiorna e riavvia')}</button></div>
  {:else if panel==='profile'}
-  {@const target=snapshot.tabs.find(v=>v.id===changeTab)}
   <h1 tabindex="-1">{t('Switch profile for this tab','Cambia profilo per questa scheda')}</h1>
   {#if target}
    <p>{target.account} · {target.title}</p>
@@ -331,9 +339,21 @@
     <button class="primary" disabled={!changeProfile||busy} onclick={()=>act('switch-profile',{id:changeTab,account:changeProfile})}>{t('Switch profile','Cambia profilo')}</button></div>
   {:else}<p>{t('Tab closed','Scheda chiusa')}</p>{/if}
  {:else if pending}
-  <h1 tabindex="-1">{label(pending)}?</h1>
-  <p>{pending==='cookies'?t('This signs out every tab using','Disconnette tutte le schede di')+' '+cookieTarget:pending==='delete'?active?.title:pending==='quit'?t('Temporary chats and unsent drafts may be lost.','Le chat temporanee e le bozze potrebbero andare perse.'):t('Cached files will be removed for all profiles.','Verranno rimossi i file in cache di tutti i profili.')}</p>
-  <div class="row"><button onclick={()=>panel==='confirm'?show(''):pending=''}>{label('cancel')}</button><button class="danger" onclick={()=>act(pending)}>{label(pending)}</button></div>
+  <dialog {@attach el=>{el.showModal()}} aria-labelledby="confirm-title" oncancel={e=>{e.preventDefault();cancelConfirmation()}}>
+   <h1 id="confirm-title">{label(pending)}?</h1>
+   {#if pending==='factory-reset'}
+    <p>{t('Restart and erase all local profiles, sign-ins, tabs, drafts, settings, custom code and diagnostics. Temporary chats will be lost. Chats saved on ChatGPT are unaffected. This cannot be undone.','Riavvia ed elimina tutti i profili locali, accessi, schede, bozze, impostazioni, codice personalizzato e diagnostica. Perderai le chat temporanee. Le chat salvate su ChatGPT restano disponibili. Operazione irreversibile.')}</p>
+   {:else if pending==='local-storage'}
+    <p>{cookieTarget} · {t('Remove localStorage for all sites in this profile. Local preferences and drafts may be lost. Cookies are kept.','Elimina il localStorage di tutti i siti del profilo. Potresti perdere preferenze e bozze locali. I cookie restano invariati.')}</p>
+   {:else if pending==='cookies'}
+    <p>{t('This signs out every tab using','Disconnette tutte le schede di')} {cookieTarget}.</p>
+   {:else if pending==='cache'}
+    <p>{t('Clear the disk cache for all profiles. Cookies and localStorage are kept.','Svuota la cache su disco di tutti i profili. Cookie e localStorage restano invariati.')}</p>
+   {:else}
+    <p>{pending==='delete'?active?.title:t('Temporary chats and unsent drafts may be lost.','Le chat temporanee e le bozze potrebbero andare perse.')}</p>
+   {/if}
+   <div class="row"><button onclick={cancelConfirmation}>{label('cancel')}</button><button class="danger" onclick={()=>act(pending)}>{label(pending)}</button></div>
+  </dialog>
  {:else if draft}
   <nav>
    {#each groups as group,i}
@@ -412,8 +432,10 @@
     <h2>{t('Browsing data','Dati di navigazione')}</h2>
     <button class="line" disabled={snapshot.demo} onclick={()=>act('cache')}>{label('cache')}</button>
     {#each snapshot.settings.accounts as profile}
+     <button class="line" disabled={snapshot.demo} onclick={()=>{cookieTarget=profile;void act('local-storage')}}>{label('local-storage')} · {profile}</button>
      <button class="line danger" disabled={snapshot.demo} onclick={()=>{cookieTarget=profile;void act('cookies')}}>{label('cookies')} · {profile}</button>
     {/each}
+    <button class="line danger" disabled={snapshot.demo} onclick={()=>act('factory-reset')}>{label('factory-reset')}</button>
     <h2>{t('Diagnostics','Diagnostica')} · {snapshot.version}</h2>
     <p>{t('Records the last 96 window and action events in memory. Turning this off clears them. Export replaces latest.json locally.','Conserva in memoria gli ultimi 96 eventi di finestre e comandi. Disattiva per cancellarli. Esporta sostituisce latest.json in locale.')}</p>
     <button class="line" aria-pressed={!!snapshot.diagnostics} onclick={()=>send('trace',{enabled:!snapshot?.diagnostics})}>{snapshot.diagnostics?t('Stop and clear','Ferma e cancella'):t('Start diagnostics','Avvia diagnostica')}</button>

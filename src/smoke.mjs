@@ -34,7 +34,10 @@ try {
      tab.account=data.account
      tab.saved=false
     }
-    if(action==='cookies')window.cleared=data.account
+    if(['cookies','cache','local-storage','factory-reset'].includes(action)){
+     if(data.confirmed!==true)throw Error('Missing confirmation')
+     window.cleared=action+':'+(data.account||'')
+    }
     if(action==='check-update')state.available='1.2.3'
     if(action==='install-update')throw Error('Updates must not start on preview')
     if(action==='trace')state.diagnostics=data.enabled
@@ -120,9 +123,20 @@ try {
   await page.getByTitle('Window menu').click()
   await page.locator('#popup').getByText('Settings',{exact:true}).click()
   await page.getByRole('button',{name:'Advanced',exact:true}).click()
+  for(const name of ['Clear app cache','Clear local storage · Work','Clear cookies · Work','Reset all app data']){
+   await page.getByText(name,{exact:true}).click()
+   const modal=page.getByRole('dialog')
+   await expect(modal).toBeVisible()
+   await modal.getByText('Cancel').click()
+   await expect(modal).toHaveCount(0)
+   expect(await page.evaluate(()=>window.cleared)).toBeUndefined()
+  }
+  await page.getByText('Clear local storage · Work').click()
+  await page.getByRole('dialog').getByRole('button',{name:'Clear local storage'}).click()
+  await expect.poll(()=>page.evaluate(()=>window.cleared)).toBe('local-storage:Work')
   await page.getByText('Clear cookies · Work').click()
   await page.getByRole('button',{name:'Clear cookies',exact:true}).click()
-  await expect.poll(()=>page.evaluate(()=>window.cleared)).toBe('Work')
+  await expect.poll(()=>page.evaluate(()=>window.cleared)).toBe('cookies:Work')
   await page.keyboard.press('Escape')
   await page.getByTitle('Window menu').click()
   await page.getByText('Load with Context').click()

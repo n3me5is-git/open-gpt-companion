@@ -2,6 +2,17 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## 0.1.4 development
+
+| Feature | First review | Second review | Automated coverage | Remaining checks |
+| --- | --- | --- | --- | --- |
+| Window and tab popups, scrollbar, size reset | Native menu placement and scope | Background selection and lazy saved URLs | Edge menu adapter, tab targeting | Monitor scaling, docking |
+| Per-tab profile | Fresh WebView identity | Selection, temporary flag and default isolation | Rust session and Edge fixtures | Two signed-in accounts |
+| NN, theme | Late editor mount, bounded listener | Click, draft and navigation handling | Edge editable, textarea and root mutation fixtures | Live site updates |
+| Browsing data | Separate WebView2 flags | Explicit profile and confirmation | Edge modal cancellation and dispatch | Live profile persistence |
+| Authentication | HTTPS provider popup scope | Fixed navigation event labels without URLs | Rust origin cases | Live post-2FA redirect |
+| Local reset | Named targets on next start | Marker consumption and file scope | Rust isolated fixture | Restart on installed build |
+
 ## 0.1.3 development
 
 [Windows build e9d5b42](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50852232982) passed 14 Rust tests, two model tests, three Node packaging tests, one Python distribution test and Edge smoke checks at both widths. Svelte reported zero errors and warnings.

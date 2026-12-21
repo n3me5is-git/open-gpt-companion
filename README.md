@@ -67,7 +67,11 @@ Use the tray menu to access windows, profiles and settings. Enable **Start with 
 
 ## Accounts and privacy
 
-Create an account profile, select it, save and sign in. Tabs in one profile share browser data. Clearing cookies affects the entire selected profile. Clearing the app cache targets all configured profiles. The web language preference and app language are independent. ChatGPT may override the browser preference.
+Choose a default profile in **Settings → Accounts** for new tabs. Right-click a tab → **Switch profile** to start a fresh chat in that slot without changing other tabs. Save drafts first. Temporary chats cannot be recovered. Tabs in one profile share browser data. Use **Load with Context** for an explicit handoff via a shared link.
+
+**Advanced → Browsing data** asks for confirmation before every operation. Disk cache clearing covers every configured profile and preserves cookies. Cookie removal and localStorage removal are separate, per-profile operations. Open sites may recreate storage. Reset restarts the app, removes local profiles, settings, tab history, window positions, diagnostics and cached updates, and turns off startup. Saved chats on ChatGPT and files downloaded outside the app remain intact.
+
+The window menu and tab context menus are native Windows popups. Copy is available only for saved chats. Light is the initial theme. ChatGPT theme synchronization is best effort. The web language preference and app language are independent. ChatGPT may override the browser preference.
 
 Custom CSS and JavaScript run in the context of your ChatGPT page. Only use code you trust. To recover, fully quit and launch with `--safe-mode`. See [privacy](docs/privacy.md) and [security](SECURITY.md).
 
