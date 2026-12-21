@@ -2,6 +2,10 @@
 
 ## Diagnostics
 
+Recording is off in normal use. Demo mode and the diagnostics launch flag enable it for that process. The in-memory buffer holds at most 96 events. Only fixed event categories, window labels, relative times, duration and success status are recorded. Preview adds app version, recording and demo flags, hotkey registration status, window dimensions, scale, visibility, focus and tab counts. This can reveal patterns of activity such as a Google sign-in attempt.
+
+The exporter builds the JSON on the Rust side and writes a local plaintext file only on request. There is no automatic upload of this report. Remove an exported file separately when finished. Do not confuse the diagnostics report with the web browser profile, system crash reports or the signed update manifest. Those have different contents and retention rules.
+
 For sign-in problems, enable diagnostics before using a disposable test account. Events classify the navigation stage (provider, OpenAI, return, ChatGPT or other) and whether the client allowed it. Check for a refused navigation, an authentication popup, a denied response or a rate limit. A completed page load alone does not establish a successful sign-in. Never include a redirect URL, browser cookie, authentication code or real account screenshot in an issue.
 
 Quit from the tray before starting another mode. Start the installed executable with `--demo` for a local test page with a random page identifier. Move a draft and compare its number and text across windows. Demo settings are temporary. Use `--diagnostics` to record startup on normal pages, or start recording in Settings → Advanced. Preview events before exporting. Export replaces the local diagnostics/latest.json file. Stopping clears memory only. No chat text, URLs, profile names or key values are recorded.

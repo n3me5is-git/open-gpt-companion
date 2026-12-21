@@ -2,6 +2,31 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## 0.1.9 desktop candidate
+
+[Windows verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50913599230) built bb374e1 with 38 passing Rust tests, zero Svelte diagnostics and Edge smoke checks at 340 and 960 logical pixels. Both package digests were checked before the VM install. The personal installer upgraded an isolated 0.1.8 install during candidate testing. The final candidate installed over that test build.
+
+[Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50913598879) passed 34 Linux tests, 32 tests on each Mac architecture and offline native window and WebKit checks. The packages for this candidate come from the native jobs.
+
+| Feature | First review | Second review | Automated checks | Further checks |
+| --- | --- | --- | --- | --- |
+| Companion ownership | Keep selection independent of visibility | Revalidate selection after confirmation | Both owners, hidden peer, visible pair, swapped selections. Windows demo confirmed the prompt for a hidden peer and one remaining tab after Yes | Native minimize with pin off |
+| Optional Twice and double tap | Window, tray, shortcuts and taskbar routing | Release selection without dropping tabs, restrict injected key to ASCII letters or digits | Edge custom QQ, default NN, existing drafts, disabled settings and menu | Physical keyboard layouts and taskbar double-click |
+| Find tabs | Local popup over native web content | Focus, filtering and row indices | Edge compact and wide search, VM popup on maximized main | Multiple monitors and scale changes |
+| Main Window and memory | Maximize on first show, skip minimized bounds | Saved geometry and memory target transitions | Rust state tests, VM with saved 800 × 470 bounds opened maximized and restored maximized after minimize | Live ChatGPT render latency. Direct Win32 hide followed by a second launch was inconclusive |
+| Companion Browser | Persistent launchers, private reload scope | Splitter limits, host and active tab checks | Edge drag, keyboard, collapse, reopen, stop and reload. VM opened, collapsed and undocked the browser | Site cache behavior and active downloads |
+| Profile permissions | Exact ChatGPT origin and saved profiles | Read back WebView2 settings after each write | Native validation and Edge mock changes for camera, microphone and notifications | Real device consent and OS notification delivery |
+| Side placement | Use source window on transfers | Visible frame vs work area and fallback bounds | Windows tests for bottom compensation, restored caption and shared edge. VM reproduced failure on focused Twice, then verified identical Twice bounds before and after the fix on 97a8644. Pinned Browser also retained its bounds while Main resized. | Multi-monitor DPI, maximized third-party windows |
+| Desktop handoff | Saved chat ID and user-controlled send | Retain explicit user action | User confirmed Open in ChatGPT and Draft in Codex on 0.1.8 | Repeat after official app protocol changes |
+| Icon | SVG rotational symmetry and circular bubble | Review 32 and 128 pixel output | Tauri icon packaging | Cached taskbar shortcuts after upgrades |
+| Explorer actions | Off by default, per-user menu and Send To | Explicit confirmation, profile and destination checks, no submit | Windows VM checked all four submenu keys, Send To target and arguments, removal, cold-start picker, cancellation and Ask destination | Signed-in ChatGPT, Finder Services and Linux desktop discovery |
+| Large attachments | 1 MiB chunks with a 512 MiB ceiling | Offset, destination URL and size checks | Edge synthetic draft, wrong URL and out-of-order tests. A 512 MiB mock file generated one change event in the VM | Live service limits and resource usage across the native bridge |
+| Diagnostics | Fixed event and window allowlist | No arguments, error strings or titles in export | Rust rejection tests for synthetic tokens, cookies, file names and URLs | Review metadata before sharing |
+| Error banners | Five-second timeout with manual dismissal | Restart timer even for identical errors | Repeated duplicate profile warning in Edge | Background timing while suspended |
+| Profile data | Confirm removal before clearing profile | DPAPI session storage on Windows, native cookie stores | Windows backend and synthetic profile dialog tests | Real account revocation and WebKit storage |
+| Languages | Six UI locales with separate web locale | Shared Rust and Svelte translation catalog | Catalog validation and compact/wide UI checks | Translation review and OS-specific dialogs |
+| Desktop updates | User-confirmed signed packages | Verify public key and checksum before distribution | Verified package digests and Tauri signatures against the embedded public key for AppImage and both macOS updater archives | End-to-end upgrade after an approved release |
+
 ## 0.1.8 Windows candidate
 
 [Windows CI](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50892413814) passed 30 Rust tests, Svelte diagnostics, packaging checks and Edge smoke tests at 340 and 960 pixels. The isolated Windows VM upgraded from 0.1.7 to 0.1.8. The earlier 0.1.7 wizard check verified personal scope selected and all-users unselected.

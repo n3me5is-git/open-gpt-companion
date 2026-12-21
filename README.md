@@ -2,28 +2,45 @@
 
 # Open GPT Companion
 
-[Feature and test coverage](docs/coverage.md) · [Diagnostics and offline tests](docs/testing.md#diagnostics)
-
-## Optional window and browsing controls
-
-Settings → General has four independent options. All start off.
-
-- **Main companion position** pairs the first Companion with a resizable desktop window on the left or right. Set a preferred width of 360–720 logical pixels. Hide and reopen the Companion over the target to apply changes. The side panel uses at most 45% of that monitor’s work area. If the foreground app cannot be resized, the Companion falls back to free placement with a notice.
-- **Floating composer** visually separates the original ChatGPT editor from responses in both companions. It leaves the page’s input, attachment and voice handlers in place. Website changes may affect styling.
-- **Back and forward controls** use per-tab WebView2 history. Right-click the active tab to find these commands and Reload. The embedded browser's standard context menu is disabled. Navigating away may discard drafts.
-- **Save memory on inactive tabs** asks supported WebView2 runtimes to lower memory use on unselected tabs. It does not discard or reload them. The selected tabs of all three windows remain at normal priority.
-
-Docking does not reserve desktop space. A newly maximized foreground window on the same display can replace the paired window. Minimized windows stay minimized. Manually resizing the paired window cancels its automatic restoration. Fixed windows, owned dialogs and exclusive full-screen applications are outside the supported workflow. Elevated apps may refuse resizing. A forced termination can leave a paired window resized.
-
-## Load with Context
-
-With two or more profiles, open a saved conversation, use ChatGPT’s Share dialog to review the audience and copy a shared link. In Window menu → Active tab actions → Load with Context, choose another profile, paste the link and open a new tab. Verify the destination profile is signed into the intended account. The selected profile name is a local label. ChatGPT controls access and continuation. A personal share link may be readable by anyone who obtains it. The app checks the link format but cannot verify that it represents the current conversation. No cookies are copied between profiles. The original stays open.
-
 [![Windows build](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml/badge.svg)](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/windows-build.yml) · [MIT](LICENSE) · Windows x64 · English, Italian, Spanish, German, French and Portuguese
 
-Keep ChatGPT Web nearby while you work. Bring up a floating window, ask a quick question and hide it without closing the page. A second companion can keep another conversation in view.
+**Keep two ChatGPT conversations in view while you work.** Put a research chat beside your document, bring up a second conversation for a quick question, and open a cited page in a private browser panel. Each window remembers which chat you were using.
+
+[Choose a layout](#choose-a-layout) · [Try the two Companions](#try-the-two-companions) · [Companion Browser](#companion-browser) · [Send a file](#files-from-the-desktop) · [Windows packages](#windows-packages) · [macOS and Linux](#desktop-previews)
 
 This independent desktop client uses the ChatGPT website. It is not affiliated with or endorsed by OpenAI. You sign in on the website. No API key is required. Feature availability depends on your account and the web service.
+
+## Choose a layout
+
+| When you want to… | Use | What happens |
+| --- | --- | --- |
+| Write or review a long conversation | **Main Window** | Keep a full workspace with its own tabs. Move a live chat here when a small window gets crowded. |
+| Ask a quick question | **Companion Main · Floating** | Show or hide a compact chat over the current app. Unpin it when you want other windows to cover it. |
+| Read an answer beside your editor | **Companion Main · Left or right** | Give the chat a strip of screen space. A supported foreground window shrinks to fit and returns to its previous size when you hide the panel. |
+| Compare two answers | **Companion Twice** | Keep another conversation visible in an independently positioned window, even while the first Companion is attached to your editor. |
+| Check a link without losing your place | **Companion Browser · Docked** | Read external sites in tabs to the right of ChatGPT. Drag the divider to adjust the split or collapse the panel while keeping the pages open. |
+| Keep a reference on another monitor | **Companion Browser · Detached** | Move the browser into its own window, optionally pin it above other apps, or send a page to your regular browser. |
+
+**Two kinds of side panel.** Companion Main sits beside another desktop window. The docked Companion Browser sits *inside* Main Window. You can use both together. On Windows, the browser can collapse automatically while the side Companion is taking up space.
+
+## Try the two Companions
+
+1. On Windows press <kbd>Alt</kbd> + <kbd>Space</kbd> to bring up **Companion Main**. Start a conversation or select an existing tab.
+2. Hold <kbd>Alt</kbd> and tap <kbd>Space</kbd> twice quickly to open **Companion Twice**. The first chat stays where it is. If there is no spare tab, Twice opens a new one.
+3. Pick a different chat in each window. Both Companions share a tab strip and remember separate selections. Selecting the other window’s active tab swaps the two views. For saved chats you can optionally open independent views instead.
+4. Right-click a tab and choose **Move to Main Window** to continue on a larger canvas. A move keeps the live page, including a temporary chat. **Copy** opens a separate view of a saved chat.
+
+For a fresh question without disturbing the current tab, tap <kbd>N</kbd> twice in an empty composer within three seconds of opening a Companion. Change the key, time window and global shortcut in **Settings → Shortcuts**. On macOS and Linux the default shortcut also includes Shift.
+
+## More ways to work
+
+- **Keep work and personal chats apart.** Choose a profile per tab and search by title or profile. [Load with Context](#load-with-context) opens an explicitly shared conversation under a different profile.
+- **Start from a file.** On Windows, [Ask Open GPT Companion](#files-from-the-desktop) offers a new chat in any enabled window. **Send to Chat** lists open tabs with each window’s active chat first. Review the destination before attaching.
+- **Choose how much to keep.** Make new chats temporary by default or right-click **+** to choose each time. Restore saved conversations after restart. Temporary chats and unsent drafts are excluded.
+- **Continue in the official app on Windows.** Open a saved conversation in ChatGPT or prepare a Codex draft with a private reference. Review the draft before sending it.
+- **Make the interface yours.** Choose light or dark mode, separate app and web languages, a floating composer and custom shortcuts. Advanced users can apply their own CSS and JavaScript. Only use code you trust.
+
+[Window and tab behavior](#work-with-windows) · [Accounts and privacy](#accounts-and-privacy) · [Feature and test coverage](docs/coverage.md) · [Diagnostics and offline tests](docs/testing.md#diagnostics)
 
 ## Companion Browser
 
@@ -41,7 +58,30 @@ On Windows, Companion Main can resize the main app window when side placement is
 
 **Sign-in troubleshooting** temporarily allows web pop-ups in the chat profile and bypasses link routing. Enable it only for trusted sign-in flows. It resets on restart.
 
+## Optional window and browsing controls
+
+In **Settings → General**, choose which controls to enable.
+
+- **Main companion position** pairs the first Companion with a resizable desktop window on the left or right. Set a preferred width of 360–720 logical pixels. Hide and reopen the Companion over the target to apply changes. The side panel uses at most 45% of that monitor’s work area. If the foreground app cannot be resized, the Companion falls back to free placement with a notice.
+- **Floating composer** visually separates the original ChatGPT editor from responses in both companions. It leaves the page’s input, attachment and voice handlers in place. Website changes may affect styling.
+- **Back and forward controls** use per-tab WebView2 history. Right-click the active tab to find these commands and Reload. The embedded browser's standard context menu is disabled. Navigating away may discard drafts.
+- **Save memory on inactive tabs** asks supported WebView2 runtimes to lower memory use on unselected tabs. It does not discard or reload them. Keep selected tabs ready to preserve normal priority for the current tab of each window.
+
+On Windows, when Companion Twice or a pinned Companion Browser has focus, side placement looks for an eligible window underneath on the same monitor. An unpinned browser can be paired like any other resizable window.
+
+Docking does not reserve desktop space. A newly maximized foreground window on the same display can replace the paired window. Minimized windows stay minimized. Manually resizing the paired window cancels its automatic restoration. Fixed windows, owned dialogs and exclusive full-screen applications are outside the supported workflow. Elevated apps may refuse resizing. A forced termination can leave a paired window resized.
+
+## Load with Context
+
+With two or more profiles, open a saved conversation, use ChatGPT’s Share dialog to review the audience and copy a shared link. In Window menu → Active tab actions → Load with Context, choose another profile, paste the link and open a new tab. Verify the destination profile is signed into the intended account. The selected profile name is a local label. ChatGPT controls access and continuation. A personal share link may be readable by anyone who obtains it. The app checks the link format but cannot verify that it represents the current conversation. No cookies are copied between profiles. The original stays open.
+
 ## Desktop previews
+
+| Platform | Install | Run without an installer | Side placement |
+| --- | --- | --- | --- |
+| Windows x64 | Personal or all-users setup | Portable ZIP with local Data folder | Windows desktop |
+| macOS 14+ · Apple Silicon or Intel | DMG | Extract the application ZIP | Requires Accessibility permission |
+| Linux x64 | Debian package | AppImage | X11 with supported window manager. Use floating mode on Wayland. |
 
 GitHub Actions builds a [Linux x64](docs/linux.md) Debian package and AppImage plus a [macOS 14+ Apple Silicon and Intel](docs/macos.md) DMG and application ZIP. See [Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/desktop-preview.yml) for the status of each platform. Artifacts are staged before the offline WebKit smoke test. Check the result for the exact build before installing. The macOS preview uses an ad hoc signature and has no Apple notarization.
 
