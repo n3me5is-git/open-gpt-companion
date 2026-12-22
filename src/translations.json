@@ -565,17 +565,53 @@
     "Raccourci global indisponible. Choisissez-en un autre ou fermez l’autre application et redémarrez Companion.",
     "Atalho global indisponível. Escolha outro ou feche o outro app e reinicie o Companion."
   ],
-  "Double-tap a key for a new tab after opening a Companion": [
-    "Doble pulsación para abrir pestaña al mostrar Companion",
-    "Nach Öffnen von Companion eine Taste zweimal für neuen Tab drücken",
-    "Double frappe pour ouvrir un onglet à l’ouverture de Companion",
-    "Toque duplo para nova aba ao abrir o Companion"
+  "Preview webcam": [
+    "Vista previa de la cámara",
+    "Kameravorschau",
+    "Aperçu de la webcam",
+    "Prévia da webcam"
   ],
-  "Hold Alt and double-tap anytime in a Companion": [
-    "Mantén Alt y pulsa dos veces la tecla en cualquier momento en Companion",
-    "In Companion jederzeit Alt halten und die Taste zweimal drücken",
-    "Dans Companion, maintenir Alt et appuyer deux fois sur la touche à tout moment",
-    "No Companion, mantenha Alt e pressione a tecla duas vezes a qualquer momento"
+  "Test microphone": [
+    "Probar micrófono",
+    "Mikrofon testen",
+    "Tester le microphone",
+    "Testar microfone"
+  ],
+  "Stop preview": [
+    "Detener vista previa",
+    "Vorschau beenden",
+    "Arrêter l’aperçu",
+    "Parar prévia"
+  ],
+  "Microphone level": [
+    "Nivel del micrófono",
+    "Mikrofonpegel",
+    "Niveau du microphone",
+    "Nível do microfone"
+  ],
+  "Preview unavailable. Check access and the selected device.": [
+    "Comprueba los permisos y el dispositivo seleccionado.",
+    "Zugriff und ausgewähltes Gerät prüfen.",
+    "Vérifiez les autorisations et le périphérique choisi.",
+    "Verifique as permissões e o dispositivo selecionado."
+  ],
+  "Local previews stop after 30 seconds. First use may briefly activate the default device for permission.": [
+    "La vista previa local se detiene a los 30 segundos. La primera vez puede activarse brevemente el dispositivo predeterminado para solicitar permiso.",
+    "Lokale Vorschau für 30 Sekunden. Bei der ersten Freigabe kann kurz das Standardgerät aktiviert werden.",
+    "Aperçu local de 30 secondes. À la première autorisation, le périphérique par défaut peut s’activer brièvement.",
+    "A prévia local para após 30 segundos. O primeiro acesso pode ativar brevemente o dispositivo padrão para obter permissão."
+  ],
+  "Double-tap a key after bringing a chat window to the foreground": [
+    "Pulsa dos veces al activar una ventana de chat",
+    "Taste nach Aktivieren eines Chatfensters zweimal drücken",
+    "Appuyer deux fois à l’activation d’une fenêtre de chat",
+    "Pressione duas vezes ao ativar uma janela de chat"
+  ],
+  "Hold Alt and double-tap anytime in a chat window": [
+    "Mantén Alt y pulsa dos veces en una ventana de chat",
+    "In Chatfenstern jederzeit Alt halten und zweimal drücken",
+    "Dans une fenêtre de chat, maintenir Alt et appuyer deux fois",
+    "Em qualquer janela de chat, segure Alt e pressione duas vezes"
   ],
   "Input devices": ["Dispositivos de entrada","Eingabegeräte","Périphériques d’entrée","Dispositivos de entrada"],
   "Preferred microphone": ["Micrófono preferido","Bevorzugtes Mikrofon","Microphone préféré","Microfone preferido"],

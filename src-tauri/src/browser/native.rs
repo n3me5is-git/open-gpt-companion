@@ -255,7 +255,7 @@ pub(super) fn attach(v: &Webview) -> Result {
                         let eligible = GetKeyState(18)<0 && [16,17,91,92].iter().all(|&vk|GetKeyState(vk)>=0)
                             && app.try_state::<crate::State>().is_some_and(|state|{
                                 let Ok(s)=state.0.try_lock() else{return false};
-                                if s.prefs["nnAlt"]!=true || !s.selected[1..].contains(&id){return false}
+                                if s.prefs["nnAlt"]!=true || !s.selected.contains(&id){return false}
                                 let ch=s.prefs["nnKey"].as_str().and_then(|t|t.chars().next()).unwrap_or('n');
                                 let code=windows_sys::Win32::UI::Input::KeyboardAndMouse::VkKeyScanW(ch as u16);
                                 code>=0 && code as u32==key

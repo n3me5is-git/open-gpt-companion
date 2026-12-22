@@ -457,11 +457,24 @@ pub fn media_inputs(app:&AppHandle,account:&str)->Result<Value>{
     for id in ids {
         let Some(v)=app.get_webview(&id) else {continue};
         let sender=tx.clone();
-        let _=v.eval_with_callback("location.origin==='https://chatgpt.com' ? window.__ogcInputs?.list() : null",move |raw|{
+        scoped(&v,"void window.__ogcInputs?.refresh()");
+        tauri::async_runtime::spawn_blocking(move||{
+            for attempt in 0..10 {
+                let (reply,rx)=std::sync::mpsc::channel();
+                let query=if attempt<9 {
+                    "location.origin!=='https://chatgpt.com'?null:window.__ogcInputs?.pending()?false:window.__ogcInputs?.list()"
+                } else {
+                    "location.origin==='https://chatgpt.com'?window.__ogcInputs?.list():null"
+                };
+                if v.eval_with_callback(query,move|r|{let _=reply.send(r);}).is_err(){break}
+                let Ok(raw)=rx.recv_timeout(std::time::Duration::from_millis(300)) else{break};
+                if raw=="false"{std::thread::sleep(std::time::Duration::from_millis(40));continue}
             if raw.len()<=65536 {
                 if let Ok(rows)=serde_json::from_str::<Vec<Value>>(&raw){
                     let _=sender.send(rows);
                 }
+            }
+            break;
             }
         });
     }
@@ -549,12 +562,13 @@ pub fn shown(app: &AppHandle, id: &str) {
     let win = v.window().label().to_string();
     let prefs=crate::settings(app);
     let gesture=gesture_literal(prefs["nnKey"].as_str());
-    if win == "main" || prefs["nn"] != true {
+    if prefs["nn"] != true {
         return;
     }
     use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
-    static SHOW:[AtomicU64;2]=[AtomicU64::new(0),AtomicU64::new(0)];
-    let counter=&SHOW[usize::from(win=="second")];
+    static SHOW:[AtomicU64;3]=[AtomicU64::new(0),AtomicU64::new(0),AtomicU64::new(0)];
+    let Some(index)=crate::NAMES.iter().position(|name|*name==win) else{return};
+    let counter=&SHOW[index];
     let generation=next_show(counter);
     let duration=crate::settings(app)["nnSeconds"].as_u64().unwrap_or(3).clamp(1,8)*1000;
     let nonce = uuid::Uuid::new_v4().simple().to_string();

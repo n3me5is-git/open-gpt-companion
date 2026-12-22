@@ -1,5 +1,6 @@
 <script lang="ts">
- import {onMount} from 'svelte'
+ import {onMount,tick} from 'svelte'
+ import InputPreview from './InputPreview.svelte'
  import {invoke} from '@tauri-apps/api/core'
  import {translate} from './i18n'
  import type {Settings} from './model'
@@ -26,6 +27,24 @@
  ]
  let account=$state(''),waiting=$state(true),failed=$state(false),updated=$state(false)
  let values=$state<Record<string,string>>({})
+ let scan=0
+ async function refreshInputs(){
+  const request=++scan
+  const rows=await invoke<typeof devices>('dispatch',{action:'media-inputs',data:{account}}).catch(()=>[])
+  if(request===scan)devices=rows
+ }
+ async function openList(e:PointerEvent & {currentTarget:HTMLSelectElement}){
+  if(e.button!==0)return
+  const select=e.currentTarget
+  if(!select.showPicker){void refreshInputs();return}
+  e.preventDefault()
+  select.focus()
+  await refreshInputs()
+  await tick()
+  if(select.isConnected && document.activeElement===select){
+   try{select.showPicker()}catch{select.focus()}
+  }
+ }
  async function read(profile:string,kind?:string,choice?:string){
   account=profile
   devices=[]
@@ -35,13 +54,18 @@
   try{
    const next=await invoke<Record<string,string>>('dispatch',{action:'permissions',data:{account:profile,kind,choice}})
    values=next
-   devices=await invoke<typeof devices>('dispatch',{action:'media-inputs',data:{account:profile}}).catch(()=>[])
+   await refreshInputs()
    if(kind && (next[kind]??'ask')!==choice)failed=true
    else updated=!!kind
   }catch{failed=true}
   finally{waiting=false}
  }
- onMount(()=>{void read(initial)})
+ onMount(()=>{
+  void read(initial)
+  const changed=()=>{void refreshInputs()}
+  navigator.mediaDevices?.addEventListener('devicechange',changed)
+  return ()=>navigator.mediaDevices?.removeEventListener('devicechange',changed)
+ })
 </script>
 <p>{t('Changes apply immediately to chatgpt.com for this profile, even if you cancel other settings. Ask removes the saved decision.','Le modifiche si applicano subito a chatgpt.com per questo profilo, anche se annulli le altre impostazioni. Chiedi rimuove la scelta salvata.')}</p>
 <label>{t('ChatGPT profile','Profilo ChatGPT')}
@@ -68,15 +92,19 @@
 </div>
 <p>{t('End active calls and reload the affected tabs after saving drafts. Windows privacy settings can block devices. Notification delivery also depends on ChatGPT and Windows → System → Notifications.','Termina le chiamate attive e ricarica le schede interessate dopo aver salvato le bozze. Le impostazioni privacy di Windows possono bloccare i dispositivi. Le notifiche dipendono anche da ChatGPT e da Windows → Sistema → Notifiche.')}</p>
 <h3>{t('Input devices','Dispositivi di ingresso')}</h3>
+<p>{t('Local previews stop after 30 seconds. First use may briefly activate the default device for permission.','Le anteprime locali si fermano dopo 30 secondi. Al primo uso può attivarsi brevemente il dispositivo predefinito per autorizzare l’accesso.')}</p>
 <p>{t('Save to use these devices on the next call. If devices are missing, allow access in a ChatGPT tab for this profile, then refresh.','Salva per usare questi dispositivi dalla prossima chiamata. Se mancano dispositivi, consenti l’accesso in una scheda ChatGPT di questo profilo, poi aggiorna.')}</p>
 {#each selectors as {kind,options,value} (kind)}
  <label>{kind==='audio'?t('Preferred microphone','Microfono preferito'):t('Preferred webcam','Webcam preferita')}
-  <select disabled={waiting} {value} title={options.find(d=>d.id===value)?.label} onchange={e=>choose(kind,e.currentTarget.value)}>
+  <select disabled={waiting} {value} title={options.find(d=>d.id===value)?.label} onpointerdown={openList} onkeydown={e=>{if(['Enter',' ','ArrowDown','ArrowUp'].includes(e.key))void refreshInputs()}} onchange={e=>choose(kind,e.currentTarget.value)}>
    <option value="">{t('System default','Predefinito di sistema')}</option>
    {#if value&&!options.some(d=>d.id===value)}<option {value} disabled>{t('Unavailable','Non disponibile')}</option>{/if}
    {#each options as device}<option value={device.id}>{device.label}</option>{/each}
   </select>
  </label>
+ {#key JSON.stringify([account,kind,value,waiting,options.find(d=>d.id===value)?.label])}
+  <InputPreview {lang} {kind} id={value} label={options.find(d=>d.id===value)?.label} blocked={waiting||values[kind==='audio'?'microphone':'camera']==='block'}/>
+ {/key}
 {/each}
 <style>
  label+label{border-top:1px solid var(--hover)}

@@ -122,6 +122,7 @@ try {
     }
     if(cmd!=='dispatch')return 1
     if(action==='zoom')return 125
+    if(action==='media-inputs')window.scans=(window.scans??0)+1
     if(action==='media-inputs')return [{kind:'audioinput',label:'Demo mic',id:'m'},{kind:'videoinput',label:'Demo camera',id:'v'}]
     if(action==='permissions'){
      const values=window.permissions??={}
@@ -192,6 +193,18 @@ try {
     await picker.selectOption(id)
     await expect(picker).toHaveValue(id)
     await picker.selectOption('')
+  }
+  const beforeScans=await page.evaluate(()=>window.scans)
+  await page.getByLabel('Preferred webcam').dispatchEvent('pointerdown',{button:0})
+  await expect.poll(()=>page.evaluate(()=>window.scans)).toBeGreaterThan(beforeScans)
+  for(const name of ['Test microphone','Preview webcam']){
+   await page.getByRole('button',{name}).click()
+   const stopPreview=page.getByRole('button',{name:'Stop preview'})
+   await expect(stopPreview).toBeVisible()
+   if(name==='Preview webcam')await expect.poll(()=>page.locator('video').evaluate(v=>v.videoWidth)).toBeGreaterThan(0)
+   else await expect.poll(()=>page.getByRole('meter').getAttribute('aria-valuenow')).not.toBe('0')
+   await stopPreview.click()
+   await expect(stopPreview).toHaveCount(0)
   }
   for(const name of ['Microphone','Camera','Notifications']){
    const selector=page.getByLabel(name,{exact:true})
@@ -361,7 +374,7 @@ try {
   await expect(gestureButton).toHaveText('. .')
   await page.getByLabel('Double-tap a key for a new tab').uncheck()
   await expect(page.getByLabel('Double-tap key')).toHaveCount(0)
-  const altPair=page.getByLabel('Hold Alt and double-tap anytime in a Companion')
+  const altPair=page.getByLabel('Hold Alt and double-tap anytime in a chat window')
   await altPair.check()
   await expect(gestureButton).toHaveText('. .')
   await expect(page.getByLabel('Time window (seconds)')).toHaveCount(0)

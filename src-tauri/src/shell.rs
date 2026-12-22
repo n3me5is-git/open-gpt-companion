@@ -381,9 +381,29 @@ pub fn setup(app: &AppHandle,reload_main:bool) -> Result<(), String> {
         if !*crate::diagnostics::DEMO { geometry::watch(&w); }
         let a = app.clone();
         let window = w.clone();
+        let main_active=std::sync::atomic::AtomicBool::new(false);
         w.on_window_event(move |event| {
             let state = a.state::<Shell>();
             if let WindowEvent::Focused(focus) = event {
+                if i==0 {
+                    // A transition to a WebView2 child is not a new activation.
+                    #[cfg(windows)]
+                    let active=*focus || window.hwnd().is_ok_and(|h|unsafe{GetForegroundWindow()==h.0});
+                    #[cfg(not(windows))]
+                    let active=*focus;
+                    if !main_active.swap(active,SeqCst) && active {
+                        let handle=a.clone();
+                        tauri::async_runtime::spawn_blocking(move||{
+                            let Some(state)=handle.try_state::<crate::State>() else{return};
+                            let id={
+                                let session=state.0.lock().unwrap();
+                                if session.panels[0]{return}
+                                session.selected[0].clone()
+                            };
+                            if !id.is_empty(){crate::browser::shown(&handle,&id)}
+                        });
+                    }
+                }
                 crate::diagnostics::record(label, if *focus {"focus"} else {"blur"}, true, 0);
                 if *focus {
                     state.last.store(i, SeqCst);

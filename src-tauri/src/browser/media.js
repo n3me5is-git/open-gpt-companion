@@ -20,7 +20,7 @@ function configureInputs(preferences) {
   }
   window.__ogcInputs = {
     update(prefs) { selected = prefs || {}; void refresh() },
-    list() { void refresh(); return choices }
+    list() { return choices }, refresh, pending() { return pending }
   }
   media.addEventListener('devicechange', refresh)
   document.addEventListener('visibilitychange', refresh)
