@@ -298,7 +298,7 @@
    if(!ok)return
   }
   if(groups.includes(next)&&!draft){
-   original=JSON.stringify({freeWidth:420,freeHeight:612,defaultZoom:100,...snapshot.settings})
+   original=JSON.stringify({defaultZoom:100,...snapshot.settings})
    draft=JSON.parse(original)
    urlProfile=active?.account??snapshot.settings.account
    urlField=''
@@ -327,7 +327,7 @@
    const conflict=duplicate(draft)
    if(conflict){showError(t('Shortcut in use','Scorciatoia in uso')+' · '+conflict);return}
    try{Intl.getCanonicalLocales(draft.webLanguage);if(!draft.webLanguage)throw Error()}catch{showError(t('Enter a language tag such as en-US.','Inserisci un codice lingua come it-IT.'));return}
-   if(JSON.stringify({freeWidth:420,freeHeight:612,defaultZoom:100,...snapshot?.settings})!==original){showError(t('Settings changed elsewhere. Cancel and reopen.','Impostazioni cambiate altrove. Annulla e riapri.'));return}
+   if(JSON.stringify({defaultZoom:100,...snapshot?.settings})!==original){showError(t('Settings changed elsewhere. Cancel and reopen.','Impostazioni cambiate altrove. Annulla e riapri.'));return}
    data={settings:$state.snapshot(draft)}
   }
   if(panel&&!['save',...clearActions].includes(action)){await show('');if(panel)return}
@@ -335,7 +335,7 @@
   const ok=await send(action,data)
   busy=false
   if(ok&&action==='remove-profile'&&snapshot){
-   original=JSON.stringify({freeWidth:420,freeHeight:612,defaultZoom:100,...snapshot.settings})
+   original=JSON.stringify({defaultZoom:100,...snapshot.settings})
    draft=JSON.parse(original)
    urlProfile=snapshot.settings.account
    cookieTarget=''
