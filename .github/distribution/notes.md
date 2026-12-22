@@ -1,3 +1,5 @@
-- Choose Free, Dock left or Dock right independently for Companion Main and Companion Twice. Docking one window automatically frees the other.
-- Moving a tab from Main Window to the docked Companion now resizes the workspace for either destination.
+- Set a custom free window size for both Companions. Reset and undocking now use the same portrait default of 420 × 612.
+- Hold Alt (Option on macOS) and double-tap a configurable key for a new tab. Typing without Alt stays in the chat.
+- Restore saved tab titles and open the Main Window from Start, desktop shortcuts or the executable.
+- Select and preview a camera or microphone per Windows profile. Improve button contrast and refresh Windows shortcuts after upgrades.
 - Linux and macOS builds remain experimental and untested on real desktops. Forks and pull requests are welcome.
