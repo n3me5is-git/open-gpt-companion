@@ -1,6 +1,7 @@
 #![recursion_limit = "256"]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod browser;
+mod zoom;
 mod files;
 mod i18n;
 mod reader;
@@ -466,6 +467,9 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
     let mut focus = i;
     let active = s.selected[i].clone();
     let id = data["id"].as_str().unwrap_or(&active).to_owned();
+    if action=="zoom" && s.group(i).any(|t|t.id==id){
+        return zoom::command(&a.get_webview(&id).ok_or("Missing tab")?,data["op"].as_str().unwrap_or(""),&s.prefs)
+    }
     let it = s.prefs["language"] == "it";
     let saved = || {
         old.group(i)
@@ -871,7 +875,7 @@ fn main() {
                 storage::finish_reset(app.handle())?;
             }
             reader::sweep(app.handle());
-            let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"nnSeconds":3,"newOnClose":false,"temporary":false,
+            let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"defaultZoom":100,"nnSeconds":3,"newOnClose":false,"temporary":false,
               "browserWidth":100,"browserHome":"about:blank","references":false,"referenceCache":false,"cacheHours":1,"allowPopups":false,"dockMain":true,"collapseOnSide":false,
               "fileIntegration":false,"pins":[true,true],"secondEnabled":true,"nnKey":"n","nn":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
               "checkUpdates":update::supported(),"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",

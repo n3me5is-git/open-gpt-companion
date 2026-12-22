@@ -28,6 +28,7 @@ pub fn title(id: &str) -> Option<String> {
 }
 
 pub fn forget(id: &str) {
+    crate::zoom::forget(id);
     TITLES.lock().unwrap().remove(id);
     PROFILES.lock().unwrap().remove(id);
 }
@@ -280,6 +281,7 @@ pub fn create(
         });
     let (pos, size) = bounds(&w)?;
     let v = w.add_child(builder, pos, size).map_err(err)?;
+    let _=crate::zoom::init(&v,s);
     let live = app.webviews();
     {
         let mut profiles = PROFILES.lock().unwrap();

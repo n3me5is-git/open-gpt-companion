@@ -109,6 +109,7 @@ impl Reader{
     fn view(&mut self,app:&AppHandle,w:&Window,url:Option<Url>)->Result<Webview,String>{
         if self.folder.is_none(){self.folder=Some(fresh_dir(app)?)}
         let demo=*crate::diagnostics::DEMO;
+        let url_for_zoom=url.is_some();
         let page=match url{
             Some(_) if demo=>WebviewUrl::App("demo.html".into()),
             Some(u)=>WebviewUrl::External(u),
@@ -140,6 +141,7 @@ impl Reader{
             });
         let v=w.add_child(builder,tauri::PhysicalPosition::new(-8,-8),tauri::PhysicalSize::new(1u32,1u32)).map_err(err)?;
         let _=v.hide();
+        if url_for_zoom {let _=crate::zoom::init(&v,&crate::settings(app));}
         Ok(v)
     }
     fn sync(&self,app:&AppHandle,foreground:bool)->Result<(),String>{
@@ -215,6 +217,7 @@ impl Reader{
         let pos=self.tabs.iter().position(|v|v==&self.active).unwrap_or_default();
         self.tabs.retain(|id|{
             if tab.is_some_and(|wanted|wanted!=id){return true}
+            crate::zoom::forget(id);
             if let Some(v)=app.get_webview(id){let _=v.hide();let _=v.close();}
             TITLES.lock().unwrap().remove(id);
             LOADING.lock().unwrap().remove(id);
@@ -368,6 +371,16 @@ pub async fn reference_action(webview:Webview,action:String,id:String)->Result<V
             return Ok(s.state(&app))
         }
         if win!=host() || s.tabs.is_empty(){return Err("Inactive window".into())}
+        if action=="zoom-menu"{
+            drop(s);
+            return crate::shell::popup::open(&app,&win,serde_json::from_str(&id).map_err(err)?)
+        }
+        if action=="zoom"{
+            let input:Value=serde_json::from_str(&id).map_err(err)?;
+            let key=input["id"].as_str().ok_or("Missing tab")?;
+            if !s.tabs.iter().any(|t|t==key){return Err("Missing tab".into())}
+            return crate::zoom::command(&app.get_webview(key).ok_or("Missing tab")?,input["op"].as_str().unwrap_or(""),&crate::settings(&app))
+        }
         let active=app.get_webview(&s.active).ok_or("Missing reference")?;
         match action.as_str(){
             "select" if s.tabs.contains(&id)=>{s.active=id;s.sync(&app,true)?;}
