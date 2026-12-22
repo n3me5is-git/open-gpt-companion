@@ -2,6 +2,7 @@
  import {onMount,tick} from 'svelte'
  import {invoke} from '@tauri-apps/api/core'
  import {listen} from '@tauri-apps/api/event'
+ import {zoomItems} from './zoom'
  import {translate} from './i18n'
  import ArrowLeft from '@lucide/svelte/icons/arrow-left'
  import ArrowRight from '@lucide/svelte/icons/arrow-right'
@@ -48,6 +49,16 @@
  let seq=0,previous='',last=''
  const t=(en:string,it:string)=>translate(s?.language,en,it)
  const active=$derived(s?.tabs.find(v=>v.id===s?.active))
+ async function tabMenu(e:MouseEvent,id:string){
+  e.preventDefault()
+  const x=e.clientX,y=e.clientY
+  const zoom=(op:string)=>invoke<number>('reference_action',{action:'zoom',id:JSON.stringify({id,op})})
+  try{
+   const items=zoomItems(t,await zoom('read'))
+   const i=await invoke<number|null>('reference_action',{action:'zoom-menu',id:JSON.stringify({x,y,items})})
+   if(i!=null&&items[i])await zoom(items[i].op)
+  }catch{failed=true}
+ }
  async function reloadMenu(e:MouseEvent){
   e.preventDefault()
   if(!s?.hardReload||!active||active.loading)return
@@ -113,7 +124,7 @@
    <div class="strip" bind:this={bar} role="tablist">
     {#each s.tabs as tab (tab.id)}
      <div class={["item",{selected:tab.id===s.active}]}>
-      <button role="tab" aria-selected={tab.id===s.active} class="name" title={tab.title||tab.address} onclick={()=>run('select',tab.id)}><span>{tab.title|| (tab.address==='about:blank'?t('New tab','Nuova scheda'):tab.address)}</span></button>
+      <button role="tab" oncontextmenu={e=>tabMenu(e,tab.id)} aria-selected={tab.id===s.active} class="name" title={tab.title||tab.address} onclick={()=>run('select',tab.id)}><span>{tab.title|| (tab.address==='about:blank'?t('New tab','Nuova scheda'):tab.address)}</span></button>
       <button title={t('Close tab','Chiudi scheda')} onclick={()=>run('close',tab.id)}><X/></button>
      </div>
     {/each}

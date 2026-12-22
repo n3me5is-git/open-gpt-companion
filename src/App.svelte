@@ -1,4 +1,5 @@
 <script lang='ts'>
+ import {zoomItems} from './zoom'
  import {translate} from './i18n'
  import Permissions from './Permissions.svelte'
  import ShieldCheck from '@lucide/svelte/icons/shield-check'
@@ -222,6 +223,13 @@
     add('forward',t('Forward','Avanti'),()=>act('forward',{id:tab.id}))
    }
    add('reload',label('reload'),()=>act('reload',{id:tab.id}))
+  }
+  if(id){
+   const zoom=(op:string)=>invoke<number>('dispatch',{action:'zoom',data:{id,op}})
+   const level=await zoom('read').catch(()=>null)
+   if(level!==null)for(const item of zoomItems(t,level)){
+    items.push({...item,run:()=>zoom(item.op).catch(err=>showError(String(err)))})
+   }
   }
   group=id?t('Tab','Scheda'):t('Active tab','Scheda attiva')
   if(snapshot.settings.accounts.length>1){
@@ -454,6 +462,9 @@
     <label>{t('Web language','Lingua web')}<input list="languages" bind:value={draft.webLanguage}/></label>
     <datalist id="languages">{#each ['en-US','it-IT','fr-FR','de-DE','es-ES','pt-BR','ja-JP'] as lang}<option value={lang}></option>{/each}</datalist>
     <p>{t('ChatGPT may use your account language instead.','ChatGPT può dare priorità alla lingua del tuo account.')}</p>
+    <label>{t('Default zoom for new tabs','Zoom predefinito per le nuove schede')}
+     <select bind:value={draft.defaultZoom}>{#each [50,67,75,80,90,100,110,125,150,175,200,250,300] as n}<option value={n}>{n}%</option>{/each}</select>
+    </label>
     {#if isWindows}<p>{t('Choose System in ChatGPT appearance to follow this theme. Explicit ChatGPT colors take priority.','Scegli Sistema nell’aspetto di ChatGPT per seguire questo tema. Un tema scelto in ChatGPT ha la precedenza.')}</p>{/if}
     <div class="row">{t('Theme','Tema')}<div><button aria-pressed={!draft.dark} onclick={()=>draft!.dark=false}><Sun/>{t('Light','Chiaro')}</button><button aria-pressed={draft.dark} onclick={()=>draft!.dark=true}><Moon/>{t('Dark','Scuro')}</button></div></div>
     {#if draft.secondEnabled!==false}<label>{t('Allow independent views of saved chats in both companions','Consenti viste indipendenti delle chat salvate nelle due Companion')}<input type="checkbox" bind:checked={draft.duplicateSaved}/></label>{/if}

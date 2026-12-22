@@ -29,6 +29,11 @@
   "Attaching…": ["Adjuntando…","Wird angehängt…","Ajout en cours…","Anexando…"],
   "ChatGPT’s file control is unavailable. Check your sign-in and the selected chat, then try again.": ["El control de archivos no está disponible. Comprueba tu sesión y el chat. Vuelve a intentarlo.","Dateiauswahl nicht verfügbar. Anmeldung und Chat prüfen und erneut versuchen.","Ajout de fichiers indisponible. Vérifiez la connexion et le chat, puis réessayez.","Anexo indisponível. Verifique a sessão e a conversa e tente novamente."],
   "Transfer interrupted. Check the chat before retrying.": ["Transferencia interrumpida. Revisa el chat antes de reintentar.","Übertragung unterbrochen. Vor erneutem Versuch den Chat prüfen.","Transfert interrompu. Vérifiez le chat avant de réessayer.","Transferência interrompida. Confira o chat antes de tentar novamente."],
+  "Default zoom for new tabs": ["Zoom predeterminado para pestañas nuevas","Standardzoom für neue Tabs","Zoom par défaut des nouveaux onglets","Zoom padrão para novas abas"],
+  "Zoom out": ["Alejar","Verkleinern","Zoom arrière","Diminuir zoom"],
+  "Zoom in": ["Acercar","Vergrößern","Zoom avant","Aumentar zoom"],
+  "Reset zoom": ["Restablecer zoom","Zoom zurücksetzen","Réinitialiser le zoom","Redefinir zoom"],
+  "Zoom": ["Zoom","Zoom","Zoom","Zoom"],
   "Temporary": ["Temporal", "Temporär", "Temporaire", "Temporária"],
   "Chat": [
     "Chat",

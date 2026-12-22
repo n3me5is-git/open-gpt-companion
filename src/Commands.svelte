@@ -30,7 +30,8 @@
  import Settings from '@lucide/svelte/icons/settings'
  import Power from '@lucide/svelte/icons/power'
  import AppWindow from '@lucide/svelte/icons/app-window'
- const icons={reader:Globe,new:SquarePen,temp:MessageCircleDashed,back:ArrowLeft,forward:ArrowRight,reload:RotateCw,profile:UserRound,move:ArrowRightLeft,copy:Copy,context:MessagesSquare,codex:Terminal,reference:Link,delete:Trash2,close:X,main:PanelsTopLeft,first:PanelTop,second:PanelRight,maximize:Maximize2,reset:Minimize2,hide:Minus,accounts:Users,settings:Settings,quit:Power,chatgpt:AppWindow}
+ import Plus from '@lucide/svelte/icons/plus'
+ const icons={zoomOut:Minus,zoomReset:RotateCw,zoomIn:Plus,reader:Globe,new:SquarePen,temp:MessageCircleDashed,back:ArrowLeft,forward:ArrowRight,reload:RotateCw,profile:UserRound,move:ArrowRightLeft,copy:Copy,context:MessagesSquare,codex:Terminal,reference:Link,delete:Trash2,close:X,main:PanelsTopLeft,first:PanelTop,second:PanelRight,maximize:Maximize2,reset:Minimize2,hide:Minus,accounts:Users,settings:Settings,quit:Power,chatgpt:AppWindow}
  type Spec={language?:string,finder?:{title:string,account:string,owner:string,current:boolean}[],token:number,it?:boolean,dark:boolean,items:{text:string,icon:keyof typeof icons,group:string}[]}
  let menu=$state<Spec>(),body=$state<HTMLDivElement>(),active=0
  let query=$state('')
@@ -144,7 +145,13 @@
      <div class="group">{item.group}</div>
     {/if}
 
+    {#if item.icon.startsWith('zoom')}
+     <button class="zoom" class:percent={item.icon==='zoomReset'} role="menuitem" onclick={()=>choose(item.index)} title={item.text} aria-label={item.text}>
+      {#if item.icon==='zoomReset'}{item.text.split(' · ')[0]}{:else}{@render draw(icons[item.icon])}{/if}
+     </button>
+    {:else}
     <button role="menuitem" class={{danger:item.icon==='delete'||item.icon==='quit',accent:item.icon==='new'}} onclick={()=>choose(item.index)} title={item.text}>{@render draw(icons[item.icon]||SquarePen)}<span>{item.text}</span></button>
+    {/if}
     {#if windowMenu&&!more&&item.icon==='temp'}
      <button role="menuitem" data-more onclick={()=>page(true)}><PanelsTopLeft/><span>{t('Active tab actions','Azioni scheda attiva')}</span><ChevronRight/></button>
     {/if}
@@ -168,6 +175,8 @@
  .actions{padding:6px;border-radius:0;border-top:1px solid var(--hover)}
  .actions button{width:auto;gap:7px;flex:1 1 auto}
  .commands{background:var(--surface);border:1px solid color-mix(in srgb,var(--sub) 24%,transparent);user-select:none;font-size:14px}
+ .zoom{display:inline-flex;vertical-align:middle;width:24%;justify-content:center}
+ .zoom.percent{width:50%;font-variant-numeric:tabular-nums}
  #popup{padding:6px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hover) transparent}
  button[data-more] :global(svg:last-child){margin-left:auto}
  .group{color:var(--sub);padding:6px 11px 3px;font-size:12px;font-weight:600;line-height:16px}
