@@ -688,7 +688,14 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 browser::clear(a, name, if action=="cache"{browser::DataKind::Cache}else{browser::DataKind::Cookies})?;
             }
         }
-        "reset-size" if i>0 => shell::reset_size(&window)?,
+        "reset-size" if i>0 => {
+            shell::reset_size(&window)?;
+            // The command menu is a separate native window. Return keyboard focus
+            // to this tab so the next accelerator reaches the chat WebView.
+            if let Some(view)=a.get_webview(&s.selected[i]).filter(|v|!s.panels[i] && v.window().label()==win){
+                let _=view.set_focus();
+            }
+        }
         #[cfg(windows)]
         "factory-reset" => {
             files::menu::configure(a,&json!({}))?;

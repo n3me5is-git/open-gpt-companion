@@ -13,12 +13,16 @@ pub fn reset_size(w:&tauri::Window)->Result<(),String>{
     let monitor=w.current_monitor().map_err(err)?.ok_or("Missing display")?;
     let area=monitor.work_area();
     let scale=w.scale_factor().map_err(err)?;
-    let width=((450.*scale).round() as u32).min(area.size.width);
-    let height=((656.*scale).round() as u32).min(area.size.height);
     dock::undock(w);
     if w.is_maximized().map_err(err)? {w.unmaximize().map_err(err)?;}
     let p=w.outer_position().map_err(err)?;
-    w.set_size(tauri::PhysicalSize::new(width,height)).map_err(err)?;
+    let frame=w.outer_size().map_err(err)?;
+    let client=w.inner_size().map_err(err)?;
+    let dw=frame.width.saturating_sub(client.width);
+    let dh=frame.height.saturating_sub(client.height);
+    let width=((450.*scale).round() as u32).saturating_add(dw).min(area.size.width);
+    let height=((656.*scale).round() as u32).saturating_add(dh).min(area.size.height);
+    w.set_size(tauri::PhysicalSize::new(width.saturating_sub(dw),height.saturating_sub(dh))).map_err(err)?;
     let x=area.position.x;
     let y=area.position.y;
     w.set_position(tauri::PhysicalPosition::new(
