@@ -685,12 +685,14 @@
     "Installation personnelle",
     "Instalação pessoal"
   ],
-  "Check GitHub at startup": [
-    "Buscar en GitHub al iniciar",
-    "Beim Start auf GitHub prüfen",
-    "Vérifier sur GitHub au démarrage",
-    "Consultar GitHub ao iniciar"
-  ],
+  "Check GitHub for updates": ["Buscar actualizaciones en GitHub", "Auf GitHub nach Updates suchen", "Rechercher des mises à jour sur GitHub", "Verificar atualizações no GitHub"],
+  "Every hour": ["Cada hora", "Stündlich", "Toutes les heures", "A cada hora"],
+  "Every 6 hours": ["Cada 6 horas", "Alle 6 Stunden", "Toutes les 6 heures", "A cada 6 horas"],
+  "Every 12 hours": ["Cada 12 horas", "Alle 12 Stunden", "Toutes les 12 heures", "A cada 12 horas"],
+  "Every 24 hours": ["Cada 24 horas", "Alle 24 Stunden", "Toutes les 24 heures", "A cada 24 horas"],
+  "Only at startup": ["Solo al iniciar", "Nur beim Start", "Au démarrage uniquement", "Somente ao iniciar"],
+  "Manual only": ["Solo manualmente", "Nur manuell", "Manuellement uniquement", "Somente manualmente"],
+  "Also checks at startup. Installation always requires confirmation.": ["También se comprueba al iniciar. La instalación siempre requiere confirmación.", "Auch beim Start wird geprüft. Die Installation erfordert immer eine Bestätigung.", "Vérification également au démarrage. L’installation nécessite toujours une confirmation.", "Também verifica ao iniciar. A instalação sempre requer confirmação."],
   "Checking…": [
     "Comprobando…",
     "Prüfung…",

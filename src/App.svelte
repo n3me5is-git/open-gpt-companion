@@ -604,7 +604,25 @@
     {#if isWindows||snapshot.updatable}
     <h2>{t('Updates','Aggiornamenti')} · {snapshot.version}</h2>
     <p>{!isWindows?snapshot.platform:snapshot.installation==='portable'?t('Portable · data stored beside the app','Portable · dati accanto all’app'):snapshot.installation==='all-users'?t('Installed for all users','Installata per tutti gli utenti'):t('Personal installation','Installazione personale')}</p>
-    <label>{t('Check GitHub at startup','Controlla GitHub all’avvio')}<input type="checkbox" disabled={snapshot.demo} bind:checked={draft.checkUpdates}/></label>
+    <label>{t('Check GitHub for updates','Controlla aggiornamenti su GitHub')}
+     <select disabled={snapshot.demo} value={draft.checkUpdates ? (draft.updateHours??6) : -1}
+      onchange={e=>{
+       if(!draft)return
+       const hours=Number(e.currentTarget.value)
+       draft.checkUpdates=hours>=0
+       if(hours>=0)draft.updateHours=hours
+      }}>
+      <option value={1}>{t('Every hour','Ogni ora')}</option>
+      <option value={6}>{t('Every 6 hours','Ogni 6 ore')}</option>
+      <option value={12}>{t('Every 12 hours','Ogni 12 ore')}</option>
+      <option value={24}>{t('Every 24 hours','Ogni 24 ore')}</option>
+      <option value={0}>{t('Only at startup','Solo all’avvio')}</option>
+      <option value={-1}>{t('Manual only','Solo manualmente')}</option>
+     </select>
+    </label>
+    {#if draft.checkUpdates && draft.updateHours!==0}
+     <p>{t('Also checks at startup. Installation always requires confirmation.','Verifica anche all’avvio. L’installazione richiede sempre conferma.')}</p>
+    {/if}
     <button class="line" disabled={checking||snapshot.demo||busy} onclick={checkUpdates}>{checking?t('Checking…','Verifica…'):t('Check for updates','Controlla aggiornamenti')}</button>
     {#if snapshot.available}
      <button class="primary" disabled={dirty||busy||checking} onclick={proposeUpdate}>{t('Update','Aggiorna')} · {snapshot.available}</button>

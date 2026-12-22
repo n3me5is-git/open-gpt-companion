@@ -7,6 +7,7 @@ mod i18n;
 mod reader;
 mod diagnostics;
 mod storage;
+mod update_schedule;
 #[cfg(target_os="macos")]
 #[path="macos.rs"]
 mod platform;
@@ -425,7 +426,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         return run(a,win,"state",json!({}))
     }
     if action=="check-update" || action=="install-update" {
-        if action=="check-update" {update::check(a)?}
+        if action=="check-update" {update_schedule::manual(a)?}
         else {update::install(a,data["version"].as_str().ok_or("Missing version")?)?}
         return run(a,win,"state",json!({}))
     }
@@ -818,6 +819,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         }
     }
     *state.0.lock().unwrap() = s.clone();
+    if action=="save" {update_schedule::saved(a, &s.prefs);}
     if draw || action=="close" || action=="reorder" || action=="save" {session::changed(a)}
     drop(guard);
     if action=="save"{
@@ -901,7 +903,7 @@ fn main() {
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"defaultZoom":100,"newOnClose":false,"temporary":false,
               "browserWidth":100,"browserHome":"about:blank","references":false,"referenceCache":false,"cacheHours":1,"allowPopups":false,"dockMain":true,"collapseOnSide":false,
               "fileIntegration":false,"pins":[true,true],"secondEnabled":true,"nnKey":"n","nnAlt":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
-              "checkUpdates":update::supported(),"dock":"off","dockOwner":"first","dockWidth":420,"freeWidth":420,"freeHeight":612,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
+              "checkUpdates":update::supported(),"updateHours":6,"dock":"off","dockOwner":"first","dockWidth":420,"freeWidth":420,"freeHeight":612,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",
               "hide":"","maximize":"","pin":"","codex":"","reference":""}});
@@ -934,10 +936,7 @@ fn main() {
             if session.prefs["secondEnabled"]==false{session.selected[2].clear()}
             app.manage(State(Mutex::new(session),Mutex::new(())));
             shell::setup(app.handle(),reload_main).map_err(std::io::Error::other)?;
-            if !*diagnostics::DEMO && settings(app.handle())["checkUpdates"]==true {
-                let handle=app.handle().clone();
-                tauri::async_runtime::spawn_blocking(move ||{let _=update::check(&handle);});
-            }
+            update_schedule::start(app.handle(), &settings(app.handle()));
             Ok(())
         })
         .run(context).expect("Desktop runtime failed")

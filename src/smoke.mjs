@@ -103,7 +103,7 @@ try {
     }}
     return
    }
-   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.6',settings:{references:false,browserWidth:100,browserHome:'about:blank',dockMain:true,collapseOnSide:false,allowPopups:false,referenceCache:false,cacheHours:1,restore:true,duplicateSaved:false,checkUpdates:true,language:'en',webLanguage:'en-US',dark:false,temporary:false,pins:[true,true],freeWidth:420,freeHeight:612,nnAlt:true,nnKey:'n',fileIntegration:false,secondEnabled:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,keepSelectedReady:true,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
+   const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.6',settings:{references:false,browserWidth:100,browserHome:'about:blank',dockMain:true,collapseOnSide:false,allowPopups:false,referenceCache:false,cacheHours:1,restore:true,duplicateSaved:false,checkUpdates:true,updateHours:6,language:'en',webLanguage:'en-US',dark:false,temporary:false,pins:[true,true],freeWidth:420,freeHeight:612,nnAlt:true,nnKey:'n',fileIntegration:false,secondEnabled:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,keepSelectedReady:true,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,data,id}={})=>{
     if(location.hash==='#panel'){
      state.win='main'
@@ -215,7 +215,14 @@ try {
    }
   }
   await page.getByRole('button',{name:'Advanced',exact:true}).click()
-  await page.getByText('Check for updates').click()
+  const schedule=page.getByLabel('Check GitHub for updates')
+  await expect(schedule).toHaveValue('6')
+  await expect(schedule.locator('option')).toHaveCount(6)
+  for(const hours of ['1','12','24','0','-1','6']){
+   await schedule.selectOption(hours)
+   await expect(schedule).toHaveValue(hours)
+  }
+  await page.getByText('Check for updates',{exact:true}).click()
   await page.getByText('Update · 1.2.3').click()
   await expect(page.getByText('Update and restart')).toBeVisible()
   await page.getByRole('button',{name:'Cancel',exact:true}).last().click()
@@ -224,10 +231,13 @@ try {
   await expect(page.getByLabel('JSON')).toHaveValue(/events/)
   await page.getByText('Stop and clear').click()
   await expect(page.getByLabel('JSON')).toHaveCount(0)
+  await schedule.selectOption('-1')
   await page.getByLabel('Enable custom code').uncheck()
   await page.getByRole('button',{name:'Save changes'}).click()
   await page.getByTitle('Global shortcut unavailable').click()
   await page.getByRole('button',{name:'Advanced',exact:true}).click()
+  await expect(schedule).toHaveValue('-1')
+  await expect(page.getByText('Check for updates',{exact:true})).toBeEnabled()
   await expect(page.getByLabel('Enable custom code')).not.toBeChecked()
   await expect(page.getByLabel('JavaScript')).toHaveValue('void 0')
   await expect(page.getByLabel('CSS',{exact:true})).toHaveValue('body{}')
