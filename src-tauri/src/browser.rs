@@ -496,6 +496,15 @@ fn gesture_literal(value:Option<&str>)->String{
     }).unwrap_or('n');
     serde_json::json!(key).to_string()
 }
+// A document can move between windows. Its last installed generation must
+// be comparable across both windows, while cancellation stays per window.
+fn next_show(counter: &std::sync::atomic::AtomicU64) -> u64 {
+    use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let generation = NEXT.fetch_add(1, SeqCst) + 1;
+    counter.fetch_max(generation, SeqCst);
+    generation
+}
 pub fn shown(app: &AppHandle, id: &str) {
     let Some(v) = app.get_webview(id) else { return };
     let win = v.window().label().to_string();
@@ -507,7 +516,7 @@ pub fn shown(app: &AppHandle, id: &str) {
     use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
     static SHOW:[AtomicU64;2]=[AtomicU64::new(0),AtomicU64::new(0)];
     let counter=&SHOW[usize::from(win=="second")];
-    let generation=counter.fetch_add(1,SeqCst)+1;
+    let generation=next_show(counter);
     let duration=crate::settings(app)["nnSeconds"].as_u64().unwrap_or(3).clamp(1,8)*1000;
     let nonce = uuid::Uuid::new_v4().simple().to_string();
     let key = id.to_owned();
@@ -523,6 +532,7 @@ pub fn shown(app: &AppHandle, id: &str) {
                 format!("if(!window.__ogcShow||window.__ogcShow<{generation}){{window.__ogcShow={generation};const duration={};const gestureKey={gesture};(()=>{{{}\n}})()}}",duration-elapsed,include_str!("browser/gesture.js"))
             }else{String::new()};
             let script=format!(r#"(()=>{{
+                if(location.href==='about:blank')return 'loading';
                 if(self!==top||(!{}&&(location.origin!=='https://chatgpt.com'||/^\/(auth|login|signup|oauth|api)(\/|$)/i.test(location.pathname))))return null;
                 const nonce='{nonce}';
                 {install}
@@ -538,7 +548,7 @@ pub fn shown(app: &AppHandle, id: &str) {
                 Ok("false")=>arm=false,
                 Ok("null")=>break,
                 Ok(_)=>arm=true,
-                Err(_)=>arm=false,
+                Err(_)=>arm=true,
             }
             std::thread::sleep(std::time::Duration::from_millis(65));
         }
@@ -547,6 +557,19 @@ pub fn shown(app: &AppHandle, id: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_moved_document_can_rearm_in_either_companion() {
+        use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
+        let first = AtomicU64::new(0);
+        let second = AtomicU64::new(0);
+        next_show(&first);
+        let a = next_show(&first);
+        let b = next_show(&second);
+        assert!(b > a);
+        assert_eq!(first.load(SeqCst), a);
+        assert!(next_show(&first) > b);
+        assert_eq!(second.load(SeqCst), b);
+    }
     #[test]
     fn gesture_accepts_single_characters_and_quotes_them(){
         for c in [".",",",";","'","\"","\\","è","1"]{

@@ -3,18 +3,20 @@ window.__ogcStop?.()
 const trigger = typeof gestureKey === 'string' ? gestureKey : 'n'
 const controller = new AbortController()
 const options = {capture:true, signal:controller.signal}
-const selector = '#prompt-textarea, #mobile-composer-prompt, .ProseMirror[contenteditable="true"]'
+const selector = '#prompt-textarea, #mobile-composer-prompt, .ProseMirror[contenteditable], #mobile-composer-prompt :is(textarea,[contenteditable]), #prompt-textarea :is(textarea,[contenteditable])'
+const usable = el => el.getClientRects().length && (el.isContentEditable ||
+  (el instanceof HTMLTextAreaElement && !el.disabled && !el.readOnly))
 let composer
 const focusEditor = () => {
   if (!controller.signal.aborted && document.activeElement === document.body) {
-    const target = document.querySelector(selector)
+    const target = [...document.querySelectorAll(selector)].find(usable)
     if (target) target.focus({preventScroll:true})
     else setTimeout(focusEditor, 90)
   }
 }
 focusEditor()
 let pending = false, matched = false, timer
-const value = () => composer.value ?? composer.textContent
+const value = () => composer.value ?? composer.textContent.replace(/[\u200B\uFEFF]/g, '')
 const flush = () => {
   clearTimeout(timer)
   pending = false
@@ -31,8 +33,9 @@ window.__ogcGesture = key => {
 }
 window.addEventListener('keydown', e => {
   if (!e.isTrusted) return
+  if (!pending && ['Alt','Control','Meta','Shift'].includes(e.key)) return
   if (!pending) composer = e.target.closest?.(selector)
-  if (!composer || e.target.closest?.(selector) !== composer || e.isComposing || e.repeat || e.key !== trigger ||
+  if (!composer || !usable(composer) || e.target.closest?.(selector) !== composer || e.isComposing || e.repeat || e.key !== trigger ||
       e.altKey || e.shiftKey || e.metaKey || e.ctrlKey) return stop()
   // Never buffer the first keystroke. Preserve ordinary typing, blur and existing drafts.
   if (!pending) {
@@ -47,7 +50,7 @@ window.addEventListener('keydown', e => {
     composer.setSelectionRange(0, 1)
   } else {
     const sel = getSelection()
-    if (!sel?.isCollapsed || sel.anchorOffset !== 1 || sel.anchorNode?.textContent !== trigger
+    if (!sel?.isCollapsed || !sel.anchorNode?.textContent.slice(0,sel.anchorOffset).endsWith(trigger)
         || !composer.contains(sel.anchorNode)) return stop()
     sel.modify('extend', 'backward', 'character')
   }

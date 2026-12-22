@@ -82,7 +82,10 @@ pub(super) fn dispatch(app: &AppHandle, id: &str, action: &str) {
     tauri::async_runtime::spawn_blocking(move || {
         let Some(v) = a.get_webview(&key) else { return };
         let w = v.window();
-        if !w.is_focused().unwrap_or(false) {
+        // The focused WebView2 child can own keyboard focus instead of the frame.
+        if !w.hwnd().is_ok_and(|h| unsafe {
+            windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow() == h.0
+        }) {
             return;
         }
         let win = w.label();
