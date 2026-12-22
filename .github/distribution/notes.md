@@ -1,4 +1,3 @@
-- Added two Companion windows with shared tabs, independent selections, global shortcuts and side-by-side resizing.
-- Added separate account profiles, temporary chats, per-tab zoom and a private Companion Browser that can dock or float.
-- Added desktop file attachments, ChatGPT and Codex handoff, six interface languages and user-initiated updates.
-- Added Windows x64 packages and experimental Linux x64 and macOS Intel and Apple Silicon builds. Linux and macOS are untested on real desktops. Forks and pull requests are welcome.
+- Choose Free, Dock left or Dock right independently for Companion Main and Companion Twice. Docking one window automatically frees the other.
+- Moving a tab from Main Window to the docked Companion now resizes the workspace for either destination.
+- Linux and macOS builds remain experimental and untested on real desktops. Forks and pull requests are welcome.

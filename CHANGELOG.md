@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.14
+
+- Choose a left or right side panel for either Companion. The other window stays free. Both windows can also float.
+- Keep the paired workspace aligned when moving a tab to Companion Twice.
+
 ## 0.1.13
 
 - Added per-tab page zoom, a configurable default and preview packages for Linux and macOS.
