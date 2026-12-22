@@ -303,7 +303,7 @@ pub fn active() -> bool {
 }
 
 pub fn dock(window: &Window, side: &str, width: i32) -> bool {
-    if window.label() != "first" || !x11(
+    if window.label() != crate::shell::side_owner() || !x11(
         &env::var("XDG_SESSION_TYPE").unwrap_or_default(),
         env::var_os("WAYLAND_DISPLAY").is_some(),
         env::var_os("DISPLAY").is_some_and(|s| !s.is_empty()),

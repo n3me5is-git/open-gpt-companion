@@ -246,7 +246,7 @@ pub fn restore() {
 
 pub fn dock(window: &Window, side: &str, width: i32) -> bool {
     let generation = GENERATION.load(SeqCst);
-    if window.label() != "first" || !matches!(side, "left" | "right") {
+    if window.label() != crate::shell::side_owner() || !matches!(side, "left" | "right") {
         return false;
     }
     if active() {

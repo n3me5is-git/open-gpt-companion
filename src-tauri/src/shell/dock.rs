@@ -1,4 +1,4 @@
-//! Pair Companion Main with one resizable foreground window. All coordinates here
+//! Pair the selected Companion with one resizable foreground window. All coordinates here
 //! are physical pixels except WINDOWPLACEMENT, which uses workspace coordinates.
 use std::sync::{Mutex,atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst}};
 use tauri::Manager;
@@ -52,7 +52,7 @@ impl Drop for Changing {
 
 pub(super) fn transient(label: &str) -> bool {
     match label {
-        "first" => active() || PREPARING.load(SeqCst) || CHANGING.load(SeqCst) != 0,
+        name if name==super::side_owner() => active() || PREPARING.load(SeqCst) || CHANGING.load(SeqCst) != 0,
         "reader" => CHANGING.load(SeqCst)!=0 || PAIR.try_lock().map_or(true,|pair|pair.as_ref().is_some_and(|p|p.handle==READER.load(SeqCst))),
         "main" => main_paired() || MAIN_PENDING.load(SeqCst) || CHANGING.load(SeqCst) != 0,
         _ => false,
@@ -307,7 +307,7 @@ pub fn stop(){
 }
 
 pub fn undock(window:&tauri::Window){
-    if window.label()!="first" {return}
+    if window.label()!=super::side_owner() {return}
     let _changing = Changing::begin();
     stop();
     let original = FLOAT.lock().unwrap().take();
@@ -346,7 +346,7 @@ pub fn show(window:&tauri::Window,side:&str,width:i32,candidate:usize)->tauri::R
 fn workspace_peer(app:&tauri::AppHandle,fg:HWND)->Option<HWND>{
     if fg.is_null(){return None}
     let floating=|h|unsafe{GetWindowLongW(h,GWL_EXSTYLE) as u32 & WS_EX_TOPMOST!=0};
-    let own_overlay=(fg as usize==READER.load(SeqCst) && floating(fg)) || ["second","commands","files"].iter().any(|label|
+    let own_overlay=(fg as usize==READER.load(SeqCst) && floating(fg)) || ["first","second","commands","files"].iter().any(|label|
         app.get_window(label).and_then(|w|w.hwnd().ok()).is_some_and(|h|h.0==fg));
     if !own_overlay && (!floating(fg) || fg as usize==READER.load(SeqCst) || unsafe{IsZoomed(fg)}!=0){
         return eligible(fg).then_some(fg)
@@ -400,17 +400,24 @@ fn prepare(window:&tauri::Window,side:&str,width:i32,candidate:usize)->Option<()
 
 pub fn watch(window:&tauri::Window){
     let Ok(handle)=window.hwnd() else{return};
-    let own=handle.0 as usize;
+    let first=handle.0 as usize;
+    let Some(twice)=window.app_handle().get_window("second") else{return};
+    let Ok(second)=twice.hwnd() else{return};
+    let second=second.0 as usize;
     remember_main(window.app_handle());
     let window = window.clone();
     std::thread::spawn(move || {
         let watcher=std::thread::current();
+        let other_watcher=watcher.clone();
+        twice.on_window_event(move|event|{
+            if active() && matches!(event,tauri::WindowEvent::Resized(_)){other_watcher.unpark()}
+        });
         window.on_window_event(move|event|{
             if active() && matches!(event,tauri::WindowEvent::Resized(_)){watcher.unpark()}
         });
         let mut last=0;
         let mut notified = false;
-        while unsafe{IsWindow(own as HWND)}!=0 {
+        while unsafe{IsWindow(first as HWND)}!=0 {
             if !PREPARING.load(SeqCst) {
                 let paired = main_paired();
                 if paired != notified {
@@ -439,6 +446,7 @@ pub fn watch(window:&tauri::Window){
             drop(resuming);
             if PREPARING.load(SeqCst){continue}
             if !active(){last=0;continue}
+            let own=if super::side_owner()=="second"{second}else{first};
             let h=own as HWND;
             if unsafe{IsWindowVisible(h)==0 || IsIconic(h)!=0 || IsZoomed(h)!=0}{stop();continue}
             // A manual drag away from the screen edge releases the paired app.

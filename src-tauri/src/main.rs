@@ -600,13 +600,6 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 let _ = shell::configure(a, &old.prefs);
                 return Err(e);
             }
-            #[cfg(windows)]
-            if old.prefs["dockMain"]!=false && p["dockMain"]==false {
-                if let Some(first)=a.get_window("first"){shell::dock::undock(&first)}
-            }
-            if p["dock"]!=old.prefs["dock"] && p["dock"]=="off" {
-                if let Some(first)=a.get_window("first"){shell::dock::undock(&first)}
-            }
             if p["secondEnabled"]==false{
                 if let Some(second)=a.get_window("second"){let _=second.hide();}
                 s.selected[2].clear();
@@ -619,6 +612,11 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                     let _ = shell::configure(a,&old.prefs);
                     return Err(e);
                 }
+            }
+            if shell::side_label(p)!=shell::side_owner() || p["dock"]!=old.prefs["dock"]
+                || (old.prefs["dockMain"]!=false && p["dockMain"]==false) {
+                if let Some(prev)=a.get_window(shell::side_owner()){shell::dock::undock(&prev)}
+                shell::set_owner(p);
             }
             for t in &s.tabs {
                 browser::apply(a, &t.id, p);
@@ -809,7 +807,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         browser::shown(a, &s.selected[i]);
     }
     if focus != i {
-        shell::toggle_from(a, NAMES[focus], true, i==0 && focus==1);
+        shell::toggle_from(a, NAMES[focus], true, i==0 && focus!=0);
     }
     let _ = a.emit("refresh", ());
     Ok(snapshot(a, &s, i))
@@ -878,7 +876,7 @@ fn main() {
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"defaultZoom":100,"nnSeconds":3,"newOnClose":false,"temporary":false,
               "browserWidth":100,"browserHome":"about:blank","references":false,"referenceCache":false,"cacheHours":1,"allowPopups":false,"dockMain":true,"collapseOnSide":false,
               "fileIntegration":false,"pins":[true,true],"secondEnabled":true,"nnKey":"n","nn":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
-              "checkUpdates":update::supported(),"dock":"off","dockWidth":420,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
+              "checkUpdates":update::supported(),"dock":"off","dockOwner":"first","dockWidth":420,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",
               "hide":"","maximize":"","pin":"","codex":"","reference":""}});

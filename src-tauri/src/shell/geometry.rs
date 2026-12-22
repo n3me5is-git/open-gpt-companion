@@ -23,7 +23,7 @@ fn transient(w: &Window) -> bool {
     #[cfg(windows)]
     { super::dock::transient(w.label()) }
     #[cfg(not(windows))]
-    { w.label() == "first" && super::dock::active() }
+    { w.label() == super::side_owner() && super::dock::active() }
 }
 
 pub(super) fn watch(w: &Window) {
@@ -170,7 +170,7 @@ pub(super) fn place(app: &AppHandle, w: &Window) {
     if saved.is_none() || disconnected {
         if let Some(other) = other {
             if let Some(r) = rect(&other) {
-                if other.label()=="first" && super::dock::active() {
+                if other.label()==super::side_owner() && super::dock::active() {
                     let free=if r.0==bounds.0 {
                         Rect(r.0+r.2,bounds.1,bounds.2-r.2,bounds.3)
                     } else {Rect(bounds.0,bounds.1,r.0-bounds.0,bounds.3)};
@@ -178,7 +178,7 @@ pub(super) fn place(app: &AppHandle, w: &Window) {
                 }
                 let (next, adjust) = desired.avoid(bounds, r);
                 if let Some(adjust) = adjust {
-                    if w.label()!="first" || !matches!(crate::settings(app)["dock"].as_str(),Some("left"|"right")){apply(&other, adjust);}
+                    if w.label()!=super::side_owner() || !matches!(crate::settings(app)["dock"].as_str(),Some("left"|"right")){apply(&other, adjust);}
                 }
                 apply(w, next);
                 return;

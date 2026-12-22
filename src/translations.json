@@ -34,6 +34,8 @@
   "Zoom in": ["Acercar","Vergrößern","Zoom avant","Aumentar zoom"],
   "Reset zoom": ["Restablecer zoom","Zoom zurücksetzen","Réinitialiser le zoom","Redefinir zoom"],
   "Zoom": ["Zoom","Zoom","Zoom","Zoom"],
+  "Companion Twice position": ["Posición de Companion Twice","Position von Companion Twice","Position de Companion Twice","Posição do Companion Twice"],
+  "Docking one Companion sets the other to Free.": ["Al acoplar una Companion, la otra queda libre.","Beim Andocken bleibt das andere Fenster frei.","Ancrer une fenêtre libère l’autre.","Ao acoplar uma Companion, a outra fica livre."],
   "Temporary": ["Temporal", "Temporär", "Temporaire", "Temporária"],
   "Chat": [
     "Chat",

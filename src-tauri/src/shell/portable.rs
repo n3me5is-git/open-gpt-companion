@@ -16,7 +16,7 @@ pub fn confirm(text:&str)->Result<bool,String>{
 pub mod dock {
     pub fn active()->bool {crate::platform::active()}
     pub fn stop(){crate::platform::restore()}
-    pub fn undock(window:&tauri::Window){if window.label()=="first"{stop()}}
+    pub fn undock(window:&tauri::Window){if window.label()==crate::shell::side_owner(){stop()}}
     pub fn watch(_:&tauri::Window){}
     pub fn show(w:&tauri::Window,side:&str,width:i32,_:usize)->tauri::Result<bool>{
         let paired=crate::platform::dock(w,side,width);

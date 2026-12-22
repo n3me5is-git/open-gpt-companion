@@ -1,7 +1,7 @@
 {
   "productName": "Open GPT Companion",
   "identifier": "io.github.n3me5is-git.open-gpt-companion",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",

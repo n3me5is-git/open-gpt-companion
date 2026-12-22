@@ -2,7 +2,7 @@ export type Win = 'main'|'first'|'second'
 export type Settings = {
  language:import('./i18n').Language; webLanguage:string; defaultZoom?:number; dark:boolean; temporary:boolean; newOnClose?:boolean; pins:boolean[]
  references?:boolean;referenceCache?:boolean;cacheHours?:number;browserWidth?:number;browserHome?:string;allowPopups?:boolean;dockMain?:boolean;collapseOnSide?:boolean
- dock?:'off'|'left'|'right'; dockWidth?:number; floating?:boolean; navigation?:boolean; memorySaver?:boolean; keepSelectedReady?:boolean
+ dockOwner?:'first'|'second'; dock?:'off'|'left'|'right'; dockWidth?:number; floating?:boolean; navigation?:boolean; memorySaver?:boolean; keepSelectedReady?:boolean
  checkUpdates?:boolean; restore?:boolean; customEnabled?:boolean; duplicateSaved?:boolean; fileIntegration?:boolean; secondEnabled?:boolean; nnKey?:string; nnSeconds?:number; nn:boolean; hotkey:string; autostart:boolean; clickMain:boolean; css:string; js:string
  accounts:string[]; account:string; shortcuts:Record<string,string>
 }

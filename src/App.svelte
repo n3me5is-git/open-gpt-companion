@@ -132,6 +132,11 @@
  const pinned=$derived(snapshot?.settings.pins[snapshot.win==='first'?0:1])
  const destinations=$derived(windows.filter(w=>w!=='second'||snapshot?.settings.secondEnabled!==false))
  const targets=$derived(companion?destinations.slice(0,1):destinations.slice(1))
+ function position(owner:string,value:string){
+  if(!draft)return
+  draft.dockOwner=owner==='second'&&value!=='off'?'second':'first'
+  draft.dock=value==='left'||value==='right'?value:'off'
+ }
  const dirty=$derived(draft&&JSON.stringify(draft)!==original)
  $effect(()=>{document.documentElement.lang=lang})
  $effect(()=>{if(snapshot?.active)tick().then(()=>document.querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'}))})
@@ -482,13 +487,16 @@
     <label>{isWindows?t('Start with Windows in the tray','Avvia con Windows nell’area di notifica'):t('Start at login','Avvia all’accesso')}<input type="checkbox" disabled={snapshot.demo||snapshot.installation==='portable'} bind:checked={draft.autostart}/></label>
     <label>{t('Icon click','Clic sull’icona')}<select bind:value={draft.clickMain}><option value={false}>Companion</option><option value={true}>{label('main')}</option></select></label>
     <h2>{t('Companion layout','Layout Companion')}</h2>
-    <label>{t('Main companion position','Posizione Companion principale')}
-     <select bind:value={draft.dock}>
-      <option value="off">{t('Free','Libera')}</option>
-      <option value="left">{t('Dock left','Affianca a sinistra')}</option>
-      <option value="right">{t('Dock right','Affianca a destra')}</option>
-     </select>
-    </label>
+    {#each (draft.secondEnabled===false?['first']:['first','second']) as owner}
+     <label>{owner==='first'?t('Main companion position','Posizione Companion principale'):t('Companion Twice position','Posizione Companion Twice')}
+      <select value={(draft.dockOwner??'first')===owner?draft.dock:'off'} onchange={e=>position(owner,e.currentTarget.value)}>
+       <option value="off">{t('Free','Libera')}</option>
+       <option value="left">{t('Dock left','Affianca a sinistra')}</option>
+       <option value="right">{t('Dock right','Affianca a destra')}</option>
+      </select>
+     </label>
+    {/each}
+    {#if draft.secondEnabled!==false}<p>{t('Docking one Companion sets the other to Free.','Affiancando una Companion, l’altra torna libera.')}</p>{/if}
     {#if draft.dock==='left'||draft.dock==='right'}
      {#if isWindows}
      <label>{t('Resize the main window too','Ridimensiona anche la finestra principale')}<input type="checkbox" bind:checked={draft.dockMain}/></label>
@@ -510,7 +518,7 @@
     {/if}
     {/if}
     <h2>Companion Twice</h2>
-    <label>{t('Enable second Companion','Abilita seconda Companion')}<input type="checkbox" bind:checked={draft.secondEnabled}/></label>
+    <label>{t('Enable second Companion','Abilita seconda Companion')}<input type="checkbox" bind:checked={draft.secondEnabled} onchange={e=>{if(!e.currentTarget.checked&&draft?.dockOwner==='second')position('first','off')}}/></label>
     <p>{t('Turning this off keeps all shared tabs in Companion Main.','Se disattivi questa opzione tutte le schede condivise restano in Companion Main.')}</p>
     <h2>{label('pin')}</h2>
     {#each (draft.secondEnabled===false?['first']:['first','second']) as w,i}<label>{label(w)}<input type="checkbox" bind:checked={draft.pins[i]}/></label>{/each}

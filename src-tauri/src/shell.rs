@@ -57,6 +57,25 @@ use tauri_plugin_autostart::ManagerExt;
 #[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
 
+// One owner for the entire desktop. Geometry callbacks cannot take the session lock.
+static SIDE_TWICE: std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
+pub fn side_label(p:&serde_json::Value)->&'static str {
+    if p["dockOwner"]=="second" && p["secondEnabled"]!=false {"second"} else {"first"}
+}
+pub fn side_owner()->&'static str {
+    if SIDE_TWICE.load(SeqCst) {"second"} else {"first"}
+}
+pub fn set_owner(p:&serde_json::Value){
+    SIDE_TWICE.store(side_label(p)=="second",SeqCst);
+}
+
+#[test]
+fn one_side_owner_even_for_legacy_preferences(){
+    assert_eq!(side_label(&serde_json::json!({"dock":"right"})),"first");
+    assert_eq!(side_label(&serde_json::json!({"dockOwner":"second"})),"second");
+    assert_eq!(side_label(&serde_json::json!({"dockOwner":"second","secondEnabled":false})),"first");
+    assert_eq!(side_label(&serde_json::json!({"dockOwner":"main"})),"first");
+}
 const LABELS: [&str; 3] = ["main", "first", "second"];
 const TASKS: [(&str, &str, &str); 5] = [
     ("main", "Open Main Window", "Apri finestra principale"),
@@ -139,7 +158,7 @@ pub fn toggle_from(app:&AppHandle,win:&str,force_show:bool,_from_main:bool){
     if w.is_minimized().unwrap_or(false){let _=w.unminimize();}
     let prefs=crate::settings(app);
     let side=prefs["dock"].as_str().unwrap_or("off");
-    if !visible && win=="first" && matches!(side,"left"|"right") && !w.is_maximized().unwrap_or(true){
+    if !visible && win==side_owner() && win==side_label(&prefs) && matches!(side,"left"|"right") && !w.is_maximized().unwrap_or(true){
         let result=dock::show(&w,side,prefs["dockWidth"].as_i64().unwrap_or(420) as i32,candidate);
         let Ok(paired)=result else{return};
         crate::diagnostics::record(win,"dock",paired,0);
@@ -351,6 +370,7 @@ pub fn setup(app: &AppHandle,reload_main:bool) -> Result<(), String> {
         return Ok(());
     }
     let s = crate::settings(app);
+    set_owner(&s);
     for (i, label) in LABELS.into_iter().enumerate() {
         let w = app
             .get_window(label)
