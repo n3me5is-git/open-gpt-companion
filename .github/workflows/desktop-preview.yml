@@ -65,7 +65,7 @@ jobs:
                 app="src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Open GPT Companion.app"
               fi
               exe=$(defaults read "$PWD/$app/Contents/Info.plist" CFBundleExecutable)
-              lipo -verify_arch arm64 "$app/Contents/MacOS/$exe"
+              lipo "$app/Contents/MacOS/$exe" -verify_arch arm64
             fi
             codesign --force --deep --sign - "$app"
             codesign --verify --deep --strict "$app"
