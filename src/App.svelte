@@ -548,7 +548,7 @@
      {/if}
     {/if}
   {:else if panel==='permissions'&&isWindows}
-    <Permissions accounts={snapshot.settings.accounts} initial={active?.account??snapshot.settings.account} {lang}/>
+    <Permissions accounts={snapshot.settings.accounts} initial={active?.account??snapshot.settings.account} {lang} bind:inputs={draft.mediaInputs}/>
   {:else if panel==='accounts'}
     <p>{t('Choose the default for new tabs. Right-click a tab to switch only its profile.','Scegli il profilo predefinito per le nuove schede. Clic destro su una scheda per cambiarne solo il profilo.')}</p>
     {#each draft.accounts as a,i (a)}

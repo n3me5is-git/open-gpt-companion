@@ -97,6 +97,9 @@ impl Session {
         accounts.retain(|a|a!=profile);
         if accounts.is_empty(){accounts.push(json!("Default"))}
         let replacement=accounts[0].clone();
+        if let Some(inputs)=self.prefs["mediaInputs"].as_array_mut(){
+            inputs.retain(|row|row["account"]!=profile);
+        }
         if self.prefs["account"]==profile{self.prefs["account"]=replacement;}
         self.tabs.retain(|t|t.account!=profile);
         for i in 0..3{
@@ -406,12 +409,13 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
         .ok_or("Unknown window")?;
     let state = a.try_state::<State>().ok_or("Desktop is still starting")?;
     #[cfg(windows)]
-    if action=="permissions"{
+    if matches!(action,"permissions"|"media-inputs"){
         let account=data["account"].as_str().ok_or("Missing account")?;
         let _guard=state.1.lock().unwrap();
         if !settings(a)["accounts"].as_array().is_some_and(|accounts|accounts.iter().any(|name|name==account)){
             return Err("Unknown profile".into())
         }
+        if action=="media-inputs"{return browser::media_inputs(a,account)}
         return browser::permissions(a,account,&data)
     }
     if action=="popup" {return shell::popup::open(a,win,data)}

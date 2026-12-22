@@ -449,6 +449,37 @@ pub fn navigate(app:&AppHandle,id:&str,back:bool,it:bool)->Result{
     else {Err(if it {"Nessuna pagina disponibile in questa direzione"} else {"No page in this direction"}.into())}
 }
 
+#[cfg(windows)]
+pub fn media_inputs(app:&AppHandle,account:&str)->Result<Value>{
+    let ids:Vec<_>=PROFILES.lock().unwrap().iter().filter(|(_,name)|name.as_str()==account)
+        .map(|(id,_)|id.clone()).collect();
+    let (tx,rx)=std::sync::mpsc::channel();
+    for id in ids {
+        let Some(v)=app.get_webview(&id) else {continue};
+        let sender=tx.clone();
+        let _=v.eval_with_callback("location.origin==='https://chatgpt.com' ? window.__ogcInputs?.list() : null",move |raw|{
+            if raw.len()<=65536 {
+                if let Ok(rows)=serde_json::from_str::<Vec<Value>>(&raw){
+                    let _=sender.send(rows);
+                }
+            }
+        });
+    }
+    drop(tx);
+    let end=std::time::Instant::now()+std::time::Duration::from_millis(800);
+    let mut devices=Vec::new();
+    while let Ok(rows)=rx.recv_timeout(end.saturating_duration_since(std::time::Instant::now())){
+        for row in rows.into_iter().take(64) {
+            if matches!(row["kind"].as_str(),Some("audioinput"|"videoinput"))
+                && row["id"].as_str().is_some_and(|s|!s.is_empty() && s.len()<=512)
+                && row["label"].as_str().is_some_and(|s|!s.is_empty() && s.len()<=512)
+                && !devices.iter().any(|d:&Value| d["kind"]==row["kind"] && d["id"]==row["id"]) {
+                devices.push(json!({"id":row["id"],"kind":row["kind"],"label":row["label"]}));
+            }
+        }
+    }
+    Ok(Value::Array(devices))
+}
 pub fn apply(app: &AppHandle, id: &str, s: &Value) {
     let Some(v) = app.get_webview(id) else { return };
     native::configure(&v, s);
@@ -459,6 +490,14 @@ pub fn apply(app: &AppHandle, id: &str, s: &Value) {
     }
     if *crate::diagnostics::DEMO {return}
     scoped(&v,include_str!("browser/links.js"));
+    #[cfg(windows)]
+    let media_account=PROFILES.lock().unwrap().get(id).cloned();
+    #[cfg(windows)]
+    if let Some(account)=media_account{
+        let selected=s["mediaInputs"].as_array().and_then(|list|list.iter().find(|r|r["account"]==account));
+        let prefs=selected.map(|r|json!({"audio":r["audio"],"video":r["video"]})).unwrap_or(json!({}));
+        scoped(&v,&format!("{}\nconfigureInputs({prefs});",include_str!("browser/media.js")));
+    }
     let custom = custom_allowed(s, *crate::diagnostics::SAFE);
     let css=if custom{s["css"].as_str().unwrap_or("")}else{""};
     let options =

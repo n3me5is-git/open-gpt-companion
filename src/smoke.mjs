@@ -39,6 +39,28 @@ try {
   return [ok,repeat,draft,keep,editor.value,events]
  })()`)
  expect(compact).toEqual([true,false,'Review this',true,'Existing draft',['octane-mobile-composer-files-input','octane-mobile-composer-files-input']])
+ const mediaCode=readFileSync('src-tauri/src/browser/media.js','utf8')
+ const requests=await upload.evaluate(`(async()=>{
+   const log=[]
+   const devices=Object.assign(new EventTarget(),{
+     enumerateDevices:async()=>[{kind:'audioinput',label:'Mic',deviceId:'mic'}, {kind:'audiooutput',label:'Speaker',deviceId:'spk'}],
+     getUserMedia:async c=>{log.push(c);return {}}
+   })
+   Object.defineProperty(navigator,'mediaDevices',{value:devices})
+   ${mediaCode}
+   configureInputs({audio:'mic',video:'cam'})
+   await Promise.resolve()
+   const list=window.__ogcInputs.list()
+   await devices.getUserMedia({audio:{echoCancellation:true},video:false})
+   await devices.getUserMedia({video:{width:720}})
+   configureInputs({})
+   await devices.getUserMedia({audio:true})
+   return [list,log]
+ })()`)
+ expect(requests).toEqual([[{kind:'audioinput',label:'Mic',id:'mic'}],[
+   {audio:{echoCancellation:true,deviceId:{exact:'mic'}},video:false},
+   {video:{width:720,deviceId:{exact:'cam'}}},{audio:true}
+ ]])
  await upload.close()
  for(const width of [340,960]){
   const page=await browser.newPage({viewport:{width,height:600}})
@@ -100,6 +122,7 @@ try {
     }
     if(cmd!=='dispatch')return 1
     if(action==='zoom')return 125
+    if(action==='media-inputs')return [{kind:'audioinput',label:'Demo mic',id:'m'},{kind:'videoinput',label:'Demo camera',id:'v'}]
     if(action==='permissions'){
      const values=window.permissions??={}
      if(data.kind)values[data.kind]=data.choice
@@ -164,6 +187,12 @@ try {
   await expect(page.getByRole('slider',{name:/Default panel width/})).toHaveValue('100')
   await page.locator('#enable-reader').uncheck()
   await page.getByRole('button',{name:'Permissions',exact:true}).click()
+  for(const [name,id] of [['Preferred microphone','m'],['Preferred webcam','v']]){
+    const picker=page.getByLabel(name)
+    await picker.selectOption(id)
+    await expect(picker).toHaveValue(id)
+    await picker.selectOption('')
+  }
   for(const name of ['Microphone','Camera','Notifications']){
    const selector=page.getByLabel(name,{exact:true})
    for(const choice of ['block','allow','ask']){
@@ -511,6 +540,7 @@ try {
    await expect(separate).toBeVisible()
   }
   for(const mode of ['light','dark']){
+   await page.goto('about:blank')
    await page.goto('http://localhost/?files#'+mode)
    const attachButton=page.getByRole('button',{name:'Attach file'})
    await expect(attachButton).toBeEnabled()

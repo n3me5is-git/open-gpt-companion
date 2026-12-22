@@ -206,6 +206,10 @@ Window, tab and new-chat menus use a compact themed panel. Choose **Active tab a
 
 Custom CSS and JavaScript run in the context of your ChatGPT page. Only use code you trust. To recover, fully quit and launch with `--safe-mode`. See [privacy](docs/privacy.md) and [security](SECURITY.md).
 
+### Choosing a microphone or webcam on Windows
+
+Open **Settings → Permissions**, choose a profile and use **Input devices**. If the list is empty, grant access in a ChatGPT tab for that profile, return to the tab, then refresh permissions. Save your selection before starting the next call. The app stores the selected site-specific IDs locally. It does not start a recording to discover devices. If a device is unplugged or its ID changes, select a replacement or return to **System default**. Device selection applies to supported ChatGPT web capture requests.
+
 ## Limits of this preview
 
 - Temporary chats can be moved. Copy is unavailable because a second document cannot reliably retain a temporary conversation with a separate responsive layout.

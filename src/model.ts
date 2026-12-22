@@ -1,5 +1,6 @@
 export type Win = 'main'|'first'|'second'
 export type Settings = {
+ mediaInputs?:{account:string; audio?:string; video?:string}[]
  language:import('./i18n').Language; webLanguage:string; defaultZoom?:number; dark:boolean; temporary:boolean; newOnClose?:boolean; pins:boolean[]
  references?:boolean;referenceCache?:boolean;cacheHours?:number;browserWidth?:number;browserHome?:string;allowPopups?:boolean;dockMain?:boolean;collapseOnSide?:boolean
  dockOwner?:'first'|'second'; dock?:'off'|'left'|'right'; dockWidth?:number; floating?:boolean; navigation?:boolean; memorySaver?:boolean; keepSelectedReady?:boolean

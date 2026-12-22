@@ -2,7 +2,19 @@
  import {onMount} from 'svelte'
  import {invoke} from '@tauri-apps/api/core'
  import {translate} from './i18n'
- let {accounts,initial,lang}:{accounts:string[],initial:string,lang:string}=$props()
+ import type {Settings} from './model'
+ let {accounts,initial,lang,inputs=$bindable()}:{accounts:string[],initial:string,lang:string,inputs?:Settings['mediaInputs']}=$props()
+ const kinds=['audio','video'] as const
+ let devices=$state<{kind:string,id:string,label:string}[]>([])
+ const current=$derived(inputs?.find(p=>p.account===account))
+ function choose(kind:typeof kinds[number],id:string){
+  const row={...current,account}
+  if(id)row[kind]=id
+  else delete row[kind]
+  const next=(inputs??[]).filter(p=>p.account!==account)
+  if(row.audio||row.video)next.push(row)
+  inputs=next.length?next:undefined
+ }
  const t=(en:string,italian:string)=>translate(lang,en,italian)
  const permissions=[
   ['microphone','Microphone','Microfono'],['camera','Camera','Fotocamera'],
@@ -13,12 +25,14 @@
  let values=$state<Record<string,string>>({})
  async function read(profile:string,kind?:string,choice?:string){
   account=profile
+  devices=[]
   waiting=true
   failed=false
   updated=false
   try{
    const next=await invoke<Record<string,string>>('dispatch',{action:'permissions',data:{account:profile,kind,choice}})
    values=next
+   devices=await invoke<typeof devices>('dispatch',{action:'media-inputs',data:{account:profile}}).catch(()=>[])
    if(kind && (next[kind]??'ask')!==choice)failed=true
    else updated=!!kind
   }catch{failed=true}
@@ -50,8 +64,21 @@
  <small role="status">{waiting?t('Checking…','Verifica…'):updated?t('Applied','Applicato'):''}</small>
 </div>
 <p>{t('End active calls and reload the affected tabs after saving drafts. Windows privacy settings can block devices. Notification delivery also depends on ChatGPT and Windows → System → Notifications.','Termina le chiamate attive e ricarica le schede interessate dopo aver salvato le bozze. Le impostazioni privacy di Windows possono bloccare i dispositivi. Le notifiche dipendono anche da ChatGPT e da Windows → Sistema → Notifiche.')}</p>
+<h3>{t('Input devices','Dispositivi di ingresso')}</h3>
+<p>{t('Save to use these devices on the next call. If devices are missing, allow access in a ChatGPT tab for this profile, then refresh.','Salva per usare questi dispositivi dalla prossima chiamata. Se mancano dispositivi, consenti l’accesso in una scheda ChatGPT di questo profilo, poi aggiorna.')}</p>
+{#each kinds as kind}
+ {@const options=devices.filter(d=>d.kind===kind+'input')}
+ {@const value=current?.[kind]??''}
+ <label>{kind==='audio'?t('Preferred microphone','Microfono preferito'):t('Preferred webcam','Webcam preferita')}
+  <select disabled={waiting} {value} title={options.find(d=>d.id===value)?.label} onchange={e=>choose(kind,e.currentTarget.value)}>
+   <option value="">{t('System default','Predefinito di sistema')}</option>
+   {#if value&&!options.some(d=>d.id===value)}<option {value} disabled>{t('Unavailable','Non disponibile')}</option>{/if}
+   {#each options as device}<option value={device.id}>{device.label}</option>{/each}
+  </select>
+ </label>
+{/each}
 <style>
  label+label{border-top:1px solid var(--hover)}
- select{width:148px}
+ select{width:min(46%,240px);text-overflow:ellipsis}
  small{color:var(--accent)}
 </style>

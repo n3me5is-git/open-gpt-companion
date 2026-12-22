@@ -577,6 +577,17 @@
     "Dans Companion, maintenir Alt et appuyer deux fois sur la touche à tout moment",
     "No Companion, mantenha Alt e pressione a tecla duas vezes a qualquer momento"
   ],
+  "Input devices": ["Dispositivos de entrada","Eingabegeräte","Périphériques d’entrée","Dispositivos de entrada"],
+  "Preferred microphone": ["Micrófono preferido","Bevorzugtes Mikrofon","Microphone préféré","Microfone preferido"],
+  "Preferred webcam": ["Cámara preferida","Bevorzugte Webcam","Webcam préférée","Webcam preferida"],
+  "System default": ["Predeterminado del sistema","Systemstandard","Par défaut du système","Padrão do sistema"],
+  "Unavailable": ["No disponible","Nicht verfügbar","Indisponible","Indisponível"],
+  "Save to use these devices on the next call. If devices are missing, allow access in a ChatGPT tab for this profile, then refresh.": [
+    "Guarda para usar los dispositivos en la próxima llamada. Si faltan, permite el acceso en una pestaña de ChatGPT de este perfil y actualiza.",
+    "Speichere die Auswahl für den nächsten Anruf. Falls Geräte fehlen, erlaube den Zugriff in einem ChatGPT-Tab dieses Profils und aktualisiere die Liste.",
+    "Enregistrez pour le prochain appel. Si des appareils manquent, autorisez l’accès dans un onglet ChatGPT de ce profil puis actualisez.",
+    "Salve para usar na próxima chamada. Se faltarem dispositivos, permita o acesso em uma aba do ChatGPT deste perfil e atualize."
+  ],
   "Double-tap key": [
     "Tecla de doble pulsación",
     "Taste für Doppeldruck",
