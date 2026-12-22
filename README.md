@@ -208,7 +208,7 @@ Custom CSS and JavaScript run in the context of your ChatGPT page. Only use code
 
 ### Choosing a microphone or webcam on Windows
 
-Open **Settings → Permissions**, choose a profile and use **Input devices**. If the list is empty, grant access in a ChatGPT tab for that profile, return to the tab, then refresh permissions. Save your selection before starting the next call. The app stores the selected site-specific IDs locally. It does not start a recording to discover devices. If a device is unplugged or its ID changes, select a replacement or return to **System default**. Device selection applies to supported ChatGPT web capture requests.
+Open **Settings → Permissions**, choose a profile and use **Input devices**. If the list is empty, grant access in a ChatGPT tab for that profile, return to the tab, then refresh permissions. Save your selection before starting the next call. The app stores the selected site-specific IDs locally. Opening the list does not start a stream. The optional local preview has separate permissions and may briefly open the default device on first use to match the selection by name. It stops after 30 seconds or when dismissed. The preview does not save or upload media. If a device is unplugged or its ID changes, select a replacement or return to **System default**. Device selection applies to supported ChatGPT web capture requests.
 
 ## Limits of this preview
 

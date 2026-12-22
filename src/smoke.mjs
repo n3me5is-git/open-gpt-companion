@@ -372,7 +372,7 @@ try {
   await gestureButton.click()
   await page.keyboard.press('Escape')
   await expect(gestureButton).toHaveText('. .')
-  await page.getByLabel('Double-tap a key for a new tab').uncheck()
+  await page.getByLabel('Double-tap a key after bringing a chat window to the foreground').uncheck()
   await expect(page.getByLabel('Double-tap key')).toHaveCount(0)
   const altPair=page.getByLabel('Hold Alt and double-tap anytime in a chat window')
   await altPair.check()

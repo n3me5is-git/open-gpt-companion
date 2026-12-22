@@ -9,7 +9,7 @@ function configureInputs(preferences) {
   const capture = media.getUserMedia.bind(media)
   let choices = [], selected = {}, pending = false
   const refresh = async () => {
-    if (pending || document.hidden) return
+    if (pending) return
     pending = true
     try {
       choices = (await media.enumerateDevices())

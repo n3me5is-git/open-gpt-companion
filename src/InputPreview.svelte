@@ -3,7 +3,7 @@
  import {translate} from './i18n'
  let {kind,id,label,lang,blocked}:{kind:'audio'|'video',id:string,label?:string,lang:string,blocked:boolean}=$props()
  const t=(en:string,it:string)=>translate(lang,en,it)
- let player:HTMLVideoElement
+ let player=$state<HTMLVideoElement>()
  let active=$state(false),busy=$state(false),error=$state(false),level=$state(0)
  let generation=0,frame=0,limit:ReturnType<typeof setTimeout>|undefined
  let stream:MediaStream|undefined,ctx:AudioContext|undefined
@@ -39,7 +39,9 @@
     if(token!==generation)return
     if(!rows.length){
      const permission=await capture()
-     try{if(token!==generation)return;rows=await list()}finally{release(permission)}
+     if(token!==generation){release(permission);return}
+     stream=permission
+     try{rows=await list()}finally{release(permission);if(stream===permission)stream=undefined}
     }
     const matches=rows.filter(d=>d.label.slice(0,120)===label)
     if(matches.length!==1||!matches[0].deviceId)throw Error()
@@ -54,6 +56,7 @@
    active=true
    busy=false
    if(kind==='video'){
+    if(!player)throw Error()
     player.srcObject=next
     await player.play()
    }else{
