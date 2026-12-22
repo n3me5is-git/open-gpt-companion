@@ -3,6 +3,12 @@ use super::{diagnostics, private_url, Session, State, Tab};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
 
+impl Tab {
+    pub(super) fn initial_route(&self) -> Option<String> {
+        private_url(self.initial.as_deref()?.parse().ok()?)
+    }
+}
+
 impl Session {
     pub fn reorder(&mut self, i: usize, from: &str, to: &str) -> Result<(), String> {
         let find = |id: &str| self.tabs.iter()
@@ -19,7 +25,7 @@ impl Session {
             let url = private_url(current(t)?.parse().ok()?)?;
             let active = self.selected.iter().position(|v| v == &t.id);
             let title = super::browser::title(&t.id)
-                .or_else(|| t.restored_title.clone().filter(|_|t.initial.as_ref()==Some(&url)));
+                .or_else(|| t.restored_title.clone().filter(|_|t.initial_route().as_ref()==Some(&url)));
             Some(json!({"account":t.account,"url":url,"title":title,"companion":t.companion,"active":active}))
         }).collect()
     }

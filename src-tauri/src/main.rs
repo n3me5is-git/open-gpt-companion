@@ -253,15 +253,16 @@ fn snapshot(a: &AppHandle, s: &Session, i: usize) -> Value {
     let tabs=s.group(i).map(|t|{
         let view=a.get_webview(&t.id);
         let location=view.as_ref().and_then(|v|v.url().ok());
-        let waiting = (view.is_none() || location.as_ref().is_some_and(|u|u.as_str()=="about:blank")) && t.initial.as_ref()
-            .and_then(|u|u.parse().ok()).and_then(private_url).is_some();
-        let saved=!t.temporary&&(waiting || location.clone().and_then(private_url).is_some());
+        let initial=t.initial_route();
+        let waiting = (view.is_none() || location.as_ref().is_some_and(|u|u.as_str()=="about:blank")) && initial.is_some();
+        let route=location.clone().and_then(private_url);
+        let saved=!t.temporary&&(waiting || route.is_some());
 
         let lang=i18n::index(s.prefs["language"].as_str().unwrap_or("en"));
         let title=if t.temporary{i18n::tr(lang,"Temporary","Temporanea")}
           else if saved{i18n::tr(lang,"Chat","Chat")}
           else{i18n::tr(lang,"New chat","Nuova chat")};
-        let restored = waiting || location.clone().and_then(private_url).as_ref().is_some_and(|url|Some(url)==t.initial.as_ref());
+        let restored = waiting || (route.is_some() && route==initial);
         let domain=location
             .filter(|url|url.host_str()!=Some("chatgpt.com") && browser::custom_url(url))
             .and_then(|url|url.host_str().map(str::to_owned));

@@ -7,6 +7,9 @@
  const kinds=['audio','video'] as const
  let devices=$state<{kind:string,id:string,label:string}[]>([])
  const current=$derived(inputs?.find(p=>p.account===account))
+ const selectors=$derived(kinds.map(kind=>({
+  kind,options:devices.filter(d=>d.kind===kind+'input'),value:current?.[kind]??''
+ })))
  function choose(kind:typeof kinds[number],id:string){
   const row={...current,account}
   if(id)row[kind]=id
@@ -66,9 +69,7 @@
 <p>{t('End active calls and reload the affected tabs after saving drafts. Windows privacy settings can block devices. Notification delivery also depends on ChatGPT and Windows → System → Notifications.','Termina le chiamate attive e ricarica le schede interessate dopo aver salvato le bozze. Le impostazioni privacy di Windows possono bloccare i dispositivi. Le notifiche dipendono anche da ChatGPT e da Windows → Sistema → Notifiche.')}</p>
 <h3>{t('Input devices','Dispositivi di ingresso')}</h3>
 <p>{t('Save to use these devices on the next call. If devices are missing, allow access in a ChatGPT tab for this profile, then refresh.','Salva per usare questi dispositivi dalla prossima chiamata. Se mancano dispositivi, consenti l’accesso in una scheda ChatGPT di questo profilo, poi aggiorna.')}</p>
-{#each kinds as kind}
- {@const options=devices.filter(d=>d.kind===kind+'input')}
- {@const value=current?.[kind]??''}
+{#each selectors as {kind,options,value} (kind)}
  <label>{kind==='audio'?t('Preferred microphone','Microfono preferito'):t('Preferred webcam','Webcam preferita')}
   <select disabled={waiting} {value} title={options.find(d=>d.id===value)?.label} onchange={e=>choose(kind,e.currentTarget.value)}>
    <option value="">{t('System default','Predefinito di sistema')}</option>
