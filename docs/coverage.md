@@ -2,6 +2,14 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## 0.1.14 Companion placement
+
+[Windows verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50949648132) · [Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50949648154)
+
+| Feature | First review | Second review | Automated checks | Further checks |
+| --- | --- | --- | --- | --- |
+| Exclusive side placement | Store one side and one owner. Default to the first Companion for legacy preferences. | Restore the previous peer on change. Route resize events from both windows through one Windows watcher. | 43 Windows Rust tests passed. Compact and desktop controls verified in CI. | Mixed-DPI desktops and interactive Linux and macOS sessions |
+
 ## 0.1.13 First desktop release
 
 [Windows verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50944030695) · [Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50944030627) · 6ad2f91

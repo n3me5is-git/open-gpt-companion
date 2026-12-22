@@ -31,7 +31,7 @@ This [MIT-licensed](LICENSE) project started as a personal tool. It comes withou
 | Check a link without losing your place | **Companion Browser · Docked** | Read external sites in tabs to the right of ChatGPT. Drag the divider to adjust the split or collapse the panel while keeping the pages open. |
 | Keep a reference on another monitor | **Companion Browser · Detached** | Move the browser into its own window, optionally pin it above other apps, or send a page to your regular browser. |
 
-**Two kinds of side panel.** Companion Main sits beside another desktop window. The docked Companion Browser sits *inside* Main Window. You can use both together. On Windows, the browser can collapse automatically while the side Companion is taking up space.
+**Two kinds of side panel.** Either Companion can sit beside another desktop window. The docked Companion Browser sits *inside* Main Window. You can use both together. On Windows, the browser can collapse automatically while the side Companion is taking up space.
 
 ### Adjust a tab's zoom
 
@@ -72,7 +72,7 @@ Enter a domain or HTTPS URL and press Enter. Stop replaces Reload while the page
 
 Browser tabs are separate from ChatGPT profiles and session restore. The app does not extract citations or maintain a browsing history. Private mode does not hide traffic from websites or networks. Downloaded files remain on disk. Windows can optionally retain cached resources for 1–24 hours of inactivity within the same process. Site data is cleared before reuse. Failure to clear discards the cache. Temporary profile folders are removed on a best-effort basis, including a cleanup attempt at startup.
 
-On Windows, Companion Main can resize the main app window when side placement is enabled. You can exclude the main window or collapse the docked browser for the duration of the pairing. Companion Twice stays independent.
+On Windows, the side Companion can resize the main app window. You can exclude the main window or collapse the docked browser for the duration of the pairing. The other Companion stays free.
 
 **Sign-in troubleshooting** temporarily allows web pop-ups in the chat profile and bypasses link routing. Enable it only for trusted sign-in flows. It resets on restart.
 
@@ -91,7 +91,7 @@ On Windows, drag the inside edge of a side Companion to adjust the neighboring w
 
 In **Settings → General**, choose which controls to enable.
 
-- **Main companion position** pairs the first Companion with a resizable desktop window on the left or right. Set a preferred width of 360–720 logical pixels. Hide and reopen the Companion over the target to apply changes. The side panel uses at most 45% of that monitor’s work area. If the foreground app cannot be resized, the Companion falls back to free placement with a notice.
+- **Companion placement (0.1.14+)** offers **Free**, **Dock left** and **Dock right** for each window. Choosing a side for either Companion automatically sets the other to Free. Both can stay free. Set a preferred width of 360–720 logical pixels. Hide and reopen the Companion over the target to apply changes. The side panel uses at most 45% of that monitor’s work area. If the foreground app cannot be resized, the Companion falls back to free placement with a notice.
 - **Floating composer** visually separates the original ChatGPT editor from responses in both companions. It leaves the page’s input, attachment and voice handlers in place. Website changes may affect styling.
 - **Back and forward controls** use per-tab WebView2 history. Right-click the active tab to find these commands and Reload. The embedded browser's standard context menu is disabled. Navigating away may discard drafts.
 - **Save memory on inactive tabs** asks supported WebView2 runtimes to lower memory use on unselected tabs. It does not discard or reload them. Keep selected tabs ready to preserve normal priority for the current tab of each window.

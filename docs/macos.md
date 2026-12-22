@@ -6,7 +6,7 @@ and a DMG using the existing 128 × 128 PNG.
 
 ## Optional side panel
 
-Choose left or right docking for Companion Main. To allow it to resize
+Choose left or right docking for either Companion. To allow it to resize
 another app, enable Open GPT Companion in System Settings → Privacy &
 Security → Accessibility. Leave access disabled to keep using a floating
 window. Companion checks existing trust only when docking is attempted.

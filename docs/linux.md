@@ -4,7 +4,7 @@ The Linux bundle override selects Debian and AppImage packages, the existing PNG
 
 ## Side panel
 
-Enable docking and bring a resizable application to the foreground before opening Companion Main. On an X11 desktop with an EWMH window manager, Companion uses the work area of the monitor containing the middle of that window. It reserves up to 45% of the width on the chosen side.
+Enable docking and bring a resizable application to the foreground before opening the selected Companion. On an X11 desktop with an EWMH window manager, Companion uses the work area of the monitor containing the middle of that window. It reserves up to 45% of the width on the chosen side.
 
 The session needs `wmctrl`, `xprop` and `xwininfo` on PATH. On Debian and Ubuntu the latter two come from `x11-utils`. Companion invokes these tools directly. It does not request automation permissions or force a display backend. Wayland sessions, including XWayland, use the floating window. Missing tools, unsupported windows and insufficient space also fall back to floating.
 
