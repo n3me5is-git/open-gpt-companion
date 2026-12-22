@@ -11,7 +11,48 @@
   ${EndIf}
 !macroend
 
+; NSIS runs as a 32-bit process even for an x64 payload. SHFILEINFOW is
+; 692 bytes (HICON, iIcon, attributes, WCHAR[260], WCHAR[80]).
+; Query the EXE, never a shortcut or its overlay. No HICON is requested.
+!macro OGC_REFRESH_ICON
+  Push $0
+  Push $1
+  Push $2
+  StrCpy $0 "$INSTDIR\${MAINBINARYNAME}.exe"
+  System::Alloc 692
+  Pop $1
+  ${If} $1 != 0
+    ; SHGFI_SYSICONINDEX
+    System::Call 'shell32::SHGetFileInfoW(w r0, i 0, p r1, i 692, i 0x4000) p.r2'
+    ${If} $2 != 0
+      System::Call '*$1(p, i .r2)'
+      ${If} $2 >= 0
+        System::Call 'shell32::SHUpdateImageW(w r0, i 0, i 0, i r2)'
+      ${EndIf}
+    ${EndIf}
+    System::Free $1
+  ${EndIf}
+  ; SHCNE_UPDATEITEM, SHCNF_PATHW | SHCNF_FLUSHNOWAIT.
+  System::Call 'shell32::SHChangeNotify(i 0x2000, i 0x2005, w r0, p 0)'
+  Pop $2
+  Pop $1
+  Pop $0
+!macroend
+
+!macro OGC_NOTIFY_LINK PATH
+  ${If} ${FileExists} "${PATH}"
+    System::Call 'shell32::SHChangeNotify(i 0x2000, i 0x2005, w "${PATH}", p 0)'
+  ${EndIf}
+!macroend
+
 !macro NSIS_HOOK_POSTINSTALL
+  !insertmacro OGC_REFRESH_ICON
+  !insertmacro OGC_NOTIFY_LINK "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+  ${If} $AppStartMenuFolder != ""
+    !insertmacro OGC_NOTIFY_LINK "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
+  ${EndIf}
+  !insertmacro OGC_NOTIFY_LINK "$DESKTOP\${PRODUCTNAME}.lnk"
+  !insertmacro OGC_NOTIFY_LINK "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\${PRODUCTNAME}.lnk"
   ${If} $MultiUser.InstallMode == "AllUsers"
     ClearErrors
     FileOpen $0 "$INSTDIR\machine.install" w
