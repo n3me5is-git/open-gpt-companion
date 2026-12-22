@@ -95,7 +95,7 @@ struct Shell {
     pins: [AtomicBool; 2],
     main_click: AtomicBool,
     keys: gestures::Keys,
-    clicks: [AtomicUsize; 2],
+    tray_click: AtomicUsize,
     language: AtomicUsize,
 }
 
@@ -351,7 +351,7 @@ pub fn launch(app: &AppHandle, args: Vec<String>) {
                     command(&app, id);
                 }
             }
-            _ => gestures::click(&app, 1, false),
+            _ => toggle(&app, "main", true),
         }
     });
 }
@@ -362,6 +362,34 @@ pub fn registered(app: &AppHandle) -> bool {
 
 pub fn ready(app: &AppHandle) -> bool {
     app.try_state::<Shell>().is_some()
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Startup { Main, TrayOnly, Command }
+
+fn startup(arg: Option<&str>, reload_main: bool) -> Startup {
+    if reload_main { return Startup::Main }
+    match arg {
+        Some("--tray") => Startup::TrayOnly,
+        Some(flag) if flag.starts_with("--ogc-") => Startup::Command,
+        _ => Startup::Main,
+    }
+}
+
+#[test]
+fn ordinary_starts_open_main_and_login_stays_hidden() {
+    assert_eq!(startup(None,false), Startup::Main);
+    assert_eq!(startup(Some("--demo"),false), Startup::Main);
+    assert_eq!(startup(Some("--tray"),false), Startup::TrayOnly);
+    assert_eq!(startup(Some("--tray"),true), Startup::Main);
+    assert_eq!(startup(Some("--ogc-ask-first"),true), Startup::Main);
+    let config:serde_json::Value=serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+    let windows=config["app"]["windows"].as_array().unwrap();
+    assert_eq!(windows.len(),3);
+    assert!(windows.iter().all(|w|w["visible"]==false));
+    for flag in ["--ogc-main","--ogc-first","--ogc-second","--ogc-send","--ogc-ask-main"] {
+        assert_eq!(startup(Some(flag),false), Startup::Command);
+    }
 }
 
 pub fn setup(app: &AppHandle,reload_main:bool) -> Result<(), String> {
@@ -435,11 +463,11 @@ pub fn setup(app: &AppHandle,reload_main:bool) -> Result<(), String> {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Down,
                 ..
-            } => gestures::click(tray.app_handle(), 0, false),
+            } => gestures::tray_click(tray.app_handle(), false),
             TrayIconEvent::DoubleClick {
                 button: MouseButton::Left,
                 ..
-            } => gestures::click(tray.app_handle(), 0, true),
+            } => gestures::tray_click(tray.app_handle(), true),
             _ => {}
         })
         .build(app)
@@ -460,28 +488,11 @@ pub fn setup(app: &AppHandle,reload_main:bool) -> Result<(), String> {
         portable::self_test(app.clone());
         return Ok(());
     }
-    if reload_main {
-        toggle(app,"main",true);
-    } else if args
-        .get(1)
-        .is_some_and(|a| a == "--tray" || a.starts_with("--ogc-"))
-    {
-        for label in LABELS {
-            if let Some(w) = app.get_window(label) {
-                let _ = w.hide();
-            }
-        }
-        launch(app, args);
-    } else {
-        toggle(
-            app,
-            if s["clickMain"] == true {
-                "main"
-            } else {
-                "first"
-            },
-            true,
-        );
+    // All windows start hidden. Only tray events consult the click preference.
+    match startup(args.get(1).map(String::as_str),reload_main) {
+        Startup::Main => toggle(app,"main",true),
+        Startup::TrayOnly => {},
+        Startup::Command => launch(app,args),
     }
     Ok(())
 }

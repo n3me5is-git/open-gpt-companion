@@ -485,7 +485,7 @@
     <p>{t('Stores private chat URLs and profiles locally. Turn off and save to clear this list. Temporary chats and drafts are excluded.','Salva sul dispositivo gli URL privati e i profili. Disattiva e salva per eliminare l’elenco. Chat temporanee e bozze sono escluse.')}</p>
     <label title={t('Ask in a new chat or attach to an open tab','Chiedi in una nuova chat o allega a una scheda aperta')}>{t('File manager context menu','Menu contestuale dei file')}<input type="checkbox" disabled={snapshot.demo} bind:checked={draft.fileIntegration}/></label>
     <label>{isWindows?t('Start with Windows in the tray','Avvia con Windows nell’area di notifica'):t('Start at login','Avvia all’accesso')}<input type="checkbox" disabled={snapshot.demo||snapshot.installation==='portable'} bind:checked={draft.autostart}/></label>
-    <label>{t('Icon click','Clic sull’icona')}<select bind:value={draft.clickMain}><option value={false}>Companion</option><option value={true}>{label('main')}</option></select></label>
+    <label>{t('Tray icon click','Clic sull’icona nella tray')}<select bind:value={draft.clickMain}><option value={false}>Companion</option><option value={true}>{label('main')}</option></select></label>
     <h2>{t('Companion layout','Layout Companion')}</h2>
     {#each (draft.secondEnabled===false?['first']:['first','second']) as owner}
      <label>{owner==='first'?t('Main companion position','Posizione Companion principale'):t('Companion Twice position','Posizione Companion Twice')}

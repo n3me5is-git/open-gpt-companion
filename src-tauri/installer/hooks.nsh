@@ -60,6 +60,18 @@
   ${If} $AppStartMenuFolder != ""
     !insertmacro OGC_UPDATE_LINK "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
   ${EndIf}
+  ; Refresh the Start catalog entry independently of the physical shortcut.
+  Push $0
+  Push $1
+  System::Call 'shell32::SHChangeNotify(i 0x1000, i 0x2005, w "$SMPROGRAMS", p 0)'
+  System::Call 'shell32::SHParseDisplayName(w "shell:AppsFolder\${BUNDLEID}", p 0, *p .r0, i 0, p 0) i.r1'
+  ${If} $1 = 0
+  ${AndIf} $0 != 0
+    System::Call 'shell32::SHChangeNotify(i 0x2000, i 0x2000, p r0, p 0)'
+    System::Call 'ole32::CoTaskMemFree(p r0)'
+  ${EndIf}
+  Pop $1
+  Pop $0
   !insertmacro OGC_UPDATE_LINK "$DESKTOP\${PRODUCTNAME}.lnk"
   ${If} $MultiUser.InstallMode != "AllUsers"
     !insertmacro OGC_UPDATE_LINK "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\${PRODUCTNAME}.lnk"

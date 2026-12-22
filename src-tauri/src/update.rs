@@ -139,7 +139,7 @@ pub fn install(app:&AppHandle,requested:&str)->Result<()>{
     if portable {replace_portable(bytes)?} else {launch(app,&asset,&bytes)?}
     crate::shell::dock::stop();
     drop(guard);
-    if portable {app.restart()}
+    if portable {crate::restart_main(app)}
     app.exit(0);
     Ok(())
 }

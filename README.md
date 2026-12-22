@@ -44,6 +44,8 @@ Right-click a chat or Companion Browser tab. Use **−** or **+** to adjust the 
 3. Pick a different chat in each window. Both Companions share a tab strip and remember separate selections. Selecting the other window’s active tab swaps the two views. For saved chats you can optionally open independent views instead.
 4. Right-click a tab and choose **Move to Main Window** to continue on a larger canvas. A move keeps the live page, including a temporary chat. **Copy** opens a separate view of a saved chat.
 
+Launching from Start, the desktop or the executable opens the Main Window, including when the app is running in the background. **Start with Windows** starts in the tray with all windows hidden. **Tray icon click** affects only the notification area. Right-click the taskbar icon to open either Companion directly.
+
 For a fresh question without disturbing the current tab, tap <kbd>N</kbd> twice in an empty composer within three seconds of opening a Companion. To use two periods instead, open **Settings → Shortcuts**, click **Double-tap key**, press <kbd>.</kbd> once and save. Tap the chosen character twice within 380 milliseconds. A single tap or typing in an existing draft leaves your text intact. On macOS and Linux the default shortcut also includes Shift.
 
 ## More ways to work

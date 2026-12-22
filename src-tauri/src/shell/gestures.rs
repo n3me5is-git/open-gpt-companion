@@ -116,15 +116,9 @@ pub(super) fn register(app: &AppHandle, text: &str) -> Result<(), String> {
 }
 
 // Tray emits DOWN, UP, DOUBLE, UP. Only handle DOWN and DOUBLE.
-// A pinned launch instead arrives as two argv deliveries. Keep timers separate.
-pub(super) fn click(app: &AppHandle, source: usize, double: bool) {
+pub(super) fn tray_click(app: &AppHandle, twice: bool) {
     let state = app.state::<Shell>();
-    let slot = &state.clicks[source];
-    let ticket = slot.fetch_add(1, SeqCst) + 1;
-    let twice = double || (source == 1 && ticket % 2 == 0);
-    if double && ticket % 2 == 1 {
-        slot.fetch_add(1, SeqCst);
-    }
+    let ticket = state.tray_click.fetch_add(1, SeqCst) + 1;
     #[cfg(not(windows))]
     let delay=Duration::from_millis(400);
     #[cfg(windows)]
@@ -134,7 +128,7 @@ pub(super) fn click(app: &AppHandle, source: usize, double: bool) {
         let state = app.state::<Shell>();
         if !twice {
             thread::sleep(delay);
-            if state.clicks[source]
+            if state.tray_click
                 .compare_exchange(ticket, ticket + 1, SeqCst, SeqCst)
                 .is_err()
             {

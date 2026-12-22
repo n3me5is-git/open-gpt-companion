@@ -361,11 +361,11 @@
     "Lancer à la connexion",
     "Iniciar ao entrar"
   ],
-  "Icon click": [
-    "Clic en el icono",
-    "Symbolklick",
-    "Clic sur l’icône",
-    "Clique no ícone"
+  "Tray icon click": [
+    "Clic en el icono de la bandeja",
+    "Klick auf das Infobereichssymbol",
+    "Clic sur l’icône de notification",
+    "Clique no ícone da bandeja"
   ],
   "Companion layout": [
     "Diseño de Companion",

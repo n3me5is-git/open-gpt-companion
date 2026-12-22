@@ -30,5 +30,5 @@ pub fn install(a:&AppHandle,version:&str)->Result<(),String>{
     update.install(bytes).map_err(|e|e.to_string())?;
     drop(guard);
     crate::shell::dock::stop();
-    a.restart()
+    crate::restart_main(a)
 }

@@ -691,7 +691,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             storage::request_reset(a).map_err(|e|e.to_string())?;
             shell::dock::stop();
             drop(guard);
-            a.restart()
+            restart_main(a)
         }
         "remove-profile"=>{
             let profile=data["account"].as_str().ok_or("Missing profile")?;
@@ -766,11 +766,8 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 if action == "quit" {
                     a.exit(0)
                 } else if data["all"] == true {
-                    // Tauri reuses launch arguments on restart (including --tray).
-                    // Pass the next process a one-shot window override.
-                    std::env::set_var(RELOAD_MAIN,"1");
                     drop(guard);
-                    a.restart()
+                    restart_main(a)
                 } else if let Some(v) = a.get_webview(&id).filter(|_|s.group(i).any(|t|t.id==id)) {
                     v.reload().map_err(|e| e.to_string())?
                 }
@@ -850,6 +847,11 @@ async fn dispatch(webview: tauri::Webview, action: String, data: Value) -> Outco
         .map_err(|e| e.to_string())?
 }
 const RELOAD_MAIN:&str="OGC_RELOAD_MAIN_ONCE";
+// Tauri restarts can replay the previous argv, including tray and file actions.
+fn restart_main(app: &AppHandle) -> ! {
+    std::env::set_var(RELOAD_MAIN,"1");
+    app.restart()
+}
 fn main() {
     let reload_main=std::env::var_os(RELOAD_MAIN).is_some_and(|v|v=="1");
     std::env::remove_var(RELOAD_MAIN);
