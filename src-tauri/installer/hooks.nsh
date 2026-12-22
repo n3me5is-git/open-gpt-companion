@@ -39,20 +39,31 @@
   Pop $0
 !macroend
 
-!macro OGC_NOTIFY_LINK PATH
+; Change this filename when the artwork changes. Explorer can keep a stale
+; icon indefinitely when the path and icon index stay the same.
+!define OGC_ICON "companion-fb113104.ico"
+!macro OGC_UPDATE_LINK PATH
   ${If} ${FileExists} "${PATH}"
-    System::Call 'shell32::SHChangeNotify(i 0x2000, i 0x2005, w "${PATH}", p 0)'
+    !insertmacro IsShortcutTarget "${PATH}" "$INSTDIR\${MAINBINARYNAME}.exe"
+    Pop $ShortcutTargetMatches
+    ${If} $ShortcutTargetMatches = 1
+      Push "${PATH}"
+      Call OgcSetLinkIcon
+    ${EndIf}
   ${EndIf}
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
+  File "/oname=$INSTDIR\${OGC_ICON}" "${TAURIDIR}\icons\icon.ico"
   !insertmacro OGC_REFRESH_ICON
-  !insertmacro OGC_NOTIFY_LINK "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+  !insertmacro OGC_UPDATE_LINK "$SMPROGRAMS\${PRODUCTNAME}.lnk"
   ${If} $AppStartMenuFolder != ""
-    !insertmacro OGC_NOTIFY_LINK "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
+    !insertmacro OGC_UPDATE_LINK "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
   ${EndIf}
-  !insertmacro OGC_NOTIFY_LINK "$DESKTOP\${PRODUCTNAME}.lnk"
-  !insertmacro OGC_NOTIFY_LINK "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\${PRODUCTNAME}.lnk"
+  !insertmacro OGC_UPDATE_LINK "$DESKTOP\${PRODUCTNAME}.lnk"
+  ${If} $MultiUser.InstallMode != "AllUsers"
+    !insertmacro OGC_UPDATE_LINK "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\${PRODUCTNAME}.lnk"
+  ${EndIf}
   ${If} $MultiUser.InstallMode == "AllUsers"
     ClearErrors
     FileOpen $0 "$INSTDIR\machine.install" w
@@ -85,6 +96,7 @@
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
+  Delete "$INSTDIR\${OGC_ICON}"
   ReadRegStr $0 HKCU "Software\Classes\*\shell\OpenGPTCompanion" "Owner"
   ${If} $0 == "$INSTDIR\${MAINBINARYNAME}.exe"
   ${AndIf} $UpdateMode != 1

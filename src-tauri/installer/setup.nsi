@@ -287,7 +287,7 @@ FunctionEnd
 ; Use show readme button in the finish page as a button create a desktop shortcut
 !define MUI_FINISHPAGE_SHOWREADME
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "$(createDesktop)"
-!define MUI_FINISHPAGE_SHOWREADME_FUNCTION CreateOrUpdateDesktopShortcut
+!define MUI_FINISHPAGE_SHOWREADME_FUNCTION OgcDesktopShortcut
 ; Show run app after installation.
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION RunMainBinary
@@ -527,6 +527,43 @@ Section Install
     SetAutoClose true
   ${EndIf}
 SectionEnd
+
+Function OgcDesktopShortcut
+  Call CreateOrUpdateDesktopShortcut
+  !insertmacro OGC_UPDATE_LINK "$DESKTOP\${PRODUCTNAME}.lnk"
+FunctionEnd
+
+; Edit only the icon of an existing, verified link. Keep its AppUserModelID,
+; arguments, working directory and taskbar pin intact.
+Function OgcSetLinkIcon
+  Exch $0
+  Push $1
+  Push $2
+  Push $3
+  ; CLSID_ShellLink, IID_IShellLinkW
+  System::Call 'ole32::CoCreateInstance(g "{00021401-0000-0000-C000-000000000046}", p 0, i 1, g "{000214F9-0000-0000-C000-000000000046}", *p .r1) i.r3'
+  ${If} $3 = 0
+    ; IUnknown::QueryInterface(IID_IPersistFile)
+    System::Call '$1->0(g "{0000010b-0000-0000-C000-000000000046}", *p .r2) i.r3'
+    ${If} $3 = 0
+      ; IPersistFile::Load(STGM_READWRITE), IShellLinkW::SetIconLocation, Save
+      System::Call '$2->5(w r0, i 2) i.r3'
+      ${If} $3 = 0
+        System::Call '$1->17(w "$INSTDIR\${OGC_ICON}", i 0) i.r3'
+        ${If} $3 = 0
+          System::Call '$2->6(w r0, i 1) i.r3'
+        ${EndIf}
+      ${EndIf}
+      System::Call '$2->2()'
+    ${EndIf}
+    System::Call '$1->2()'
+  ${EndIf}
+  System::Call 'shell32::SHChangeNotify(i 0x2000, i 0x2005, w r0, p 0)'
+  Pop $3
+  Pop $2
+  Pop $1
+  Pop $0
+FunctionEnd
 
 ; Arguments passed with the `/ARGS` flag,
 ; forwarded to the app when it is started by the installer
