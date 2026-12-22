@@ -214,7 +214,7 @@ pub fn create(
     let folder = if demo { app.path().app_local_data_dir().map_err(err)?.join("demo") } else {directory(app, account)?};
     let nav_window=win.to_owned();
     let popup_window=nav_window.clone();
-    let builder = WebviewBuilder::new(id, page);
+    let builder = WebviewBuilder::new(id, page).zoom_hotkeys_enabled(cfg!(windows));
     #[cfg(not(windows))]
     let builder = crate::platform::profile(builder,folder,account,demo);
     #[cfg(windows)]

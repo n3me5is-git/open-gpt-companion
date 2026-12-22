@@ -94,6 +94,7 @@ try {
      }
     }
     if(cmd!=='dispatch')return 1
+    if(action==='zoom')return 125
     if(action==='permissions'){
      const values=window.permissions??={}
      if(data.kind)values[data.kind]=data.choice
@@ -205,6 +206,7 @@ try {
    await expect(tabs.first()).toHaveAttribute('aria-pressed','true')
   }
   await page.locator('[data-item="a"]').click({button:'right'})
+  await expect(page.locator('#popup')).toContainText('125% · Reset zoom')
   await expect(page.locator('#popup')).toContainText('Move to')
   await expect(page.locator('#popup')).not.toContainText('Settings')
   await expect(page.locator('#popup')).not.toContainText('Reload')

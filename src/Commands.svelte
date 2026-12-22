@@ -146,7 +146,7 @@
     {/if}
 
     {#if item.icon.startsWith('zoom')}
-     <button class="zoom" class:percent={item.icon==='zoomReset'} role="menuitem" onclick={()=>choose(item.index)} title={item.text} aria-label={item.text}>
+     <button class={['zoom',{percent:item.icon==='zoomReset'}]} role="menuitem" onclick={()=>choose(item.index)} title={item.text} aria-label={item.text}>
       {#if item.icon==='zoomReset'}{item.text.split(' · ')[0]}{:else}{@render draw(icons[item.icon])}{/if}
      </button>
     {:else}

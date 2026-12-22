@@ -116,13 +116,29 @@ impl Reader{
             None=>WebviewUrl::External("about:blank".parse().unwrap()),
         };
         let a=app.clone();
-        let builder=WebviewBuilder::new(token(),page)
+        let key=token();
+        let builder=WebviewBuilder::new(key.clone(),page).zoom_hotkeys_enabled(cfg!(windows));
+        #[cfg(not(windows))]
+        let builder=builder.initialization_script(include_str!("reader_zoom.js"));
+        #[cfg(not(windows))]
+        let zoom_app=app.clone();
+        let builder=builder
             .incognito(true)
             .data_directory(self.folder.clone().unwrap())
             .disable_drag_drop_handler()
-            .on_navigation(move |u|u.as_str()=="about:blank" || if demo{
+            .on_navigation(move |u|{
+                #[cfg(not(windows))]
+                if u.scheme()=="ogc-zoom" {
+                    // Only the originating reference can be scaled. No remote IPC permissions.
+                    let op=match u.host_str(){Some("in")=>"in",Some("out")=>"out",Some("reset")=>"reset",_=>return false};
+                    if let Some(v)=zoom_app.get_webview(&key) {
+                        let _=crate::zoom::command(&v,op,&crate::settings(&zoom_app));
+                    }
+                    return false
+                }
+                u.as_str()=="about:blank" || if demo{
                 matches!(u.host_str(),Some("localhost"|"tauri.localhost")) && u.path()=="/demo.html"
-            }else{external(u)})
+            }else{external(u)}})
             .on_new_window(move|u,_|{
                 if !demo && external(&u){open(&a,u);}
                 NewWindowResponse::Deny
