@@ -632,7 +632,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
                 || (old.prefs["dockMain"]!=false && p["dockMain"]==false) {
                 if let Some(prev)=a.get_window(shell::side_owner()){
                     if shell::leaves_side(&old.prefs,p) {
-                        if let Err(e)=shell::reset_size(&prev){let _=a.emit_to(prev.label(),"shell-error",e);}
+                        if let Err(e)=shell::reset_with_settings(&prev,p){let _=a.emit_to(prev.label(),"shell-error",e);}
                     } else {shell::dock::undock(&prev)}
                 }
                 shell::set_owner(p);
@@ -689,7 +689,7 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             }
         }
         "reset-size" if i>0 => {
-            shell::reset_size(&window)?;
+            shell::reset_with_settings(&window,&s.prefs)?;
             // The command menu is a separate native window. Return keyboard focus
             // to this tab so the next accelerator reaches the chat WebView.
             if let Some(view)=a.get_webview(&s.selected[i]).filter(|v|!s.panels[i] && v.window().label()==win){
@@ -901,7 +901,7 @@ fn main() {
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"defaultZoom":100,"newOnClose":false,"temporary":false,
               "browserWidth":100,"browserHome":"about:blank","references":false,"referenceCache":false,"cacheHours":1,"allowPopups":false,"dockMain":true,"collapseOnSide":false,
               "fileIntegration":false,"pins":[true,true],"secondEnabled":true,"nnKey":"n","nnAlt":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
-              "checkUpdates":update::supported(),"dock":"off","dockOwner":"first","dockWidth":420,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
+              "checkUpdates":update::supported(),"dock":"off","dockOwner":"first","dockWidth":420,"freeWidth":420,"freeHeight":612,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",
               "hide":"","maximize":"","pin":"","codex":"","reference":""}});

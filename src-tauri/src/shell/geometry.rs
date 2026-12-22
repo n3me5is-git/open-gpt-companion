@@ -161,8 +161,16 @@ pub(super) fn place(app: &AppHandle, w: &Window) {
         )
     } else {
         let scale = m.scale_factor() / w.scale_factor().unwrap_or(1.);
-        let width = (initial.2 as f64 * scale) as i32;
-        let height = (initial.3 as f64 * scale) as i32;
+        let (width,height)=if w.label()=="main" {
+            ((initial.2 as f64 * scale) as i32,(initial.3 as f64 * scale) as i32)
+        }else{
+            let (cw,ch)=super::free_size(&crate::settings(app));
+            let (dw,dh)=w.inner_size().map(|inner|
+                ((initial.2-inner.width as i32).max(0),(initial.3-inner.height as i32).max(0))
+            ).unwrap_or_default();
+            ((cw as f64*m.scale_factor()+dw as f64*scale).round() as i32,
+             (ch as f64*m.scale_factor()+dh as f64*scale).round() as i32)
+        };
         let y = if w.label() == "main" {
             (bounds.3 - height) / 2
         } else {

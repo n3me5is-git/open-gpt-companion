@@ -48,7 +48,7 @@ Record the build SHA, Windows version, WebView2 version, display scales, pass or
 | Shared tabs | With one temporary tab A open second, expect new B. Select A in second, expect first to show B. Hide and restore both. Close A, check both lists and independent main list. Close last, check replacement and +. |
 | Move and copy | Move a temporary chat during streaming with a draft, scroll and attachment. Check no reload. Test saved copies for independent navigation. Check the [dual-view gate](#dual-view-gate). |
 | Composer | Type nn and pp before and after refocusing. Check that they remain text. Hold Alt or Option and double-tap N, P or period as configured. Test release between taps, slow taps, repeat, disabled settings, drafts and both Companion positions. |
-| Free size | Reset each Companion and switch its mode from either side to free. Expect 450 × 656 logical pixels within the work area. Check a hidden owner and a swap. |
+| Free size | Reset each Companion and switch its mode from either side to free. Expect 420 × 612 logical pixels by default or the configured free size within the work area. Check a hidden owner and a swap. |
 | Settings | Open and dismiss over a live tab. Switch English and Italian independently from web language. Test both themes, temporary default, restart, CSS removal and script removal. |
 | Accounts | Sign into two test profiles, including external login where supported. Switch tabs. Clear cache, then one profile's cookies. Confirm the other stays signed in. |
 | Media and files | Grant, deny and revoke camera and microphone. Test file chooser, canceled transfer, download destination and interrupted connection. Check permission origin. |

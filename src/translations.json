@@ -367,6 +367,12 @@
     "Clic sur l’icône de notification",
     "Clique no ícone da bandeja"
   ],
+  "Default free window size": ["Tamaño predeterminado de la ventana libre", "Standardgröße des freien Fensters", "Taille par défaut de la fenêtre libre", "Tamanho padrão da janela livre"],
+  "Used by both Companions on first open, reset or return from side mode.": ["Para ambas ventanas al abrir por primera vez, restablecer o salir del modo lateral.", "Für beide Fenster beim ersten Öffnen, Zurücksetzen oder Verlassen des Seitenmodus.", "Pour les deux fenêtres à la première ouverture, à la réinitialisation ou à la sortie du mode latéral.", "Para ambas as janelas ao abrir pela primeira vez, redefinir ou sair do modo lateral."],
+  "Width (px)": ["Ancho (px)", "Breite (px)", "Largeur (px)", "Largura (px)"],
+  "Height (px)": ["Alto (px)", "Höhe (px)", "Hauteur (px)", "Altura (px)"],
+  "Restore defaults": ["Restaurar valores predeterminados", "Standardwerte wiederherstellen", "Rétablir les valeurs par défaut", "Restaurar padrões"],
+  "Width 360–8192 px, height 320–8192 px. Use whole numbers.": ["Ancho 360–8192 px, alto 320–8192 px. Usa enteros.", "Breite 360–8192 px, Höhe 320–8192 px. Nur ganze Zahlen.", "Largeur 360–8192 px, hauteur 320–8192 px. Utilisez des nombres entiers.", "Largura 360–8192 px, altura 320–8192 px. Use números inteiros."],
   "Companion layout": [
     "Diseño de Companion",
     "Companion-Layout",

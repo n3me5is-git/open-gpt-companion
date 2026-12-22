@@ -9,7 +9,32 @@ pub(crate) mod portable;
 #[cfg(not(windows))]
 pub(crate) use portable::dock;
 
+fn free_size(p:&serde_json::Value)->(u32,u32){
+    let width=p["freeWidth"].as_u64().unwrap_or(420).clamp(360,8192);
+    let height=p["freeHeight"].as_u64().unwrap_or(612).clamp(320,8192);
+    (width as u32,height as u32)
+}
+
+#[test]
+fn free_size_is_independent_of_sidebar_width(){
+    use serde_json::json;
+    assert_eq!(free_size(&json!({"dockWidth":700})),(420,612));
+    assert_eq!(free_size(&json!({"freeWidth":405,"freeHeight":580})),(405,580));
+    assert_eq!(free_size(&json!({"freeWidth":0,"freeHeight":9000})),(360,8192));
+    let config:serde_json::Value=serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+    for index in [1,2]{
+        let win=&config["app"]["windows"][index];
+        assert_eq!(win["width"],420);
+        assert_eq!(win["height"],612);
+    }
+}
+
 pub fn reset_size(w:&tauri::Window)->Result<(),String>{
+    reset_with_settings(w,&crate::settings(w.app_handle()))
+}
+
+pub fn reset_with_settings(w:&tauri::Window,prefs:&serde_json::Value)->Result<(),String>{
+    let (width,height)=free_size(prefs);
     let monitor=w.current_monitor().map_err(err)?.ok_or("Missing display")?;
     let area=monitor.work_area();
     let scale=w.scale_factor().map_err(err)?;
@@ -20,8 +45,8 @@ pub fn reset_size(w:&tauri::Window)->Result<(),String>{
     let client=w.inner_size().map_err(err)?;
     let dw=frame.width.saturating_sub(client.width);
     let dh=frame.height.saturating_sub(client.height);
-    let width=((450.*scale).round() as u32).saturating_add(dw).min(area.size.width);
-    let height=((656.*scale).round() as u32).saturating_add(dh).min(area.size.height);
+    let width=((width as f64*scale).round() as u32).saturating_add(dw).min(area.size.width);
+    let height=((height as f64*scale).round() as u32).saturating_add(dh).min(area.size.height);
     w.set_size(tauri::PhysicalSize::new(width.saturating_sub(dw),height.saturating_sub(dh))).map_err(err)?;
     let x=area.position.x;
     let y=area.position.y;

@@ -47,7 +47,7 @@ For every change, review the implementation first, then re-read the final diff f
 | Feature | First review | Second review | Automated checks | Further checks |
 | --- | --- | --- | --- | --- |
 | Alt double-tap | No activation timer or unmodified listener | Physical key on WebKit, WebView2 accelerator on Windows | Synthetic input tests cover plain text, N, P, period and disabled state | Native Option layouts, IME and real chat focus |
-| Free Companion size | Both windows use 450 × 656 logical pixels | Reset on leaving side mode or switching owners | Rust owner transition cases | DPI, Wayland placement and multiple displays |
+| Free Companion size | Both windows use 420 × 612 logical pixels by default, configurable independently of dock width | Reset on leaving side mode or switching owners | Rust owner transition cases | DPI, Wayland placement and multiple displays |
 
 ## 0.1.9 desktop candidate
 

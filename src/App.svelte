@@ -298,7 +298,7 @@
    if(!ok)return
   }
   if(groups.includes(next)&&!draft){
-   original=JSON.stringify({defaultZoom:100,...snapshot.settings})
+   original=JSON.stringify({freeWidth:420,freeHeight:612,defaultZoom:100,...snapshot.settings})
    draft=JSON.parse(original)
    urlProfile=active?.account??snapshot.settings.account
    urlField=''
@@ -320,10 +320,14 @@
   }
   pending='';showError('')
   if(action==='save'&&draft){
+   if(!Number.isInteger(draft.freeWidth)||draft.freeWidth<360||draft.freeWidth>8192||
+      !Number.isInteger(draft.freeHeight)||draft.freeHeight<320||draft.freeHeight>8192){
+    showError(t('Width 360–8192 px, height 320–8192 px. Use whole numbers.','Larghezza 360–8192 px, altezza 320–8192 px. Usa numeri interi.'));return
+   }
    const conflict=duplicate(draft)
    if(conflict){showError(t('Shortcut in use','Scorciatoia in uso')+' · '+conflict);return}
    try{Intl.getCanonicalLocales(draft.webLanguage);if(!draft.webLanguage)throw Error()}catch{showError(t('Enter a language tag such as en-US.','Inserisci un codice lingua come it-IT.'));return}
-   if(JSON.stringify({defaultZoom:100,...snapshot?.settings})!==original){showError(t('Settings changed elsewhere. Cancel and reopen.','Impostazioni cambiate altrove. Annulla e riapri.'));return}
+   if(JSON.stringify({freeWidth:420,freeHeight:612,defaultZoom:100,...snapshot?.settings})!==original){showError(t('Settings changed elsewhere. Cancel and reopen.','Impostazioni cambiate altrove. Annulla e riapri.'));return}
    data={settings:$state.snapshot(draft)}
   }
   if(panel&&!['save',...clearActions].includes(action)){await show('');if(panel)return}
@@ -331,7 +335,7 @@
   const ok=await send(action,data)
   busy=false
   if(ok&&action==='remove-profile'&&snapshot){
-   original=JSON.stringify({defaultZoom:100,...snapshot.settings})
+   original=JSON.stringify({freeWidth:420,freeHeight:612,defaultZoom:100,...snapshot.settings})
    draft=JSON.parse(original)
    urlProfile=snapshot.settings.account
    cookieTarget=''
@@ -508,6 +512,11 @@
      <label>{t('Preferred width','Larghezza preferita')} · {draft.dockWidth} px<input type="range" min="360" max="720" step="20" bind:value={draft.dockWidth}/></label>
      <p>{t('On next open, resize the foreground window to fit. A new maximized window on that monitor takes its place. Hide the companion to restore the previous size.','Alla prossima apertura ridimensiona la finestra attiva. Una nuova finestra massimizzata sullo stesso monitor ne prende il posto. Nascondi la Companion per ripristinare le dimensioni.')}</p>
     {/if}
+    <h2>{t('Default free window size','Dimensioni predefinite in modalità libera')}</h2>
+    <p>{t('Used by both Companions on first open, reset or return from side mode.','Per entrambe le Companion alla prima apertura, al ripristino o al ritorno dalla modalità laterale.')}</p>
+    <label>{t('Width (px)','Larghezza (px)')}<input type="number" min="360" max="8192" step="1" bind:value={draft.freeWidth}/></label>
+    <label>{t('Height (px)','Altezza (px)')}<input type="number" min="320" max="8192" step="1" bind:value={draft.freeHeight}/></label>
+    <button onclick={()=>{if(draft){draft.freeWidth=420;draft.freeHeight=612}}}>{t('Restore defaults','Ripristina valori predefiniti')} · 420 × 612</button>
     <label>{t('Floating composer in companions','Editor flottante nelle Companion')}<input type="checkbox" bind:checked={draft.floating}/></label>
     <h2>{t('Browsing','Navigazione')}</h2>
     <label>{t('Back and forward controls','Comandi Indietro e Avanti')}<input type="checkbox" bind:checked={draft.navigation}/></label>
