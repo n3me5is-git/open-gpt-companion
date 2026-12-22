@@ -1,34 +1,17 @@
-# Windows builds and releases
+# Desktop releases
 
-## Build a candidate
+## Build and test
 
-The default branch is main. Pull requests and pushes to other branches run CI. A push to main or a manual **Windows build** dispatch calls the same CI job with packaging enabled. Builds have read-only repository access. An ordinary branch push never publishes a release. The approved desktop release uses the exact tag `v0.1.14`. Its workflow checks both successful runs against the same source commit, verifies all hashes against the reviewed distribution manifest, then publishes the complete draft. Other tags do not trigger it.
+Keep package.json, package-lock.json, Cargo.toml, Cargo.lock and tauri.conf.json in sync. Push the versioned source to main. The Windows build and Desktop previews workflows must both succeed on that same commit.
 
-1. Match X.Y.Z across package.json, package-lock.json, src-tauri/Cargo.toml and src-tauri/tauri.conf.json. Include package-lock.json for npm ci. Keep Cargo.lock under source control for reproducible dependency resolution.
-2. Open **Actions → Windows build**. Choose a successful main run. Record its numeric run ID and commit SHA.
-3. Download and extract **windows-x64** within 14 days. From the extracted folder check the installer before running it.
+Normally each platform builds on its native runner. If Apple Silicon runners are unavailable, include `[apple-cross]` in the build commit message to use an Intel Mac with the aarch64-apple-darwin target. That job verifies the ARM64 executable, ad hoc signature and disk image. It cannot run the ARM64 app. A manual Desktop previews run uses native runners.
 
-```powershell
-$lines = Get-Content SHA256SUMS.txt
-if ($lines.Count -ne 2) { throw 'Expected two packages' }
-foreach ($line in $lines) {
-  $expected, $file = $line -split '  ', 2
-  if ($file -ne [IO.Path]::GetFileName($file) -or
-      (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $expected) {
-    throw 'Checksum mismatch'
-  }
-}
-```
+Exercise the [acceptance tests](testing.md). Distinguish offline smoke checks from live account and hardware tests. Label experimental packages clearly.
 
-4. Treat the installer as unsigned unless its signature has been independently verified. Run the [Windows acceptance tests](testing.md). Report unsupported features honestly. Record the installer hash with the test result.
+## Publish after explicit owner approval
 
-## Publish only with explicit owner confirmation
-
-Configure a GitHub environment named **release** with required reviewers and restrict deployment to main. The workflow's approval checkbox records the operator's statement. Enforcing independent review requires those repository settings.
-
-1. Obtain explicit owner approval for this specific version, tested build and short English changelog. Keep the notes user-facing and omit internal development details.
-2. Select **Actions → Publish approved Windows release → Run workflow** on main. Enter the Windows build run ID, a fresh tag such as v0.1.0 and up to 500 characters of release notes. Confirm the approval checkbox only after authorization.
-3. The workflow checks the source repository, workflow path, event, successful conclusion and exact main SHA. The publish job downloads the candidate, checks the versioned filename and SHA-256 manifest, rejects an existing tag and publishes the dual-scope installer, portable ZIP and checksum file without rebuilding.
-4. Verify the public title, notes, target commit and two packages against their recorded hashes.
-
-If main advances, the artifact expires or a build is replaced, test the new candidate and renew approval. If publishing fails midway, inspect existing tags and draft releases before retrying. Never overwrite an existing version. For a regression, document the affected version and prepare a corrected patch release through the same review process.
+1. Download the four artifacts. Check the GitHub artifact digests and each SHA256SUMS.txt before signing.
+2. Sign the Linux AppImage and both macOS app tarballs with the existing Tauri updater key outside the repository. Keep the key and passphrase private. Verify signatures against the configured public key. Windows uses GitHub release asset digests.
+3. Record the source commit and run IDs in `.github/distribution/build.json`. Update latest.json with the release version, HTTPS URLs and signatures, then generate SHA256SUMS.txt in C filename order for all ten packages and latest.json. Write concise English changes in notes.md.
+4. Review the distribution changes. The approved tag for this version is `v0.1.15`. Push it only after confirming the version, approval and build provenance. The publish workflow accepts documentation and distribution changes after the build, downloads the exact artifacts again, checks every hash and publishes a complete draft as latest.
+5. Check the public release, notes, updater manifest and all asset digests. Never replace a published tag. Use a new patch version for fixes.

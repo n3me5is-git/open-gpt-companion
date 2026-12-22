@@ -2,6 +2,10 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## 0.1.15 Free size and keyboard input
+
+The two Companions share a default size. Check the initial size, manual resize, reset and return from docking separately. Tests cover ownership transitions and numeric bounds. The Windows demo uses synthetic keys. WebKit keyboard fixtures simulate the listener separately from native window smoke tests. Physical keyboards, Option dead keys and live chat focus still need manual verification.
+
 ## 0.1.14 Companion placement
 
 [Windows verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50949648132) · [Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50949648154)

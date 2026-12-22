@@ -118,7 +118,7 @@ With two or more profiles, open a saved conversation, use ChatGPT’s Share dial
 
 GitHub Actions builds a [Linux x64](docs/linux.md) Debian package and AppImage plus a [macOS 14+ Apple Silicon and Intel](docs/macos.md) DMG and application ZIP. See [Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/workflows/desktop-preview.yml) for the status of each platform. Artifacts are staged before the offline WebKit smoke test. Check the result for the exact build before installing. The macOS preview uses an ad hoc signature and has no Apple notarization.
 
-Both previews use WebKit, share the Rust tab model and offer an optional side panel. The shortcut defaults to Alt+Shift+Space (Option+Shift+Space on macOS). The second activation is timing based. Local remapped shortcuts are limited to the shell when focus is inside a remote page. WebView2 memory controls, granular cache and localStorage clearing, factory reset and Jump Lists remain Windows features. The Linux package needs a tray host for tray integration. Use X11 for docking. On macOS docking requires Accessibility access.
+Both previews use WebKit, share the Rust tab model and offer an optional side panel. The shortcut defaults to Alt+Shift+Space (Option+Shift+Space on macOS). The second activation is timing based. Option or Alt double-tap is available in chat pages. Other local remapped shortcuts are limited to the shell when focus is inside a remote page. WebView2 memory controls, granular cache and localStorage clearing, factory reset and Jump Lists remain Windows features. The Linux package needs a tray host for tray integration. Use X11 for docking. On macOS docking requires Accessibility access.
 
 The macOS app and Linux AppImage support user-confirmed updates from a stable release with a signed Tauri payload and `latest.json`. Move the app to a writable location first. For Debian packages use the system package manager. The AppImage and extracted macOS app can run without an installer. They keep profiles in the standard user data directory. An updater signature verifies a package against the embedded public key. Apple notarization and Windows publisher certificates are separate.
 
@@ -135,6 +135,8 @@ Enable **Settings → General → File manager context menu** and save. Disable 
 ## Profiles and permissions
 
 Clearing cookies retains the profile entry. Removing a profile closes its tabs and clears local browsing data after confirmation. Windows protects saved session URLs and titles with user-scoped DPAPI. WebView cookies remain under the browser engine's control. Keep profile directories private. In **Permissions**, Windows users can reset or change WebView2 permissions for ChatGPT per profile. System privacy settings still apply.
+
+In **Settings → Permissions → Input devices** on Windows, choose a microphone and webcam for the selected profile. If only System default appears, grant permission in a ChatGPT tab first and refresh. Check the live level or camera preview, then save. The selection applies to the next call.
 
 ## Windows appearance
 

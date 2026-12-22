@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.15
+
+- Set a custom free window size for both Companions. Reset and undocking now use the same portrait default of 420 × 612.
+- Hold Alt (Option on macOS) and double-tap a configurable key for a new tab. Typing without Alt stays in the chat.
+- Restore saved tab titles and open the Main Window from Start, desktop shortcuts or the executable.
+- Select and preview a camera or microphone per Windows profile. Improve button contrast and refresh Windows shortcuts after upgrades.
+- Linux and macOS builds remain experimental and untested on real desktops. Forks and pull requests are welcome.
+
 ## 0.1.14
 
 - Choose a left or right side panel for either Companion. The other window stays free. Both windows can also float.

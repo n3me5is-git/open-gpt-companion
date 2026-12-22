@@ -16,7 +16,7 @@ jobs:
           - { name: linux-x64, runner: ubuntu-24.04, bundle: "deb,appimage" }
           - { name: macos-arm64, runner: macos-latest, bundle: app }
           - { name: macos-intel, runner: macos-15-intel, bundle: app }
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.name == 'macos-arm64' && contains(github.event.head_commit.message, '[apple-cross]') && 'macos-15-intel' || matrix.runner }}
     timeout-minutes: 45
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
@@ -43,8 +43,15 @@ jobs:
       - name: Frontend checks
         run: npm ci && npm run check && npm test && npm run build
       - name: Native tests
+        if: matrix.name != 'macos-arm64' || runner.arch == 'ARM64'
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Cross-build Apple Silicon on Intel
+        if: matrix.name == 'macos-arm64' && runner.arch == 'X64'
+        run: |
+          rustup target add aarch64-apple-darwin
+          npm run tauri build -- --target aarch64-apple-darwin --bundles app -- --locked
       - name: Build native bundle
+        if: matrix.name != 'macos-arm64' || runner.arch == 'ARM64'
         run: npm run tauri build -- --bundles ${{ matrix.bundle }} -- --locked
       - name: Stage native archive
         run: |
@@ -53,6 +60,13 @@ jobs:
           base="Open-GPT-Companion-v$version-${{ matrix.name }}-preview"
           if [[ "$RUNNER_OS" == "macOS" ]]; then
             app="src-tauri/target/release/bundle/macos/Open GPT Companion.app"
+            if [[ "${{ matrix.name }}" == macos-arm64 ]]; then
+              if [[ "$RUNNER_ARCH" == X64 ]]; then
+                app="src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Open GPT Companion.app"
+              fi
+              exe=$(defaults read "$PWD/$app/Contents/Info.plist" CFBundleExecutable)
+              lipo -verify_arch arm64 "$app/Contents/MacOS/$exe"
+            fi
             codesign --force --deep --sign - "$app"
             codesign --verify --deep --strict "$app"
             ditto -c -k --keepParent "$app" "packages/$base.zip"
@@ -77,6 +91,7 @@ jobs:
           path: packages/*
           if-no-files-found: error
       - name: Offline native window and WebKit smoke
+        if: matrix.name != 'macos-arm64' || runner.arch == 'ARM64'
         shell: bash
         timeout-minutes: 3
         env:
