@@ -20,6 +20,7 @@ pub mod dock {
     pub fn watch(_:&tauri::Window){}
     pub fn show(w:&tauri::Window,side:&str,width:i32,_:usize)->tauri::Result<bool>{
         let paired=crate::platform::dock(w,side,width);
+        if !paired { let _=crate::shell::reset_size(w); }
         if let Err(e)=w.show(){stop();return Err(e)}
         Ok(paired)
     }

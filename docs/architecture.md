@@ -42,7 +42,7 @@ The Rust entry points are `crate::run(app, win, action, data)` and `crate::setti
 
 Route tray, single-instance launches and global shortcuts through the same window actions. Start with Windows is opt-in and starts hidden. Single activation toggles Companion Main and double activation toggles Companion Twice. Support a main-window preference. Validate pinned taskbar behavior separately because Windows handles activation of an existing taskbar window. Jump List tasks provide explicit targets.
 
-Default Alt+Space toggles the first companion. A second Space press while Alt remains held selects the second instead. Suppress key repeat and avoid flashing the first. Restore a background unpinned window before hiding it on a later toggle. Pins default on independently. Optional NN shortly after opening creates a tab. Keep shortcut labels and remapping in settings.
+Default Alt+Space toggles the first companion. A second Space press while Alt remains held selects the second instead. Suppress key repeat and avoid flashing the first. Restore a background unpinned window before hiding it on a later toggle. Pins default on independently. Hold Alt (Option on macOS) and tap the configured key twice for a new tab. Windows uses WebView2 accelerator events. WebKit cancels a per-view navigation request and validates the focused tab before dispatch. No timer starts on activation. Keep shortcut labels and remapping in settings.
 
 App language (English or Italian) is independent of the requested web locale (default en-US). The website may override browser language. Settings also hold theme, account list and selection, startup, click preference, optional CSS and JS, global hotkey and local shortcut map.
 

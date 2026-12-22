@@ -46,14 +46,14 @@ Right-click a chat or Companion Browser tab. Use **−** or **+** to adjust the 
 
 Launching from Start, the desktop or the executable opens the Main Window, including when the app is running in the background. **Start with Windows** starts in the tray with all windows hidden. **Tray icon click** affects only the notification area. Right-click the taskbar icon to open either Companion directly.
 
-For a fresh question without disturbing the current tab, tap <kbd>N</kbd> twice in an empty composer within three seconds of opening a Companion. To use two periods instead, open **Settings → Shortcuts**, click **Double-tap key**, press <kbd>.</kbd> once and save. Tap the chosen character twice within 380 milliseconds. A single tap or typing in an existing draft leaves your text intact. On macOS and Linux the default shortcut also includes Shift.
+Hold **Alt** (**Option** on macOS) and tap **N** twice to open a new tab in the current chat window. The first tap can happen at any time. Press the second within 380 ms without releasing Alt. Ordinary typing stays in the composer.
 
 ## More ways to work
 
 - **Keep work and personal chats apart.** Choose a profile per tab and search by title or profile. [Load with Context](#load-with-context) opens an explicitly shared conversation under a different profile.
 - **Start from a file.** On Windows, [Ask Open GPT Companion](#files-from-the-desktop) offers a new chat in any enabled window. **Send to Chat** lists open tabs with each window’s active chat first. Review the destination before attaching.
 - **Choose how much to keep.** Make new chats temporary by default or right-click **+** to choose each time. Session restore keeps private chat URLs, tab titles, profiles, order and selections locally. Pages load on demand. Temporary chats and unsent drafts are excluded.
-- **Double-tap in any chat window.** Choose a key in Shortcuts. Tap twice in an empty composer within the configured opening interval. On Windows, an independent option lets you hold Alt and double-tap the key at any time in the Main Window or either Companion. Existing keyboard shortcuts take priority.
+- **New tab in any chat window.** In Settings → Shortcuts, turn the Alt double-tap on or off. Select **Double-tap key** and press a character such as P or a period. Escape cancels.
 - **Continue in the official app on Windows.** Open a saved conversation in ChatGPT or prepare a Codex draft with a private reference. Review the draft before sending it.
 - **Make the interface yours.** Choose light or dark mode, separate app and web languages, a floating composer and custom shortcuts. Advanced users can apply their own CSS and JavaScript. Only use code you trust.
 
@@ -174,7 +174,7 @@ Stop active calls or recordings and reload the affected tabs after saving drafts
 | --- | --- |
 | Press Alt + Space | Show or hide Companion Main. An unpinned window in the background comes forward. |
 | Hold Alt and tap Space twice quickly | Toggle Companion Twice without toggling the first window. |
-| Press N twice just after opening a companion | Use a rapid double tap in an empty composer. Settings → Shortcuts lets you click **Double-tap key** and press a single unmodified character such as a period (.), comma or letter, set the activation window (1–8 seconds, default 3) or turn the gesture off. |
+| Alt double-tap does nothing | Check Settings → Shortcuts after upgrading. An existing disabled Alt setting stays off. Choose another key if your desktop or keyboard layout uses the combination. |
 | Select a tab already visible in the other companion | Swap selections. For saved chats you can enable independent views. |
 | Use the tab menu to move a chat | Transfer the live page between the main window and a companion. |
 | Copy a saved chat | Open its private URL in the same profile. Drafts and scroll positions are independent. |

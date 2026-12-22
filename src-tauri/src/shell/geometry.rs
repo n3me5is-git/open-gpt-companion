@@ -26,6 +26,15 @@ fn transient(w: &Window) -> bool {
     { w.label() == super::side_owner() && super::dock::active() }
 }
 
+// A settings change may resize a hidden window, which the event writer ignores.
+pub(super) fn remember_reset(w:&Window){
+    if let (Some(path),Some(Rect(x,y,width,height)),Ok(dpi))=(file(w),rect(w),w.scale_factor()){
+        if x > -32000 && y > -32000 {
+            let _=fs::write(path,serde_json::json!([x,y,width,height,dpi]).to_string());
+        }
+    }
+}
+
 pub(super) fn watch(w: &Window) {
     let Some(path) = file(w) else { return };
     let (tx, rx) = mpsc::channel::<(Rect, f64)>();

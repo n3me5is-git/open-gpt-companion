@@ -601,17 +601,11 @@
     "Aperçu local de 30 secondes. À la première autorisation, le périphérique par défaut peut s’activer brièvement.",
     "A prévia local para após 30 segundos. O primeiro acesso pode ativar brevemente o dispositivo padrão para obter permissão."
   ],
-  "Double-tap a key after bringing a chat window to the foreground": [
-    "Pulsa dos veces al activar una ventana de chat",
-    "Taste nach Aktivieren eines Chatfensters zweimal drücken",
-    "Appuyer deux fois à l’activation d’une fenêtre de chat",
-    "Pressione duas vezes ao ativar uma janela de chat"
-  ],
-  "Hold Alt and double-tap anytime in a chat window": [
-    "Mantén Alt y pulsa dos veces en una ventana de chat",
-    "In Chatfenstern jederzeit Alt halten und zweimal drücken",
-    "Dans une fenêtre de chat, maintenir Alt et appuyer deux fois",
-    "Em qualquer janela de chat, segure Alt e pressione duas vezes"
+  "Hold Alt and double-tap to open a new tab": [
+    "Mantén Alt y pulsa dos veces para abrir una pestaña",
+    "Alt halten und zweimal drücken, um einen neuen Tab zu öffnen",
+    "Maintenir Alt et appuyer deux fois pour ouvrir un onglet",
+    "Segure Alt e pressione duas vezes para abrir uma nova aba"
   ],
   "Input devices": ["Dispositivos de entrada","Eingabegeräte","Périphériques d’entrée","Dispositivos de entrada"],
   "Preferred microphone": ["Micrófono preferido","Bevorzugtes Mikrofon","Microphone préféré","Microfone preferido"],
@@ -629,12 +623,6 @@
     "Taste für Doppeldruck",
     "Touche à doubler",
     "Tecla de toque duplo"
-  ],
-  "Time window (seconds)": [
-    "Intervalo (segundos)",
-    "Zeitfenster (Sekunden)",
-    "Délai (secondes)",
-    "Intervalo (segundos)"
   ],
   "Select a key binding and press the new combination. Escape cancels. Tap the final key twice for Companion Twice.": [
     "Selecciona un atajo y pulsa la combinación. Esc cancela. Repite la última tecla para Companion Twice.",

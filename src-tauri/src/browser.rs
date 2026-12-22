@@ -223,13 +223,29 @@ pub fn create(
             "--disable-features=msWebOOUI,msPdfOOUI --lang={language}"
         ))
         ;
+    // Only the trusted keyboard listener knows this per-view, single-action route.
+    #[cfg(not(windows))]
+    let route=format!("https://ogc.invalid/{}/new",uuid::Uuid::new_v4().simple());
+    #[cfg(not(windows))]
+    let (nav_app,nav_id)=(app.clone(),id.to_owned());
+    #[cfg(not(windows))]
+    let builder=builder.initialization_script(format!(
+        "(()=>{{if(self!==top||(!{demo}&&location.origin!=='https://chatgpt.com'))return;const openTab=()=>location.assign('{}');{}\n}})()",
+        route,include_str!("browser/gesture.js")));
     let builder=builder.disable_drag_drop_handler()
-        .on_navigation(move |u| if demo {
+        .on_navigation(move |u| {
+            #[cfg(not(windows))]
+            if u.as_str()==route {
+                native::dispatch(&nav_app,&nav_id,"new");
+                return false
+            }
+            if demo {
             (u.host_str() == Some("tauri.localhost") || ((cfg!(debug_assertions)||u.scheme()=="tauri") && u.host_str()==Some("localhost"))) && u.path() == "/demo.html"
         } else {
             let ok=allowed(u) || (custom_url(u) && custom_origin.as_ref()==Some(&u.origin())) || u.as_str().starts_with("blob:https://chatgpt.com/");
             crate::diagnostics::record(&nav_window,route_event(u),ok,0);
             ok
+            }
         })
         .on_new_window(move |u, _| {
             if demo {
@@ -539,98 +555,9 @@ pub fn delete(app: &AppHandle, id: &str) {
         }
     }
 }
-// Serialize the character as a JS string literal, including quotes and backslashes.
-fn gesture_literal(value:Option<&str>)->String{
-    let key=value.and_then(|s|{
-        let mut chars=s.chars();
-        let c=chars.next()?;
-        (chars.next().is_none() && c.len_utf16()==1 && !c.is_control() && !c.is_whitespace()).then_some(c.to_ascii_lowercase())
-    }).unwrap_or('n');
-    serde_json::json!(key).to_string()
-}
-// A document can move between windows. Its last installed generation must
-// be comparable across both windows, while cancellation stays per window.
-fn next_show(counter: &std::sync::atomic::AtomicU64) -> u64 {
-    use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
-    static NEXT: AtomicU64 = AtomicU64::new(0);
-    let generation = NEXT.fetch_add(1, SeqCst) + 1;
-    counter.fetch_max(generation, SeqCst);
-    generation
-}
-pub fn shown(app: &AppHandle, id: &str) {
-    let Some(v) = app.get_webview(id) else { return };
-    let win = v.window().label().to_string();
-    let prefs=crate::settings(app);
-    let gesture=gesture_literal(prefs["nnKey"].as_str());
-    if prefs["nn"] != true {
-        return;
-    }
-    use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
-    static SHOW:[AtomicU64;3]=[AtomicU64::new(0),AtomicU64::new(0),AtomicU64::new(0)];
-    let Some(index)=crate::NAMES.iter().position(|name|*name==win) else{return};
-    let counter=&SHOW[index];
-    let generation=next_show(counter);
-    let duration=crate::settings(app)["nnSeconds"].as_u64().unwrap_or(3).clamp(1,8)*1000;
-    let nonce = uuid::Uuid::new_v4().simple().to_string();
-    let key = id.to_owned();
-    let start=std::time::Instant::now();
-    tauri::async_runtime::spawn_blocking(move || {
-        let mut arm=true;
-        while counter.load(SeqCst)==generation && v.window().label()==win {
-            let elapsed=start.elapsed().as_millis() as u64;
-            if elapsed>duration+250 {break}
-            // A navigation can replace the document before the editor mounts.
-            // Reinstall only in a fresh document, within the original time budget.
-            let install=if arm && elapsed<duration {
-                format!("if(!window.__ogcShow||window.__ogcShow<{generation}){{window.__ogcShow={generation};const duration={};const gestureKey={gesture};(()=>{{{}\n}})()}}",duration-elapsed,include_str!("browser/gesture.js"))
-            }else{String::new()};
-            let script=format!(r#"(()=>{{
-                if(location.href==='about:blank')return 'loading';
-                if(self!==top||(!{}&&(location.origin!=='https://chatgpt.com'||/^\/(auth|login|signup|oauth|api)(\/|$)/i.test(location.pathname))))return null;
-                const nonce='{nonce}';
-                {install}
-                return window.__ogcGesture ? window.__ogcGesture(nonce) : 'loading'
-            }})()"#,*crate::diagnostics::DEMO);
-            let (tx,rx)=std::sync::mpsc::channel();
-            if v.eval_with_callback(script,move |r|{let _=tx.send(r);}).is_err(){break}
-            match rx.recv_timeout(std::time::Duration::from_millis(300)).as_deref(){
-                Ok("true") if counter.load(SeqCst)==generation && v.window().label()==win=>{
-                    native::dispatch(v.app_handle(),&key,"new");
-                    break
-                }
-                Ok("false")=>arm=false,
-                Ok("null")=>break,
-                Ok(_)=>arm=true,
-                Err(_)=>arm=true,
-            }
-            std::thread::sleep(std::time::Duration::from_millis(65));
-        }
-    });
-}
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn a_moved_document_can_rearm_in_either_companion() {
-        use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
-        let first = AtomicU64::new(0);
-        let second = AtomicU64::new(0);
-        next_show(&first);
-        let a = next_show(&first);
-        let b = next_show(&second);
-        assert!(b > a);
-        assert_eq!(first.load(SeqCst), a);
-        assert!(next_show(&first) > b);
-        assert_eq!(second.load(SeqCst), b);
-    }
-    #[test]
-    fn gesture_accepts_single_characters_and_quotes_them(){
-        for c in [".",",",";","'","\"","\\","è","1"]{
-            assert_eq!(gesture_literal(Some(c)),serde_json::json!(c).to_string());
-        }
-        assert_eq!(gesture_literal(Some("Q")),r#""q""#);
-        for bad in [None,Some(""),Some(".."),Some(" "),Some("\n"),Some("Enter"),Some("';alert(1)")]{assert_eq!(gesture_literal(bad),r#""n""#)}
-    }
     #[test]
     fn provider_windows_are_strictly_scoped(){
         for (url,expected) in [

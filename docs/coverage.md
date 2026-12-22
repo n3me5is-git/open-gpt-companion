@@ -46,7 +46,8 @@ For every change, review the implementation first, then re-read the final diff f
 
 | Feature | First review | Second review | Automated checks | Further checks |
 | --- | --- | --- | --- | --- |
-| Double-tap key | Replace the fixed list with single-character capture. Preserve N as the default. | Serialize the character as JSON, reject modifiers, preserve prior selection on Escape and leave existing drafts untouched. | Rust validation for punctuation, quotes, backslash, accented characters and invalid preferences. Edge at 340 and 960 px checked period capture, Escape, fast and slow taps, existing text, textarea and contenteditable. Windows VM upgraded from 0.1.9. With the portable demo focused on the draft, two periods increased the tab count from one to two. | Physical keyboard layouts and live website changes |
+| Alt double-tap | No activation timer or unmodified listener | Physical key on WebKit, WebView2 accelerator on Windows | Synthetic input tests cover plain text, N, P, period and disabled state | Native Option layouts, IME and real chat focus |
+| Free Companion size | Both windows use 450 × 656 logical pixels | Reset on leaving side mode or switching owners | Rust owner transition cases | DPI, Wayland placement and multiple displays |
 
 ## 0.1.9 desktop candidate
 
@@ -57,7 +58,7 @@ For every change, review the implementation first, then re-read the final diff f
 | Feature | First review | Second review | Automated checks | Further checks |
 | --- | --- | --- | --- | --- |
 | Companion ownership | Keep selection independent of visibility | Revalidate selection after confirmation | Both owners, hidden peer, visible pair, swapped selections. Windows demo confirmed the prompt for a hidden peer and one remaining tab after Yes | Native minimize with pin off |
-| Optional Twice and double tap | Window, tray, shortcuts and taskbar routing | Release selection without dropping tabs, restrict injected key to ASCII letters or digits | Edge custom QQ, default NN, existing drafts, disabled settings and menu | Physical keyboard layouts and taskbar double-click |
+| Optional Twice | Window, tray, shortcuts and taskbar routing | Keep tabs on disable | Synthetic menus | Physical taskbar double-click |
 | Find tabs | Local popup over native web content | Focus, filtering and row indices | Edge compact and wide search, VM popup on maximized main | Multiple monitors and scale changes |
 | Main Window and memory | Maximize on first show, skip minimized bounds | Saved geometry and memory target transitions | Rust state tests, VM with saved 800 × 470 bounds opened maximized and restored maximized after minimize | Live ChatGPT render latency. Direct Win32 hide followed by a second launch was inconclusive |
 | Companion Browser | Persistent launchers, private reload scope | Splitter limits, host and active tab checks | Edge drag, keyboard, collapse, reopen, stop and reload. VM opened, collapsed and undocked the browser | Site cache behavior and active downloads |
@@ -134,7 +135,7 @@ Windows VM checks passed for the personal installer upgrade from 0.1.3, the port
 | --- | --- | --- | --- | --- |
 | Window and tab popups, scrollbar, size reset | Native menu placement and scope | Background selection and lazy saved URLs | Edge menu adapter, tab targeting | Keyboard activation, monitor scaling, docking |
 | Per-tab profile | Fresh WebView identity | Selection, temporary flag and default isolation | Rust session and Edge fixtures | Two signed-in accounts |
-| NN, theme | Late editor mount, bounded listener | Click, draft and navigation handling | Edge editable, textarea and root mutation fixtures | Live site updates |
+| Theme | System preference | Root mutation handling | Edge fixtures | Live site updates |
 | Browsing data | Separate WebView2 flags | Explicit profile and confirmation | Edge modal cancellation and dispatch | Live profile persistence |
 | URL tabs, minimize | HTTPS and shell-origin filtering | Local IPC boundary, window-specific minimize | Rust URL cases, Edge form fixture | Cross-origin redirects |
 | Google cookies | Domain metadata only | Suffix boundaries and cancel path | Rust domain fixtures, Edge confirmation | Disposable Google profile |
@@ -182,7 +183,7 @@ The installed x64 build ran in an isolated Windows VM. With Alt+Space reserved b
 | Restore | Private routes only | Revalidate profile and URL at startup | Rust ordering, exclusions and selections | Restart after sign-in and network loss |
 | Profile isolation | Per-account directories | Cookie and cache scope | No live credentials in CI | Two accounts, logout, reconnect |
 | Global shortcut | Windows registration | Preserve old binding and unrelated settings | Synthetic conflict and key normalization | Physical keyboard, other shortcut managers and modifier release timing |
-| Local shortcuts and NN | Focus and active tab | Keep the first n on blur and preserve drafts | Synthetic Edge textarea, compact nested editor, editable paragraph, generation ordering and Alt timing | Live ChatGPT editor after a swap, physical Alt release, IME and remapping |
+| Local shortcuts | Preserve ordinary input | No plain-key gesture | See Alt double-tap above | Live site after moving tabs |
 | Theme and user code | Separate built-in and custom paths | Preserve code in safe mode | Rust policy and Edge settings | Live site styling and language precedence |
 | Diagnostics | Fixed event fields | Bounded memory and export path | Rust label filter and Edge controls | Local file export and review |
 | Layout | Scale and resize | Monitor fallback | Geometry tests and Edge at 340 and 960 px | Physical multi-monitor DPI |

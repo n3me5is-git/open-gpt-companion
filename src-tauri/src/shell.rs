@@ -13,8 +13,8 @@ pub fn reset_size(w:&tauri::Window)->Result<(),String>{
     let monitor=w.current_monitor().map_err(err)?.ok_or("Missing display")?;
     let area=monitor.work_area();
     let scale=w.scale_factor().map_err(err)?;
-    let width=((480.*scale).round() as u32).min(area.size.width);
-    let height=((545.*scale).round() as u32).min(area.size.height);
+    let width=((450.*scale).round() as u32).min(area.size.width);
+    let height=((656.*scale).round() as u32).min(area.size.height);
     dock::undock(w);
     if w.is_maximized().map_err(err)? {w.unmaximize().map_err(err)?;}
     let p=w.outer_position().map_err(err)?;
@@ -24,7 +24,9 @@ pub fn reset_size(w:&tauri::Window)->Result<(),String>{
     w.set_position(tauri::PhysicalPosition::new(
         p.x.clamp(x,x+(area.size.width-width) as i32),
         p.y.clamp(y,y+(area.size.height-height) as i32)
-    )).map_err(err)
+    )).map_err(err)?;
+    geometry::remember_reset(w);
+    Ok(())
 }
 pub(crate) mod geometry;
 mod gestures;
@@ -59,6 +61,24 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegr
 
 // One owner for the entire desktop. Geometry callbacks cannot take the session lock.
 static SIDE_TWICE: std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
+fn is_side(p:&serde_json::Value)->bool {matches!(p["dock"].as_str(),Some("left"|"right"))}
+
+pub fn leaves_side(old:&serde_json::Value,new:&serde_json::Value)->bool {
+    is_side(old) && (!is_side(new) || side_label(old)!=side_label(new))
+}
+
+#[test]
+fn reset_only_the_companion_returning_to_free(){
+    use serde_json::json;
+    let left=json!({"dock":"left"});
+    let right=json!({"dock":"right"});
+    let twice=json!({"dock":"right","dockOwner":"second"});
+    let free=json!({"dock":"off"});
+    assert!(leaves_side(&left,&free) && leaves_side(&twice,&free));
+    assert!(leaves_side(&twice,&left) && leaves_side(&right,&twice));
+    assert!(!leaves_side(&left,&right) && !leaves_side(&free,&twice));
+}
+
 pub fn side_label(p:&serde_json::Value)->&'static str {
     if p["dockOwner"]=="second" && p["secondEnabled"]!=false {"second"} else {"first"}
 }
@@ -409,29 +429,9 @@ pub fn setup(app: &AppHandle,reload_main:bool) -> Result<(), String> {
         if !*crate::diagnostics::DEMO { geometry::watch(&w); }
         let a = app.clone();
         let window = w.clone();
-        let main_active=std::sync::atomic::AtomicBool::new(false);
         w.on_window_event(move |event| {
             let state = a.state::<Shell>();
             if let WindowEvent::Focused(focus) = event {
-                if i==0 {
-                    // A transition to a WebView2 child is not a new activation.
-                    #[cfg(windows)]
-                    let active=*focus || window.hwnd().is_ok_and(|h|unsafe{GetForegroundWindow()==h.0});
-                    #[cfg(not(windows))]
-                    let active=*focus;
-                    if !main_active.swap(active,SeqCst) && active {
-                        let handle=a.clone();
-                        tauri::async_runtime::spawn_blocking(move||{
-                            let Some(state)=handle.try_state::<crate::State>() else{return};
-                            let id={
-                                let session=state.0.lock().unwrap();
-                                if session.panels[0]{return}
-                                session.selected[0].clone()
-                            };
-                            if !id.is_empty(){crate::browser::shown(&handle,&id)}
-                        });
-                    }
-                }
                 crate::diagnostics::record(label, if *focus {"focus"} else {"blur"}, true, 0);
                 if *focus {
                     state.last.store(i, SeqCst);

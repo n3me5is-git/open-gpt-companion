@@ -26,8 +26,8 @@
       {
         "label": "first",
         "title": "Companion Main",
-        "width": 480,
-        "height": 545,
+        "width": 450,
+        "height": 656,
         "minWidth": 360,
         "minHeight": 320,
         "visible": false,
@@ -39,8 +39,8 @@
       {
         "label": "second",
         "title": "Companion Twice",
-        "width": 480,
-        "height": 545,
+        "width": 450,
+        "height": 656,
         "minWidth": 360,
         "minHeight": 320,
         "visible": false,

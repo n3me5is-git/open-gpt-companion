@@ -348,6 +348,7 @@
      showError(t('Press one character without modifiers. Escape cancels.','Premi un carattere senza modificatori. Esc annulla.'))
      return
     }
+    draft.nnCode=e.code
     draft.nnKey=e.key.replace(/[A-Z]/,c=>c.toLowerCase())
     recording='';showError('');return
    }
@@ -572,21 +573,16 @@
     {#if snapshot.hotkeyReady===false&&snapshot.settings.hotkey}
      <p role="alert">{t('The system could not register the global shortcut. Another app may be using it. Choose a different combination or quit the other app and restart Companion.','Il sistema non ha registrato la scorciatoia globale. Potrebbe usarla un’altra app. Cambia combinazione oppure chiudi l’altra app e riavvia Companion.')}</p>
     {/if}
-    <label>{t('Double-tap a key after bringing a chat window to the foreground','Doppio tocco per una nuova scheda quando la finestra torna in primo piano')}<input type="checkbox" bind:checked={draft.nn} onchange={()=>{if(recording==='double-tap')recording=''}}/></label>
-    {#if isWindows}
-     <label>{t('Hold Alt and double-tap anytime in a chat window','Tieni premuto Alt e premi due volte il tasto in qualsiasi momento nella finestra di chat')}<input type="checkbox" bind:checked={draft.nnAlt}/></label>
-    {/if}
-    {#if draft.nn || (isWindows && draft.nnAlt)}
+    <label>{t('Hold Alt and double-tap to open a new tab','Tieni premuto Alt e premi due volte il tasto per aprire una nuova scheda')}<input type="checkbox" bind:checked={draft.nnAlt} onchange={()=>{if(recording==='double-tap')recording=''}}/></label>
+    {#if draft.nnAlt}
      <div class="row">{t('Double-tap key','Tasto da premere due volte')}
       <button class="key" aria-label={t('Double-tap key','Tasto da premere due volte')} aria-pressed={recording==='double-tap'}
        title={t('Press one character without modifiers. Escape cancels.','Premi un carattere senza modificatori. Esc annulla.')}
        onclick={()=>recording=recording==='double-tap'?'':'double-tap'}>
-       {recording==='double-tap'?t('Press keys…','Premi i tasti…'):Array(2).fill((draft.nnKey||'n').toUpperCase()).join(' ')}
+       {recording==='double-tap'?t('Press keys…','Premi i tasti…'):(snapshot?.platform==='macos'?'Option':'Alt')+' + '+Array(2).fill((draft.nnKey||'n').toUpperCase()).join(' · ')}
       </button>
      </div>
     {/if}
-    {#if draft.nn}
-     <label>{t('Time window (seconds)','Intervallo (secondi)')}<select value={draft.nnSeconds??3} onchange={e=>draft!.nnSeconds=Number(e.currentTarget.value)}>{#each [1,2,3,4,5,6,7,8] as n}<option value={n}>{n}</option>{/each}</select></label>{/if}
     {#if draft.secondEnabled!==false}<p>{t('Select a key binding and press the new combination. Escape cancels. Tap the final key twice for Companion Twice.','Seleziona un comando e premi la nuova combinazione. Esc annulla. Premi due volte il tasto finale per Companion Twice.')}</p>{/if}
     {#each ['global',...new Set([...local,...Object.keys(draft.shortcuts)])] as k}
      

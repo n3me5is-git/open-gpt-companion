@@ -630,7 +630,11 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
             }
             if shell::side_label(p)!=shell::side_owner() || p["dock"]!=old.prefs["dock"]
                 || (old.prefs["dockMain"]!=false && p["dockMain"]==false) {
-                if let Some(prev)=a.get_window(shell::side_owner()){shell::dock::undock(&prev)}
+                if let Some(prev)=a.get_window(shell::side_owner()){
+                    if shell::leaves_side(&old.prefs,p) {
+                        if let Err(e)=shell::reset_size(&prev){let _=a.emit_to(prev.label(),"shell-error",e);}
+                    } else {shell::dock::undock(&prev)}
+                }
                 shell::set_owner(p);
             }
             for t in &s.tabs {
@@ -815,9 +819,6 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
     }
     if i==0 && action=="settings"{reader::panel_changed(a);}
     if matches!(action,"shown"|"hide"|"minimize"){visibility_changed(&window);}
-    if action == "shown" {
-        browser::shown(a, &s.selected[i]);
-    }
     if focus != i {
         shell::toggle_from(a, NAMES[focus], true, i==0 && focus!=0);
     }
@@ -890,15 +891,19 @@ fn main() {
                 storage::finish_reset(app.handle())?;
             }
             reader::sweep(app.handle());
-            let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"defaultZoom":100,"nnSeconds":3,"newOnClose":false,"temporary":false,
+            let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"defaultZoom":100,"newOnClose":false,"temporary":false,
               "browserWidth":100,"browserHome":"about:blank","references":false,"referenceCache":false,"cacheHours":1,"allowPopups":false,"dockMain":true,"collapseOnSide":false,
-              "fileIntegration":false,"pins":[true,true],"secondEnabled":true,"nnKey":"n","nn":true,"nnAlt":false,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
+              "fileIntegration":false,"pins":[true,true],"secondEnabled":true,"nnKey":"n","nnAlt":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
               "checkUpdates":update::supported(),"dock":"off","dockOwner":"first","dockWidth":420,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",
               "hide":"","maximize":"","pin":"","codex":"","reference":""}});
             if let Ok(bytes)=std::fs::read(app.path().app_config_dir()?.join("settings.json")){
-                if let Ok(Value::Object(map))=serde_json::from_slice(&bytes){
+                if let Ok(Value::Object(mut map))=serde_json::from_slice(&bytes){
+                    if map.remove("nn")==Some(json!(false)) && !map.contains_key("nnAlt"){
+                        map.insert("nnAlt".into(),json!(false));
+                    }
+                    map.remove("nnSeconds");
                     prefs.as_object_mut().unwrap().extend(map);
                 }
             }

@@ -2,7 +2,10 @@
 use super::*;
 
 pub(super) fn attach(_:&Webview)->Result {Ok(())}
-pub(super) fn configure(_:&Webview,_:&Value){}
+pub(super) fn configure(v:&Webview,s:&Value){
+    let config=json!({"enabled":s["nnAlt"],"key":s["nnKey"],"code":s["nnCode"]});
+    let _=v.eval(format!("window.__ogcAltPair?.({config})"));
+}
 pub(super) fn memory(_:&Webview,_:bool){}
 pub(super) fn navigate(v:&Webview,back:bool)->Result<bool>{
     v.eval(if back{"history.back()"}else{"history.forward()"}).map_err(err)?;
@@ -32,7 +35,8 @@ pub(super) fn dispatch(app: &AppHandle, id: &str, action: &str) {
         let Ok(state) = crate::run(&a, win, "state", json!({})) else {
             return;
         };
-        if state["active"].as_str() != Some(key.as_str()) {
+        if state["active"].as_str() != Some(key.as_str()) || state["settings"]["nnAlt"]!=true
+            || (!*crate::diagnostics::DEMO && !v.url().is_ok_and(|url|chat(&url))) {
             return;
         }
         if cmd == "settings" {
