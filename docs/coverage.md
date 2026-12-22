@@ -2,6 +2,17 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## 0.1.13 First desktop release
+
+[Windows verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50944030695) · [Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50944030627) · 6ad2f91
+
+| Feature | First review | Second review | Automated checks | Further checks |
+| --- | --- | --- | --- | --- |
+| Per-tab page zoom | Restrict commands to tabs in the originating group. | Read the native Windows zoom factor. Normalize missing defaults before checking for unsaved changes. | 42 Rust and 2 frontend tests on Windows. Edge at 340 and 960 px. VM verified independent tabs at 125% and 150%, reset, docked browser zoom and undock. | A DevTools wheel event did not change native zoom. Verify physical Ctrl+wheel. Check WebKit shortcuts on real desktops. |
+| Profile isolation | Separate profile directories and tab identity. | Check targeted clearing and unchanged peer storage. | Disposable portable WebView2 profiles shared a marker within one profile. The second started clean. Clearing local storage retained its cookie, then clearing cookies left the first profile intact. | Live provider sign-in and 2FA |
+| Startup and gestures | Verify the per-user launch argument. | Check visible windows, excluding invisible utility handles. | VM 0.1.12 registered --tray and started without content windows when invoked with that argument. Single toggle passed. One timing miss on double toggle, then two complete cycles passed. | Full Windows sign-out and sign-in |
+| Packages | Match desktop and Windows run commits. | Check all hashes and independently verify the three updater signatures. | Native CI and offline smoke on Linux x64 and both macOS architectures. | No interactive Linux or macOS testing |
+
 ## 0.1.12 Windows side resizing
 
 [Windows verification](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50925732971) · [Desktop previews](https://github.com/n3me5is-git/open-gpt-companion/actions/runs/50925733001) · b489fcc

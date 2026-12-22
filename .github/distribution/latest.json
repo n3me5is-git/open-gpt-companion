@@ -1,0 +1,17 @@
+{
+    "version":  "0.1.13",
+    "platforms":  {
+                      "darwin-aarch64":  {
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRYmNDeW92WVlKeEw4MU02Z2p1NmdWeHBhcm5UYU50SWoydTNra1BlMGZUMHcxNVRmZ2RpS0RtS0RSellMWnVRUEtuK2ZmcmhYSWlxU3dBeWxQa1M2VUZhRUhUWGc0N1FBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTAyOTk1CWZpbGU6T3Blbi1HUFQtQ29tcGFuaW9uLXYwLjEuMTMtbWFjb3MtYXJtNjQtcHJldmlldy5hcHAudGFyLmd6CXZlcnNpb246MC4xLjEzCnJQb0YwWVdzT09DTnZUMVYrUVptSHBMRTdnWWJ3UGQybHl3V0hjNkpESG9QZ2JzZmNnZDhUcUxOZjlZZUxDZDJEVEY3RUFzRGNCYWw4L04xek4wb0JnPT0K",
+                                             "url":  "https://github.com/n3me5is-git/open-gpt-companion/releases/download/v0.1.13/Open-GPT-Companion-v0.1.13-macos-arm64-preview.app.tar.gz"
+                                         },
+                      "linux-x86_64":  {
+                                           "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRYmNDeW92WVlKeEtYRjhIb0lsOG1BaTYrajZOTUp6bDUrN1Q2dDdhSHVmOWlwVnkzVncvbXhDRkdBM09jcFkzS3lNcjZvY2ZBSUFCdnFBOHdJWTV2d1lWWjczL1YzZ1EwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTAyOTkyCWZpbGU6T3Blbi1HUFQtQ29tcGFuaW9uLXYwLjEuMTMtbGludXgteDY0LXByZXZpZXcuQXBwSW1hZ2UJdmVyc2lvbjowLjEuMTMKV3MzdzdoN1dCQlhIWklLbXZsR1ZjZTNnc0JSbVcrUms1R0VXYlBrYTdPTUl1ZThFMmdBdGI4b04vbXNvVmw2bXlWVjV1Tjd0dG0wUEZsbjF3ODhCQWc9PQo=",
+                                           "url":  "https://github.com/n3me5is-git/open-gpt-companion/releases/download/v0.1.13/Open-GPT-Companion-v0.1.13-linux-x64-preview.AppImage"
+                                       },
+                      "darwin-x86_64":  {
+                                            "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRYmNDeW92WVlKeEJTTXphbkVYRjN4OEN3REkxT1FTZXlVZVVsWVRsZG1BUGU3VlBPR1BpS2tpZ01EQzVtemlQVHJ0Mm1GUmlVRWdlOVJoTUwydy9na29vVkFnYlVoT1FJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTAyOTk0CWZpbGU6T3Blbi1HUFQtQ29tcGFuaW9uLXYwLjEuMTMtbWFjb3MtaW50ZWwtcHJldmlldy5hcHAudGFyLmd6CXZlcnNpb246MC4xLjEzCmtKSUdrZThpL0x4STcxQXd6RVdZYUt1cXBwMUNnRjBzTDB4U3hUSFFhQnlZWEladUhoNDAyTllWWkw4NjZiYWJRSWU5bWFTRW5neTdKV09oY1UyWkF3PT0K",
+                                            "url":  "https://github.com/n3me5is-git/open-gpt-companion/releases/download/v0.1.13/Open-GPT-Companion-v0.1.13-macos-intel-preview.app.tar.gz"
+                                        }
+                  }
+}

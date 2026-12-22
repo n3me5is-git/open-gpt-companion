@@ -1,4 +1,8 @@
-# Test plan
+# Testing Open GPT Companion
+
+## Isolated profile and zoom regression
+
+Run `node docs/tests/profile-isolation.cjs <path-to-Open-GPT-Companion-Portable.exe>` in a disposable Windows VM after npm ci. Close other instances first. The suite copies the portable executable to a unique temporary directory and enables loopback WebView2 debugging for that process only. It needs anonymous access to the ChatGPT site. Never sign in. It writes synthetic cookie and storage markers, checks per-profile clearing and tests independent page zoom. Discard the printed test directory after the run.
 
 ## Diagnostics
 

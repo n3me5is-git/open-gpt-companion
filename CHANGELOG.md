@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.13
+
+- Added per-tab page zoom, a configurable default and preview packages for Linux and macOS.
 
 - Added personal and all-users installers, a portable ZIP and user-confirmed updates from stable GitHub releases.
 

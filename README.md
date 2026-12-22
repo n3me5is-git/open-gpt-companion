@@ -14,6 +14,12 @@
 
 This independent desktop client uses the ChatGPT website. It is not affiliated with or endorsed by OpenAI. You sign in on the website. No API key is required. Feature availability depends on your account and the web service.
 
+**[Download the latest release](https://github.com/n3me5is-git/open-gpt-companion/releases/latest)** · Windows x64 installer or portable ZIP · Linux x64 AppImage or DEB · macOS Intel or Apple Silicon DMG or ZIP
+
+**Linux and macOS are experimental and untested on real desktops.** Automated build and smoke checks cover only part of the experience. Forks and pull requests are welcome, especially for platform-specific improvements.
+
+This [MIT-licensed](LICENSE) project started as a personal tool. It comes without any commitment to ongoing maintenance, updates, support, issue triage, pull request review or merging.
+
 ## Choose a layout
 
 | When you want to… | Use | What happens |
@@ -26,6 +32,10 @@ This independent desktop client uses the ChatGPT website. It is not affiliated w
 | Keep a reference on another monitor | **Companion Browser · Detached** | Move the browser into its own window, optionally pin it above other apps, or send a page to your regular browser. |
 
 **Two kinds of side panel.** Companion Main sits beside another desktop window. The docked Companion Browser sits *inside* Main Window. You can use both together. On Windows, the browser can collapse automatically while the side Companion is taking up space.
+
+### Adjust a tab's zoom
+
+Right-click a chat or Companion Browser tab. Use **−** or **+** to adjust the page, or click the percentage to return to the default. **Settings → General → Default zoom for new tabs** starts at 100% and accepts 50% to 300%. The tab strip and menus keep their size. In Companion Browser you can also hold Ctrl while scrolling over the page (Command on macOS).
 
 ## Try the two Companions
 
@@ -147,7 +157,7 @@ Windows updates use GitHub’s release API and SHA-256 asset digest over HTTPS. 
 2. Extract the archive. In PowerShell, run `Get-FileHash .\*.exe -Algorithm SHA256` in the extracted folder and compare it with `SHA256SUMS.txt`.
 3. Run the installer only if you trust the source. Development installers are unsigned. Windows may show a publisher warning.
 
-Stable installers will appear under [Releases](https://github.com/n3me5is-git/open-gpt-companion/releases) after testing and approval.
+See [Releases](https://github.com/n3me5is-git/open-gpt-companion/releases) for installers and portable downloads.
 
 ## ChatGPT permissions on Windows
 

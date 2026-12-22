@@ -1,0 +1,11 @@
+9d963c86cd369d4d7946a177117e5313f7d8ca15cc19e09992104619e395dc07  Open-GPT-Companion-v0.1.13-linux-x64-preview.AppImage
+e4659705e9a542882c97a45cf21fd31c3fb60170c78d9d2e726f9ca330bd7adb  Open-GPT-Companion-v0.1.13-linux-x64-preview.deb
+78d7cdd5c807a9a78bb9d3e4ab88f84b098c203e3f679452a32310eb701fdbfd  Open-GPT-Companion-v0.1.13-macos-arm64-preview.app.tar.gz
+89ce64032e3bf30b1a000c48fee8e6f00f690e18a39cb0bd3bbee6cd7497d9cc  Open-GPT-Companion-v0.1.13-macos-arm64-preview.dmg
+5ce09088169b19c6c859c294ced9ec467adae77554a639f4f6564be9e455cee5  Open-GPT-Companion-v0.1.13-macos-arm64-preview.zip
+ff87078afa03b6574ba41d6d2ac31259b8eeb75cc76d455a7752379cf66b9b9f  Open-GPT-Companion-v0.1.13-macos-intel-preview.app.tar.gz
+9977ee8da825c3fb0751a734f9dca271e8d15c62c5b6de6d48329b5fbfbd9912  Open-GPT-Companion-v0.1.13-macos-intel-preview.dmg
+2a6be0db55ea76c3237b589127b139ed58dcb0cce4e80b8be2e7040e12865dff  Open-GPT-Companion-v0.1.13-macos-intel-preview.zip
+16204271f1f8e7a4fadb64c1e3861b5d96ab12caa60c2dc9e1e12605b7c55887  Open-GPT-Companion-v0.1.13-x64-portable.zip
+7d805fa2d9484f5ad038eaba89db91dd4667d0892a3892be6a665562a807425f  Open-GPT-Companion-v0.1.13-x64-setup.exe
+7b3ba5dcaf88fbe06ee63c389c141c9cd9f624d4ebaaf974b980d2df1ef2accf  latest.json

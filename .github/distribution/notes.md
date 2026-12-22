@@ -1,0 +1,4 @@
+- Added two Companion windows with shared tabs, independent selections, global shortcuts and side-by-side resizing.
+- Added separate account profiles, temporary chats, per-tab zoom and a private Companion Browser that can dock or float.
+- Added desktop file attachments, ChatGPT and Codex handoff, six interface languages and user-initiated updates.
+- Added Windows x64 packages and experimental Linux x64 and macOS Intel and Apple Silicon builds. Linux and macOS are untested on real desktops. Forks and pull requests are welcome.

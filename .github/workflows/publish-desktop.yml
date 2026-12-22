@@ -1,0 +1,60 @@
+name: Publish approved desktop packages
+on:
+  push:
+    tags: ['v0.1.13']
+permissions:
+  contents: read
+  actions: read
+concurrency: publish-desktop
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate approved build and collect the exact packages
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$tag" = "v$(jq -r .version package.json)"
+          test "$tag" = "v$(jq -r .version .github/distribution/latest.json)"
+          git merge-base --is-ancestor HEAD origin/main
+          sha=$(jq -er .commit .github/distribution/build.json)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$sha" HEAD
+          git diff --exit-code "$sha" HEAD -- . ':!*.md' ':!docs/tests/profile-isolation.cjs' ':!.github/distribution/**' ':!.github/workflows/publish-desktop.yml'
+          mkdir assets
+          for kind in windows-build desktop-preview; do
+            run=$(jq -er --arg name "$kind" '.[$name]' .github/distribution/build.json)
+            [[ "$run" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" |
+              jq -e --arg sha "$sha" --arg path ".github/workflows/$kind.yml" --arg repo "$GITHUB_REPOSITORY" '
+                .path==$path and .head_branch=="main" and .head_sha==$sha and
+                .head_repository.full_name==$repo and .event=="push" and .conclusion=="success"'
+            names=(windows-x64)
+            if [[ "$kind" = desktop-preview ]]; then names=(linux-x64-preview macos-arm64-preview macos-intel-preview); fi
+            for name in "${names[@]}"; do
+              gh run download "$run" -n "$name" -D "stage/$name"
+              (cd "stage/$name" && sha256sum --strict -c SHA256SUMS.txt)
+              cp "stage/$name/Open-GPT-Companion-$tag-"* assets/
+            done
+          done
+          cp .github/distribution/latest.json assets/
+          export LC_ALL=C
+          (cd assets && test "$(ls -1 | wc -l)" = 11 && LC_ALL=C sha256sum * > SHA256SUMS.txt)
+          diff -u .github/distribution/SHA256SUMS.txt assets/SHA256SUMS.txt
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - name: Publish complete release
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" assets/* --verify-tag --title "Open GPT Companion $TAG" --notes-file .github/distribution/notes.md --draft
+          gh release edit "$TAG" --draft=false --latest

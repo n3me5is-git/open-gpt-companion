@@ -2,7 +2,7 @@
 
 ## Build a candidate
 
-The default branch is main. Pull requests and pushes to other branches run CI. A push to main or a manual **Windows build** dispatch calls the same CI job with packaging enabled. Builds have read-only repository access. Neither pushes nor tags publish releases.
+The default branch is main. Pull requests and pushes to other branches run CI. A push to main or a manual **Windows build** dispatch calls the same CI job with packaging enabled. Builds have read-only repository access. An ordinary branch push never publishes a release. The separately approved first desktop release uses the exact tag `v0.1.13`. Its workflow checks both successful runs against the same source commit, verifies all hashes against the reviewed distribution manifest, then publishes the complete draft. Other tags do not trigger it.
 
 1. Match X.Y.Z across package.json, package-lock.json, src-tauri/Cargo.toml and src-tauri/tauri.conf.json. Include package-lock.json for npm ci. Keep Cargo.lock under source control for reproducible dependency resolution.
 2. Open **Actions → Windows build**. Choose a successful main run. Record its numeric run ID and commit SHA.
