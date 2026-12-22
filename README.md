@@ -50,7 +50,8 @@ For a fresh question without disturbing the current tab, tap <kbd>N</kbd> twice 
 
 - **Keep work and personal chats apart.** Choose a profile per tab and search by title or profile. [Load with Context](#load-with-context) opens an explicitly shared conversation under a different profile.
 - **Start from a file.** On Windows, [Ask Open GPT Companion](#files-from-the-desktop) offers a new chat in any enabled window. **Send to Chat** lists open tabs with each window’s active chat first. Review the destination before attaching.
-- **Choose how much to keep.** Make new chats temporary by default or right-click **+** to choose each time. Restore saved conversations after restart. Temporary chats and unsent drafts are excluded.
+- **Choose how much to keep.** Make new chats temporary by default or right-click **+** to choose each time. Session restore keeps private chat URLs, tab titles, profiles, order and selections locally. Pages load on demand. Temporary chats and unsent drafts are excluded.
+- **Double-tap in a Companion.** Choose a key in Shortcuts. Tap twice in an empty composer within the configured opening interval. On Windows, an independent option lets you hold Alt and double-tap the key at any time in a Companion chat. Existing keyboard shortcuts take priority.
 - **Continue in the official app on Windows.** Open a saved conversation in ChatGPT or prepare a Codex draft with a private reference. Review the draft before sending it.
 - **Make the interface yours.** Choose light or dark mode, separate app and web languages, a floating composer and custom shortcuts. Advanced users can apply their own CSS and JavaScript. Only use code you trust.
 
@@ -130,7 +131,7 @@ Enable **Settings → General → File manager context menu** and save. Disable 
 
 ## Profiles and permissions
 
-Clearing cookies retains the profile entry. Removing a profile closes its tabs and clears local browsing data after confirmation. Windows protects saved session URLs with user-scoped DPAPI. WebView cookies remain under the browser engine's control. Keep profile directories private. In **Permissions**, Windows users can reset or change WebView2 permissions for ChatGPT per profile. System privacy settings still apply.
+Clearing cookies retains the profile entry. Removing a profile closes its tabs and clears local browsing data after confirmation. Windows protects saved session URLs and titles with user-scoped DPAPI. WebView cookies remain under the browser engine's control. Keep profile directories private. In **Permissions**, Windows users can reset or change WebView2 permissions for ChatGPT per profile. System privacy settings still apply.
 
 ## Windows appearance
 

@@ -46,6 +46,11 @@ try {
   page.on('pageerror',console.error)
   await page.route('http://localhost/**',route=>route.fulfill({path:resolve('dist','.'+(new URL(route.request().url()).pathname.replace(/^\/$/,'/index.html')))}))
   await page.addInitScript(()=>{
+   if(location.search==='?files'){
+    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async cmd=>cmd==='file_action'?
+      {ask:true,valid:true,token:'test',file:'example.txt',theme:location.hash==='#dark',language:'en',rows:[]}:1}
+    return
+   }
    if(location.search==='?commands'){
     window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,p={})=>{
      if(cmd!=='menu_input')return 1
@@ -327,6 +332,11 @@ try {
   await expect(gestureButton).toHaveText('. .')
   await page.getByLabel('Double-tap a key for a new tab').uncheck()
   await expect(page.getByLabel('Double-tap key')).toHaveCount(0)
+  const altPair=page.getByLabel('Hold Alt and double-tap anytime in a Companion')
+  await altPair.check()
+  await expect(gestureButton).toHaveText('. .')
+  await expect(page.getByLabel('Time window (seconds)')).toHaveCount(0)
+  await altPair.uncheck()
   await page.getByRole('button',{name:'General',exact:true}).click()
   await page.getByLabel('Save memory on inactive tabs').check()
   const keepReady=page.getByLabel('Keep selected tabs ready')
@@ -499,6 +509,22 @@ try {
    await separate.click()
    await expect(panel).toBeVisible()
    await expect(separate).toBeVisible()
+  }
+  for(const mode of ['light','dark']){
+   await page.goto('http://localhost/?files#'+mode)
+   const attachButton=page.getByRole('button',{name:'Attach file'})
+   await expect(attachButton).toBeEnabled()
+   await attachButton.hover()
+   await expect(attachButton).toHaveCSS('background-color',mode==='light'?'rgb(0, 89, 179)':'rgb(162, 211, 255)')
+   const ratio=await attachButton.evaluate(button=>{
+    const luminance=rgb=>rgb.match(/\d+/g).map(Number).map(n=>n/255)
+      .map(c=>c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4)
+      .reduce((sum,c,i)=>sum+c*[0.2126,0.7152,0.0722][i],0)
+    const style=getComputedStyle(button)
+    const a=luminance(style.color),b=luminance(style.backgroundColor)
+    return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)
+   })
+   expect(ratio).toBeGreaterThanOrEqual(4.5)
   }
   await page.goto('http://localhost/?commands')
   await expect(page.getByRole('menuitem')).toHaveCount(5)

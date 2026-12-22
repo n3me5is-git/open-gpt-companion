@@ -34,6 +34,7 @@ struct Tab {
     temporary: bool,
     companion: bool,
     initial: Option<String>,
+    restored_title: Option<String>,
 }
 #[derive(Clone, Default)]
 struct Session {
@@ -63,6 +64,7 @@ impl Session {
             id,
             account,
             initial,
+            restored_title: None,
             temporary,
             companion: i != 0,
         });
@@ -78,6 +80,7 @@ impl Session {
         tab.id=format!("chat-{}",uuid::Uuid::new_v4());
         tab.account=account.to_owned();
         tab.initial=None;
+        tab.restored_title=None;
         for selected in &mut self.selected {
             if selected==id {*selected=tab.id.clone()}
         }
@@ -247,7 +250,7 @@ fn snapshot(a: &AppHandle, s: &Session, i: usize) -> Value {
     let tabs=s.group(i).map(|t|{
         let view=a.get_webview(&t.id);
         let location=view.as_ref().and_then(|v|v.url().ok());
-        let waiting = view.is_none() && t.initial.as_ref()
+        let waiting = (view.is_none() || location.as_ref().is_some_and(|u|u.as_str()=="about:blank")) && t.initial.as_ref()
             .and_then(|u|u.parse().ok()).and_then(private_url).is_some();
         let saved=!t.temporary&&(waiting || location.clone().and_then(private_url).is_some());
 
@@ -255,12 +258,12 @@ fn snapshot(a: &AppHandle, s: &Session, i: usize) -> Value {
         let title=if t.temporary{i18n::tr(lang,"Temporary","Temporanea")}
           else if saved{i18n::tr(lang,"Chat","Chat")}
           else{i18n::tr(lang,"New chat","Nuova chat")};
+        let restored = waiting || location.clone().and_then(private_url).as_ref().is_some_and(|url|Some(url)==t.initial.as_ref());
         let domain=location
             .filter(|url|url.host_str()!=Some("chatgpt.com") && browser::custom_url(url))
             .and_then(|url|url.host_str().map(str::to_owned));
-        let caption = if domain.is_some(){domain}else if waiting {
-            Some(format!("{} · {}", i18n::tr(i18n::index(s.prefs["language"].as_str().unwrap_or("en")),"Saved","Salvata"), t.account))
-        } else { browser::title(&t.id).filter(|_| saved) };
+        let caption = domain.or_else(|| browser::title(&t.id).filter(|_|saved))
+            .or_else(|| t.restored_title.clone().filter(|_|saved && restored));
         json!({"selectedIn":s.selected.iter().position(|v|v==&t.id).map(|p|NAMES[p]),"id":t.id,"account":t.account,"title":caption.as_deref().unwrap_or(title),"temporary":t.temporary,"saved":saved})
     }).collect::<Vec<_>>();
     json!({"updatable":update::supported(),"platform":std::env::consts::OS,"win":NAMES[i],"active":s.selected[i],"tabs":tabs,"settings":s.prefs,"diagnostics":diagnostics::enabled(),"safe":*diagnostics::SAFE,"demo":*diagnostics::DEMO,"hotkeyReady":shell::registered(a),"installation":storage::mode(),"available":update::available(),"version":env!("CARGO_PKG_VERSION")})
@@ -483,6 +486,13 @@ fn execute(a: &AppHandle, win: &str, action: &str, data: Value) -> Outcome {
     match action {
         "shown" => {
             if i==2 && s.prefs["secondEnabled"]==false{let _=window.hide();return Ok(snapshot(a,&s,i))}
+            // The sole restored chat may belong to a peer that has never been
+            // opened this run. Reuse it instead of creating an empty tab.
+            if i!=0 && s.selected[i].is_empty() && s.group(i).count()==1
+                && !s.selected[3-i].is_empty() && a.get_webview(&s.selected[3-i]).is_none()
+                && !visibility(a)[3-i] {
+                s.selected.swap(i,3-i);
+            }
             s.ensure(i);
             // A hidden window keeps its child views. Reuse the current one as-is.
             if let Some(view)=a.get_webview(&s.selected[i]).filter(|v|
@@ -875,7 +885,7 @@ fn main() {
             reader::sweep(app.handle());
             let mut prefs=json!({"language":"en","webLanguage":"en-US","dark":false,"defaultZoom":100,"nnSeconds":3,"newOnClose":false,"temporary":false,
               "browserWidth":100,"browserHome":"about:blank","references":false,"referenceCache":false,"cacheHours":1,"allowPopups":false,"dockMain":true,"collapseOnSide":false,
-              "fileIntegration":false,"pins":[true,true],"secondEnabled":true,"nnKey":"n","nn":true,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
+              "fileIntegration":false,"pins":[true,true],"secondEnabled":true,"nnKey":"n","nn":true,"nnAlt":false,"hotkey":if cfg!(windows){"Alt+Space"}else{"Alt+Shift+Space"},"autostart":false,"clickMain":false,
               "checkUpdates":update::supported(),"dock":"off","dockOwner":"first","dockWidth":420,"floating":false,"memorySaver":false,"keepSelectedReady":true,"navigation":false,"restore":true,"customEnabled":true,"css":"","js":"","duplicateSaved":false,"accounts":["Default"],"account":"Default",
               "shortcuts":{"new":"Ctrl+T","chat":"Ctrl+Shift+O","temp":"Ctrl+Shift+T","close":"Ctrl+W","previous":"Ctrl+Shift+Tab",
               "next":"Ctrl+Tab","delete":"Ctrl+Shift+Backspace","settings":"Ctrl+,","reload":"Ctrl+R",

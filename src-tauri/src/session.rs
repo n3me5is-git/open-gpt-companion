@@ -1,4 +1,4 @@
-//! Store only private conversation routes. Rebuild views lazily on selection.
+//! Store titles only with private conversation routes. Load views on selection.
 use super::{diagnostics, private_url, Session, State, Tab};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
@@ -18,7 +18,9 @@ impl Session {
         self.tabs.iter().filter(|t| !t.temporary).filter_map(|t| {
             let url = private_url(current(t)?.parse().ok()?)?;
             let active = self.selected.iter().position(|v| v == &t.id);
-            Some(json!({"account":t.account,"url":url,"companion":t.companion,"active":active}))
+            let title = super::browser::title(&t.id)
+                .or_else(|| t.restored_title.clone().filter(|_|t.initial.as_ref()==Some(&url)));
+            Some(json!({"account":t.account,"url":url,"title":title,"companion":t.companion,"active":active}))
         }).collect()
     }
 
@@ -30,6 +32,10 @@ impl Session {
             let Some(url) = row["url"].as_str().and_then(|v|v.parse().ok()).and_then(private_url) else {continue};
             let group = usize::from(row["companion"] == true);
             self.add(group,false,Some((name.into(),url)));
+            if let Some(tab)=self.tabs.last_mut() {
+                tab.restored_title=row["title"].as_str().map(str::trim)
+                    .filter(|s|!s.is_empty()).map(|s|s.chars().take(100).collect());
+            }
             if let Some(i) = row["active"].as_u64().filter(|&i| i < 3 && (i==0)==(group==0)) {
                 selected[i as usize] = self.selected[group].clone();
             }
@@ -98,7 +104,10 @@ pub fn save(app:&AppHandle, s:&Session) -> Result<(),String> {
         return Ok(())
     }
     let rows = s.entries(|tab| match app.get_webview(&tab.id) {
-        Some(view) => view.url().ok().map(String::from),
+        Some(view) => match view.url() {
+            Ok(url) if url.as_str()!="about:blank" => Some(url.into()),
+            _ => tab.initial.clone(),
+        },
         None => tab.initial.clone(),
     });
     let bytes = serde_json::to_vec(&rows).map_err(|e|e.to_string())?;
@@ -147,6 +156,7 @@ fn restores_groups_and_filters_sensitive_routes() {
     let [main,first,second]=s.selected.clone();
     assert!(s.reorder(1,&first,&main).is_err());
     s.reorder(1,&second,&first).unwrap();
+    s.tabs[0].restored_title=Some("Trip notes".into());
     let rows=s.entries(|t|t.initial.clone());
     assert_eq!(rows.len(),3);
     assert_eq!(rows[0]["url"],"https://chatgpt.com/c/main");
@@ -157,5 +167,9 @@ fn restores_groups_and_filters_sensitive_routes() {
     assert_eq!(restored.tabs[1].id,restored.selected[2]);
     assert!(restored.selected[0].is_empty());
     restored.ensure(0);
+    assert_eq!(restored.tabs.len(),3);
+    assert_eq!(restored.tabs[0].restored_title.as_deref(),Some("Trip notes"));
+    assert_eq!(restored.entries(|t|t.initial.clone())[0]["title"],"Trip notes");
+    assert_eq!(restored.entries(|_|Some("https://chatgpt.com/c/other".into()))[0]["title"],Value::Null);
     assert_eq!(restored.tabs[0].id,restored.selected[0]);
 }

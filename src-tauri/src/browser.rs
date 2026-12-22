@@ -261,7 +261,7 @@ pub fn create(
             NewWindowResponse::Deny
         })
         .on_document_title_changed(|v, text| {
-            // Window captions live only in memory. Never include these in diagnostics.
+            // Session persistence filters private chat routes. Keep titles out of diagnostics.
             let caption = text.trim().trim_end_matches(" - ChatGPT").trim_start_matches("ChatGPT - ");
             let mut labels = TITLES.lock().unwrap();
             if caption.is_empty() || caption == "ChatGPT" {

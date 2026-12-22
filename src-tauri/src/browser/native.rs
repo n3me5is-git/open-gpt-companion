@@ -158,6 +158,31 @@ fn chord(key: u32) -> String {
     }
     normalize(&keys.join("+"))
 }
+#[derive(Default)]
+struct AltPair(Option<(u32,std::time::Instant)>);
+impl AltPair {
+    fn press(&mut self, key:u32, now:std::time::Instant)->bool {
+        if self.0.take().is_some_and(|(first,time)|first==key && now.duration_since(time).as_millis()<=380) {
+            return true
+        }
+        self.0=Some((key,now));
+        false
+    }
+}
+#[test]
+fn alt_pair_requires_two_distinct_presses_within_the_interval(){
+    let mut pair=AltPair::default();
+    let start=std::time::Instant::now();
+    let offset=|n|start+std::time::Duration::from_millis(n);
+    assert!(!pair.press(78,start));
+    assert!(!pair.press(78,offset(500)));
+    assert!(pair.press(78,offset(560)));
+    assert!(!pair.press(78,offset(600)));
+    assert!(!pair.press(190,offset(610)));
+    pair.0=None;
+    assert!(!pair.press(190,offset(620)));
+    assert!(pair.press(190,offset(650)));
+}
 // The controller owns the handlers. Never hold a reference to the controller in a handler.
 pub(super) fn attach(v: &Webview) -> Result {
     let app = v.app_handle().clone();
@@ -200,16 +225,18 @@ pub(super) fn attach(v: &Webview) -> Result {
                     Ok(())
                 })),&mut token,
             )?;
+            let pair=Mutex::new(AltPair::default());
             controller.add_AcceleratorKeyPressed(
                 &AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
                     let Some(args) = args else { return Ok(()) };
                     let mut status = COREWEBVIEW2_PHYSICAL_KEY_STATUS::default();
                     args.PhysicalKeyStatus(&mut status)?;
+                    let mut key = 0;
+                    args.VirtualKey(&mut key)?;
+                    if matches!(key,18|164|165) {pair.lock().unwrap().0=None;}
                     if status.IsKeyReleased.as_bool() {
                         return Ok(());
                     }
-                    let mut key = 0;
-                    args.VirtualKey(&mut key)?;
                     let k = chord(key);
                     let action = bindings
                         .lock()
@@ -218,10 +245,27 @@ pub(super) fn attach(v: &Webview) -> Result {
                         .find(|(b, _)| b == &k)
                         .map(|(_, a)| a.clone());
                     if let Some(cmd) = action {
+                        pair.lock().unwrap().0=None;
                         args.SetHandled(true)?;
                         if !status.WasKeyDown.as_bool() {
                             dispatch(&app, &id, &cmd)
                         }
+                    } else {
+                        // Never register a global hook. Read live ownership after a tab move.
+                        let eligible = GetKeyState(18)<0 && [16,17,91,92].iter().all(|&vk|GetKeyState(vk)>=0)
+                            && app.try_state::<crate::State>().is_some_and(|state|{
+                                let Ok(s)=state.0.try_lock() else{return false};
+                                if s.prefs["nnAlt"]!=true || !s.selected[1..].contains(&id){return false}
+                                let ch=s.prefs["nnKey"].as_str().and_then(|t|t.chars().next()).unwrap_or('n');
+                                let code=windows_sys::Win32::UI::Input::KeyboardAndMouse::VkKeyScanW(ch as u16);
+                                code>=0 && code as u32==key
+                            });
+                        if eligible {
+                            args.SetHandled(true)?;
+                            if !status.WasKeyDown.as_bool() && pair.lock().unwrap().press(key,std::time::Instant::now()){
+                                dispatch(&app,&id,"new")
+                            }
+                        } else {pair.lock().unwrap().0=None;}
                     }
                     Ok(())
                 })),

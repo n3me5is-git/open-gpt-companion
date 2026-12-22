@@ -182,13 +182,13 @@ The installed x64 build ran in an isolated Windows VM. With Alt+Space reserved b
 | Restore | Private routes only | Revalidate profile and URL at startup | Rust ordering, exclusions and selections | Restart after sign-in and network loss |
 | Profile isolation | Per-account directories | Cookie and cache scope | No live credentials in CI | Two accounts, logout, reconnect |
 | Global shortcut | Windows registration | Preserve old binding and unrelated settings | Synthetic conflict and key normalization | Physical keyboard, other shortcut managers and modifier release timing |
-| Local shortcuts and NN | Focus and active tab | Keep the first n on blur and preserve drafts | Edge textarea, model tests | ChatGPT rich editor, IME and remapping |
+| Local shortcuts and NN | Focus and active tab | Keep the first n on blur and preserve drafts | Synthetic Edge textarea, compact nested editor, editable paragraph, generation ordering and Alt timing | Live ChatGPT editor after a swap, physical Alt release, IME and remapping |
 | Theme and user code | Separate built-in and custom paths | Preserve code in safe mode | Rust policy and Edge settings | Live site styling and language precedence |
 | Diagnostics | Fixed event fields | Bounded memory and export path | Rust label filter and Edge controls | Local file export and review |
 | Layout | Scale and resize | Monitor fallback | Geometry tests and Edge at 340 and 960 px | Physical multi-monitor DPI |
 | Windows shell | Tray and launch arguments | Skip autostart and jump list writes in demo | Packaging checks | Baseline VM tray startup passed. Test real logon, pinning and double click. |
 | Media and files | Permission origin | WebView2 default consent | Synthetic Edge media and blob download | Physical devices, prompt denial and actual ChatGPT transfers |
-| Official app | Private URL or Codex draft | No automatic send | Rust URL cases | Confirm actual target and unsent draft. Direct chat activation unsupported. |
+| Official app | Private URL or Codex draft | No automatic send | Rust URL cases | Verify the installed handler and unsent draft on each platform |
 
 ## Reference projects
 

@@ -50,7 +50,7 @@
    {/each}
   </div>
   <p>{t('Attaching may upload the file to ChatGPT immediately. You send the message.','Allegando il file potresti caricarlo subito su ChatGPT. Il messaggio lo invii tu.')}</p>
-  <div class="bottom"><button onclick={close}>{t('Cancel','Annulla')}</button><button class="attach" disabled={busy||selected<0} onclick={attach}>{busy?(transferring?t('Attaching…','Allegato in corso…'):t('Waiting for ChatGPT…','In attesa di ChatGPT…')):t('Attach file','Allega file')}</button></div>
+  <div class="bottom"><button onclick={close}>{t('Cancel','Annulla')}</button><button class="primary attach" disabled={busy||selected<0} onclick={attach}>{busy?(transferring?t('Attaching…','Allegato in corso…'):t('Waiting for ChatGPT…','In attesa di ChatGPT…')):t('Attach file','Allega file')}</button></div>
  {/if}
 </div>
 <style>
@@ -72,5 +72,5 @@
  span{flex:1}
  small{max-width:42%;color:var(--sub)}
  p{margin:0;color:var(--sub);font-size:13px}
- .attach{background:var(--primary);color:var(--on-primary);font-weight:600;padding:9px 16px}
+ .attach{padding:9px 16px}
 </style>
