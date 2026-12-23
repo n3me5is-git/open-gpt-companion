@@ -42,8 +42,8 @@
   (tab.account+' '+tab.title).toLowerCase().includes(query.trim().toLowerCase())))
  let more=$state(false)
  let pointer=$state(false)
- function movePointer(e:PointerEvent){
-  if(!active||pointer||(!e.movementX&&!e.movementY))return
+ function movePointer(){
+  if(!active||pointer)return
   pointer=true
   body?.focus({preventScroll:true})
  }
@@ -151,7 +151,7 @@
     </div>
    </div>
   {:else}
-  <div id="popup" role="menu" tabindex="-1" class:pointer onpointermove={movePointer} bind:this={body}>
+  <div id="popup" role="menu" tabindex="-1" class={{pointer}} onpointermove={movePointer} bind:this={body}>
    {#if more}
     <button role="menuitem" onclick={()=>page(false)}><ArrowLeft/><span>{t('Window menu','Menu finestra')}</span></button>
    {/if}
