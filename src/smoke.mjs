@@ -74,7 +74,8 @@ try {
     return
    }
    if(location.search==='?commands'){
-    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,p={})=>{
+    let token=10
+    window.__TAURI_INTERNALS__={transformCallback:cb=>{window.reopenMenu=cb;return 1},invoke:async(cmd,p={})=>{
      if(cmd!=='menu_input')return 1
      if(p.action==='choose')window.picked=p.value
      if(p.action==='show')window.menuHeight=p.value
@@ -84,7 +85,7 @@ try {
       {text:'Zoom out',icon:'zoomOut',group:'Zoom'},
       {text:'Close tab',icon:'close',group:'Tab'}]}
      if(p.action==='read'&&location.hash==='#find')return {token:2,dark:false,items:[{icon:'new',text:'New chat'},{icon:'temp',text:'New temporary chat'}],finder:[{title:'Test',account:'Work'},{title:'Draft',account:'Default',current:true}]}
-     if(p.action==='read')return {token:1,dark:window.innerWidth>500,items:[
+     if(p.action==='read')return {token:++token,dark:window.innerWidth>500,items:[
       {text:'New chat',icon:'new',group:'Chat'},{text:'New temporary chat',icon:'temp',group:'Chat'},
       {text:'Move to Companion Main',icon:'move',group:'Active tab'},
       {text:'Open in ChatGPT',icon:'chatgpt',group:'Conversation'},
@@ -557,7 +558,30 @@ try {
   await expect(page.getByRole('menuitem')).toHaveCount(5)
   await expect(page.locator('#popup svg')).toHaveCount(5)
   await expect.poll(()=>page.evaluate(()=>window.menuHeight)).toBeLessThan(330)
-  await expect(page.getByRole('menuitem').first()).toBeFocused()
+  const commands=page.getByRole('menuitem')
+  const neutral=async()=>{
+   await expect(page.getByRole('menu')).toBeFocused()
+   await expect(page.locator('[role="menuitem"]:focus')).toHaveCount(0)
+   await expect.poll(()=>commands.evaluateAll(items=>items.every(b=>{
+    const css=getComputedStyle(b)
+    return css.boxShadow==='none'&&css.backgroundColor==='rgba(0, 0, 0, 0)'
+   }))).toBe(true)
+  }
+  await neutral()
+  await page.keyboard.press('Enter')
+  await neutral()
+  await page.keyboard.press('ArrowDown')
+  await expect(commands.first()).toBeFocused()
+  await commands.nth(1).hover()
+  await expect(page.getByRole('menu')).toBeFocused()
+  await expect(commands.nth(1)).not.toHaveCSS('background-color','rgba(0, 0, 0, 0)')
+  await page.keyboard.press('ArrowUp')
+  await expect(commands.last()).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await page.evaluate(()=>window.reopenMenu({payload:null}))
+  await neutral()
+  await expect(commands.nth(1)).toHaveCSS('background-color','rgba(0, 0, 0, 0)')
   await page.keyboard.press('End')
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('Enter')
@@ -566,6 +590,7 @@ try {
   await page.goto('http://localhost/?commands#zoom')
   const zoomRow=page.getByRole('group',{name:'Zoom'})
   await expect(zoomRow.getByRole('menuitem')).toHaveCount(3)
+  await neutral()
   for(const menuWidth of [298,240]){
    await page.locator('.commands').evaluate((el,w)=>{el.style.width=w+'px';el.style.height='96px'},menuWidth)
    const boxes=await zoomRow.getByRole('menuitem').evaluateAll(items=>items.map(item=>{

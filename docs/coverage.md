@@ -2,6 +2,10 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## Menu focus
+
+Window, tab, new-tab and browser command menus start with focus on the menu. Arrow Down starts at the first action and Arrow Up at the last. Pointer movement clears keyboard focus from actions. Find Tabs keeps focus in its search field.
+
 ## Zoom menu
 
 Chat tabs and Companion Browser share the same zoom controls. The menu fixture checks the single row, centered percentage, symmetric buttons and reset action at 298 and 240 px with a scrollbar.

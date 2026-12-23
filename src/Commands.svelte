@@ -41,6 +41,12 @@
  const matches=$derived((menu?.finder??[]).map((tab,index)=>({...tab,index,base:2+4*index})).filter(tab=>
   (tab.account+' '+tab.title).toLowerCase().includes(query.trim().toLowerCase())))
  let more=$state(false)
+ let pointer=$state(false)
+ function movePointer(e:PointerEvent){
+  if(!active||pointer||(!e.movementX&&!e.movementY))return
+  pointer=true
+  body?.focus({preventScroll:true})
+ }
  const windowMenu=$derived(menu?.items.some(i=>i.icon==='settings'))
  const rows=$derived((menu?.items??[]).map((item,index)=>({...item,index})).filter(i=>{
   if(!windowMenu)return true
@@ -65,6 +71,8 @@
  async function page(detail:boolean){
   if(!menu)return
   const next=menu
+  active=0
+  pointer=false
   more=detail
   await tick()
   if(!body||menu?.token!==next.token)return
@@ -72,7 +80,8 @@
   await call('show',next.token,next.finder?110+50*Math.min(next.finder.length,8):body.scrollHeight+2)
   if(menu?.token===next.token){
    active=next.token
-   body.querySelector<HTMLElement>('input,button')?.focus({preventScroll:true})
+   if(next.finder)body.querySelector('input')?.focus({preventScroll:true})
+   else body.focus({preventScroll:true})
   }
  }
  function key(e:KeyboardEvent){
@@ -91,6 +100,7 @@
    }
    return
   }
+  if(!active)return
   if(e.key==='Escape'||e.key==='ArrowLeft'){
    if(more)void page(false)
    else choose()
@@ -101,7 +111,11 @@
   e.preventDefault()
   const list=Array.from(body.querySelectorAll('button'))
   const n=list.length,i=list.indexOf(document.activeElement as HTMLButtonElement)
-  list[e.key==='Home'?0:e.key==='End'?n-1:(i+(e.key==='ArrowUp'||e.shiftKey?-1:1)+n)%n]?.focus()
+  if(!n)return
+  pointer=false
+  const back=e.key==='ArrowUp'||(e.key==='Tab'&&e.shiftKey)
+  const next=i<0?(back?n-1:0):(i+(back?-1:1)+n)%n
+  list[e.key==='Home'?0:e.key==='End'?n-1:next].focus()
  }
  onMount(()=>{
   const ready=listen('menu-ready',load)
@@ -137,7 +151,7 @@
     </div>
    </div>
   {:else}
-  <div id="popup" role="menu" bind:this={body}>
+  <div id="popup" role="menu" tabindex="-1" class:pointer onpointermove={movePointer} bind:this={body}>
    {#if more}
     <button role="menuitem" onclick={()=>page(false)}><ArrowLeft/><span>{t('Window menu','Menu finestra')}</span></button>
    {/if}
@@ -157,7 +171,7 @@
       </div>
      {/if}
     {:else}
-    <button role="menuitem" class={{danger:item.icon==='delete'||item.icon==='quit',accent:item.icon==='new'}} onclick={()=>choose(item.index)} title={item.text}>{@render draw(icons[item.icon]||SquarePen)}<span>{item.text}</span></button>
+    <button role="menuitem" class={{danger:item.icon==='delete'||item.icon==='quit'}} onclick={()=>choose(item.index)} title={item.text}>{@render draw(icons[item.icon]||SquarePen)}<span>{item.text}</span></button>
     {/if}
     {#if windowMenu&&!more&&item.icon==='temp'}
      <button role="menuitem" data-more onclick={()=>page(true)}><PanelsTopLeft/><span>{t('Active tab actions','Azioni scheda attiva')}</span><ChevronRight/></button>
@@ -184,6 +198,9 @@
  .commands{background:var(--surface);border:1px solid color-mix(in srgb,var(--sub) 24%,transparent);user-select:none;font-size:14px}
  .zoom{display:grid;grid-template-columns:1fr minmax(64px,1fr) 1fr;align-items:center;gap:2px}
  .zoom button{justify-content:center;text-align:center;padding:0;font-variant-numeric:tabular-nums}
+ #popup:focus{outline:none}
+ #popup:not(.pointer) button:hover:not(:focus-visible){background:none;color:var(--fg)}
+ #popup:not(.pointer) button.danger:hover:not(:focus-visible){color:var(--danger)}
  #popup{padding:6px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hover) transparent}
  button[data-more] :global(svg:last-child){margin-left:auto}
  .group{color:var(--sub);padding:6px 11px 3px;font-size:12px;font-weight:600;line-height:16px}
@@ -193,7 +210,6 @@
  button :global(svg){flex:none;width:17px;height:17px;stroke-width:1.75;color:var(--sub)}
  button:focus-visible{outline:none;box-shadow:inset 3px 0 var(--accent)}
  button:hover,button:focus-visible{background:color-mix(in srgb,var(--accent) 10%,var(--surface));color:var(--accent)}
- .accent :global(svg){color:var(--accent)}
  button:hover :global(svg),button:focus-visible :global(svg){color:var(--sub)}
  .danger,.danger :global(svg){color:var(--danger)}
  .danger:hover,.danger:focus-visible{color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,var(--surface))}
