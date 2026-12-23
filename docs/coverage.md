@@ -2,6 +2,10 @@
 
 For every change, review the implementation first, then re-read the final diff for errors, privacy, state transitions and recovery. Update the affected rows. Record the last build tested and keep manual checks separate from synthetic tests. A review is not a test. Keep private reports out of Git.
 
+## Zoom menu
+
+Chat tabs and Companion Browser share the same zoom controls. The menu fixture checks the single row, centered percentage, symmetric buttons and reset action at 298 and 240 px with a scrollbar.
+
 ## Scheduled update checks
 
 The shared scheduler uses wall time and serializes automatic and manual checks. Rust tests simulate time, missed intervals, retry, disabled checks and mode changes. UI fixtures exercise the selector and persistence in compact and wide layouts. Verify physical sleep and a genuine new release separately.

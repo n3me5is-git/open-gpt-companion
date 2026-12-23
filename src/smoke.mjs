@@ -78,6 +78,11 @@ try {
      if(cmd!=='menu_input')return 1
      if(p.action==='choose')window.picked=p.value
      if(p.action==='show')window.menuHeight=p.value
+     if(p.action==='read'&&location.hash==='#zoom')return {token:3,dark:window.innerWidth>500,items:[
+      {text:'Zoom in',icon:'zoomIn',group:'Zoom'},
+      {text:'300% · Reset zoom',icon:'zoomReset',group:'Zoom'},
+      {text:'Zoom out',icon:'zoomOut',group:'Zoom'},
+      {text:'Close tab',icon:'close',group:'Tab'}]}
      if(p.action==='read'&&location.hash==='#find')return {token:2,dark:false,items:[{icon:'new',text:'New chat'},{icon:'temp',text:'New temporary chat'}],finder:[{title:'Test',account:'Work'},{title:'Draft',account:'Default',current:true}]}
      if(p.action==='read')return {token:1,dark:window.innerWidth>500,items:[
       {text:'New chat',icon:'new',group:'Chat'},{text:'New temporary chat',icon:'temp',group:'Chat'},
@@ -263,7 +268,7 @@ try {
    await expect(tabs.first()).toHaveAttribute('aria-pressed','true')
   }
   await page.locator('[data-item="a"]').click({button:'right'})
-  await expect(page.locator('#popup')).toContainText('125% · Reset zoom')
+  await expect(page.locator('#popup button').filter({hasText:/Zoom in|Reset zoom|Zoom out/})).toHaveText(['Zoom in','125% · Reset zoom','Zoom out'])
   await expect(page.locator('#popup')).toContainText('Move to')
   await expect(page.locator('#popup')).not.toContainText('Settings')
   await expect(page.locator('#popup')).not.toContainText('Reload')
@@ -557,6 +562,24 @@ try {
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('Enter')
   await expect.poll(()=>page.evaluate(()=>window.picked)).toBe(3)
+  await page.goto('http://localhost/')
+  await page.goto('http://localhost/?commands#zoom')
+  const zoomRow=page.getByRole('group',{name:'Zoom'})
+  await expect(zoomRow.getByRole('menuitem')).toHaveCount(3)
+  for(const menuWidth of [298,240]){
+   await page.locator('.commands').evaluate((el,w)=>{el.style.width=w+'px';el.style.height='96px'},menuWidth)
+   const boxes=await zoomRow.getByRole('menuitem').evaluateAll(items=>items.map(item=>{
+    const {x,y,width,height}=item.getBoundingClientRect()
+    return [x+width/2,y+height/2]
+   }))
+   const row=await zoomRow.boundingBox()
+   expect(boxes[0][1]).toBe(boxes[1][1])
+   expect(boxes[2][1]).toBe(boxes[1][1])
+   expect(Math.abs(boxes[1][0]-row.x-row.width/2)).toBeLessThan(1)
+   expect(Math.abs(boxes[0][0]+boxes[2][0]-2*boxes[1][0])).toBeLessThan(1)
+  }
+  await zoomRow.getByRole('menuitem',{name:/Reset zoom/}).click()
+  await expect.poll(()=>page.evaluate(()=>window.picked)).toBe(1)
   await page.goto('http://localhost/')
   await page.goto('http://localhost/?commands#find')
   const search=page.getByRole('searchbox')

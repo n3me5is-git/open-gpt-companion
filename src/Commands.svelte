@@ -47,6 +47,7 @@
   const tab=['profile','move','copy','context','reference','close','delete'].includes(i.icon)
   return more?tab:!tab
  }))
+ const zoomRows=$derived(rows.filter(item=>item.icon.startsWith('zoom')))
  const call=(action:string,token=0,value=-1)=>invoke<Spec|null>('menu_input',{action,token,value})
  function choose(index=-1){
   if(!active)return
@@ -146,9 +147,15 @@
     {/if}
 
     {#if item.icon.startsWith('zoom')}
-     <button class={['zoom',{percent:item.icon==='zoomReset'}]} role="menuitem" onclick={()=>choose(item.index)} title={item.text} aria-label={item.text}>
-      {#if item.icon==='zoomReset'}{item.text.split(' · ')[0]}{:else}{@render draw(icons[item.icon])}{/if}
-     </button>
+     {#if item===zoomRows[0]}
+      <div class="zoom" role="group" aria-label={item.group}>
+       {#each zoomRows as control}
+        <button role="menuitem" onclick={()=>choose(control.index)} title={control.text} aria-label={control.text}>
+         {#if control.icon==='zoomReset'}{control.text.split(' · ')[0]}{:else}{@render draw(icons[control.icon])}{/if}
+        </button>
+       {/each}
+      </div>
+     {/if}
     {:else}
     <button role="menuitem" class={{danger:item.icon==='delete'||item.icon==='quit',accent:item.icon==='new'}} onclick={()=>choose(item.index)} title={item.text}>{@render draw(icons[item.icon]||SquarePen)}<span>{item.text}</span></button>
     {/if}
@@ -175,12 +182,12 @@
  .actions{padding:6px;border-radius:0;border-top:1px solid var(--hover)}
  .actions button{width:auto;gap:7px;flex:1 1 auto}
  .commands{background:var(--surface);border:1px solid color-mix(in srgb,var(--sub) 24%,transparent);user-select:none;font-size:14px}
- .zoom{display:inline-flex;vertical-align:middle;width:24%;justify-content:center}
- .zoom.percent{width:50%;font-variant-numeric:tabular-nums}
+ .zoom{display:grid;grid-template-columns:1fr minmax(64px,1fr) 1fr;align-items:center;gap:2px}
+ .zoom button{justify-content:center;text-align:center;padding:0;font-variant-numeric:tabular-nums}
  #popup{padding:6px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hover) transparent}
  button[data-more] :global(svg:last-child){margin-left:auto}
  .group{color:var(--sub);padding:6px 11px 3px;font-size:12px;font-weight:600;line-height:16px}
- button+.group{margin-top:5px;border-top:1px solid var(--hover);padding-top:9px}
+ button+.group,.zoom+.group{margin-top:5px;border-top:1px solid var(--hover);padding-top:9px}
  button{justify-content:start;gap:12px;width:100%;height:32px;padding:0 11px;font-weight:450;text-align:left;white-space:nowrap}
  span{overflow:hidden;text-overflow:ellipsis}
  button :global(svg){flex:none;width:17px;height:17px;stroke-width:1.75;color:var(--sub)}
