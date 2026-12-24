@@ -4,7 +4,7 @@ For every change, review the implementation first, then re-read the final diff f
 
 ## Temporary tab identity
 
-Test the web toggle in both directions, saving to a private route and moving between windows. Synthetic fixtures cover the URL flag, a pressed toggle, an Italian accessible label and number visibility. Check the real site after UI changes. The in-page switches and saving were confirmed on the live site before 0.1.16. Regression tests cover closing background tabs, removing profiles, saving, leaving temporary mode and restarting at #1. Numbers stay out of the restore list.
+Test the web toggle in both directions, saving to a private route and moving between windows. Synthetic fixtures cover the URL flag, a pressed toggle, an Italian accessible label and number visibility. Check the real site after UI changes. The in-page switches and saving were confirmed on the live site before 0.1.16. Regression tests cover stable names, lowest free number reuse, closing background tabs, removing profiles, saving, leaving temporary mode and restarting at #1. Numbers stay out of the restore list.
 
 ## Menu focus
 

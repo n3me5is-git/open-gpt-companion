@@ -107,7 +107,6 @@ impl Session {
         }
         if self.prefs["account"]==profile{self.prefs["account"]=replacement;}
         self.tabs.retain(|t|t.account!=profile);
-        self.compact_temporary_numbers();
         for i in 0..3{
             if !self.selected[i].is_empty() && !self.group(i).any(|t|t.id==self.selected[i]){
                 self.selected[i].clear();
@@ -126,7 +125,6 @@ impl Session {
     // until it is shown again. Never steal the other visible editor.
     fn close_tab(&mut self,index:usize,visible:&[bool;3])->Option<usize>{
         let tab=self.tabs.remove(index);
-        if tab.temporary { self.compact_temporary_numbers(); }
         let owner=self.selected.iter().position(|key|key==&tab.id)?;
         self.selected[owner].clear();
         if owner!=0 {

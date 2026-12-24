@@ -18,17 +18,11 @@ impl Tab {
 
 impl Session {
     pub fn next_temporary_number(&self) -> u64 {
-        self.tabs.iter().filter(|tab| tab.temporary).count() as u64 + 1
-    }
-
-    // Preserve creation order even when users drag tabs or switch windows.
-    pub fn compact_temporary_numbers(&mut self) {
-        let mut numbers: Vec<_> = self.tabs.iter_mut()
-            .filter_map(|tab| tab.temporary_number.as_mut()).collect();
-        numbers.sort_unstable_by_key(|number| **number);
-        for (index, number) in numbers.into_iter().enumerate() {
-            *number = index as u64 + 1;
-        }
+        // Both Companions share a tab list. Count each slot just once.
+        let used: HashSet<_> = self.tabs.iter().filter_map(|tab| tab.temporary_number).collect();
+        let mut candidate = 1;
+        while used.contains(&candidate) { candidate += 1; }
+        candidate
     }
 
     fn observe_mode(&mut self, id: &str, temporary: bool, route: Option<String>) -> bool {
@@ -48,7 +42,6 @@ impl Session {
         tab.temporary_number = number;
         tab.initial = route;
         tab.restored_title = None;
-        if changed && !temporary { self.compact_temporary_numbers(); }
         true
     }
 }
@@ -96,7 +89,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn numbers_follow_creation_order_and_close_gaps_across_windows() {
+    fn reuse_first_gap_across_windows_without_renaming_moved_tabs() {
         let mut s = Session::default();
         for window in [0,1,2] {s.add(window,true,None)}
         let [main,first,second] = s.selected.clone();
@@ -108,14 +101,14 @@ mod tests {
         s.close_tab(0,&[true;3]);
         s.tabs.iter_mut().find(|t|t.id==second).unwrap().companion=false;
         assert!(!s.observe_mode(&second,true,None));
-        assert_eq!(s.group(0).find(|t|t.id==second).unwrap().fallback_title(0,false),"Temporary #2");
+        assert_eq!(s.group(0).find(|t|t.id==second).unwrap().fallback_title(0,false),"Temporary #3");
         s.add(0,true,None);
-        assert_eq!(s.tabs.last().unwrap().temporary_number,Some(3));
+        assert_eq!(s.tabs.last().unwrap().temporary_number,Some(1));
         assert!(!s.observe_mode(&main,true,None));
     }
 
     #[test]
-    fn background_close_profile_removal_and_mode_changes_keep_numbers_dense() {
+    fn background_close_profile_removal_and_mode_changes_free_only_their_number() {
         let mut s=Session::default();
         s.prefs=serde_json::json!({"accounts":["A","B"],"account":"A"});
         for name in ["A","B","A","B"] {
@@ -124,12 +117,16 @@ mod tests {
         }
         let numbers=|s:&Session| s.tabs.iter().filter_map(|t|t.temporary_number).collect::<Vec<_>>();
         s.close_tab(1,&[true;3]);
-        assert_eq!(numbers(&s),[1,2,3]);
+        assert_eq!(numbers(&s),[1,3,4]);
+        s.add(2,true,None);
+        assert_eq!(numbers(&s),[1,3,4,2]);
+        s.close_tab(3,&[true;3]);
         s.remove_profile("A").unwrap();
-        assert_eq!(numbers(&s),[1]);
+        assert_eq!(numbers(&s),[4]);
         let id=s.selected[0].clone();
         s.add(1,true,None);
         let other=s.selected[1].clone();
+        assert_eq!(numbers(&s),[4,1]);
         assert!(s.observe_mode(&id,false,Some("https://chatgpt.com/c/example".into())));
         assert_eq!(numbers(&s),[1]);
         assert!(s.observe_mode(&other,false,None));

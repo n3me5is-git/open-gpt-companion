@@ -2,7 +2,7 @@
 
 ## 0.1.16
 
-- Number open temporary chats across windows and close gaps when a chat is closed, saved or switched back to normal.
+- Reuse the lowest available temporary chat number across windows without renaming other tabs.
 - Follow ChatGPT's temporary mode and show the conversation title after saving.
 - Set how often to check for updates.
 - Keep zoom controls on one line and open menus without highlighting the first command.
