@@ -1,5 +1,5 @@
-- Set a custom free window size for both Companions. Reset and undocking now use the same portrait default of 420 × 612.
-- Hold Alt (Option on macOS) and double-tap a configurable key for a new tab. Typing without Alt stays in the chat.
-- Restore saved tab titles and open the Main Window from Start, desktop shortcuts or the executable.
-- Select and preview a camera or microphone per Windows profile. Improve button contrast and refresh Windows shortcuts after upgrades.
+- Reuse the lowest available temporary chat number across windows without renaming other tabs.
+- Follow ChatGPT's temporary mode and show the conversation title after saving.
+- Set how often to check for updates.
+- Keep zoom controls on one line and open menus without highlighting the first command.
 - Linux and macOS builds remain experimental and untested on real desktops. Forks and pull requests are welcome.
