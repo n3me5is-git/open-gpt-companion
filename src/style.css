@@ -27,6 +27,8 @@ header button{height:32px;padding:0;width:32px;flex:none}
 .drop{outline:2px solid var(--accent);outline-offset:-2px;background:var(--hover)}
 #find-tab{width:100%;max-width:none;margin-bottom:12px}
 .title{flex:1;justify-content:start;padding-left:9px}
+.tab:has(.temporary-number){min-width:min(142px,100%)}
+.title .temporary-number{flex:none;font-variant-numeric:tabular-nums}
 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .close{width:24px;height:24px;margin-right:4px}
 .close svg{width:14px}

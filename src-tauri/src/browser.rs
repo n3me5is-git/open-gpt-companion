@@ -56,19 +56,7 @@ fn chat(u: &Url) -> bool {
         && u.password().is_none()
 }
 pub fn saved(u: &Url) -> bool {
-    if !chat(u) {
-        return false;
-    }
-    let path = u
-        .path()
-        .trim_end_matches('/')
-        .split('/')
-        .skip(1)
-        .collect::<Vec<_>>();
-    matches!(path.as_slice(),["c",id]|["g",_,"c",id] if !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric() || b==b'-' || b==b'_'))
-        && !u
-            .query_pairs()
-            .any(|(k, v)| k == "temporary-chat" && v == "true")
+    crate::private_url(u.clone()).is_some()
 }
 pub fn custom_url(u:&Url)->bool{
     u.scheme()=="https" && u.username().is_empty() && u.password().is_none()
@@ -173,6 +161,7 @@ fn ready(v: Webview) {
     tauri::async_runtime::spawn_blocking(move || {
         let app = v.app_handle();
         apply(app, v.label(), &crate::settings(app));
+        crate::chat_mode::notify(app,v.label());
         crate::session::changed(app);
         refresh(app);
     });
@@ -286,6 +275,7 @@ pub fn create(
                 labels.insert(v.label().into(), caption.chars().take(100).collect());
             }
             drop(labels);
+            crate::chat_mode::notify(v.app_handle(),v.label());
             crate::session::changed(v.app_handle());
             refresh(v.app_handle());
         })
@@ -316,6 +306,7 @@ pub fn display(app: &AppHandle, win: &str, id: &str) -> Result {
     let v = app.get_webview(id).ok_or("Missing tab")?;
     let (pos, size) = bounds(&w)?;
     let old = v.window();
+    crate::chat_mode::notify(app,id);
     let transfer = old.label() != win;
     if transfer {
         v.hide().map_err(err)?;

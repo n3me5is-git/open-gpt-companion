@@ -1,6 +1,7 @@
 #![recursion_limit = "256"]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod browser;
+mod chat_mode;
 mod zoom;
 mod files;
 mod i18n;
@@ -33,6 +34,7 @@ struct Tab {
     id: String,
     account: String,
     temporary: bool,
+    temporary_number: Option<u64>,
     companion: bool,
     initial: Option<String>,
     restored_title: Option<String>,
@@ -40,6 +42,7 @@ struct Tab {
 #[derive(Clone, Default)]
 struct Session {
     tabs: Vec<Tab>,
+    temporary_sequence: u64,
     selected: [String; 3],
     panels: [bool; 3],
     prefs: Value,
@@ -61,12 +64,14 @@ impl Session {
         };
         let id = format!("chat-{}", uuid::Uuid::new_v4());
         self.selected[i] = id.clone();
+        let temporary_number = temporary.then(|| self.next_temporary_number());
         self.tabs.push(Tab {
             id,
             account,
             initial,
             restored_title: None,
             temporary,
+            temporary_number,
             companion: i != 0,
         });
     }
@@ -188,7 +193,7 @@ fn private_url(mut url: url::Url) -> Option<String> {
     if url.origin().ascii_serialization() != "https://chatgpt.com"
         || !url.username().is_empty()
         || url.password().is_some()
-        || url.query_pairs().any(|(k, _)| k == "temporary-chat")
+        || url.query_pairs().any(|(k, v)| k == "temporary-chat" && v != "false")
     {
         return None;
     }
@@ -260,16 +265,14 @@ fn snapshot(a: &AppHandle, s: &Session, i: usize) -> Value {
         let saved=!t.temporary&&(waiting || route.is_some());
 
         let lang=i18n::index(s.prefs["language"].as_str().unwrap_or("en"));
-        let title=if t.temporary{i18n::tr(lang,"Temporary","Temporanea")}
-          else if saved{i18n::tr(lang,"Chat","Chat")}
-          else{i18n::tr(lang,"New chat","Nuova chat")};
+        let title=t.fallback_title(lang,saved);
         let restored = waiting || (route.is_some() && route==initial);
         let domain=location
             .filter(|url|url.host_str()!=Some("chatgpt.com") && browser::custom_url(url))
             .and_then(|url|url.host_str().map(str::to_owned));
         let caption = domain.or_else(|| browser::title(&t.id).filter(|_|saved))
             .or_else(|| t.restored_title.clone().filter(|_|saved && restored));
-        json!({"selectedIn":s.selected.iter().position(|v|v==&t.id).map(|p|NAMES[p]),"id":t.id,"account":t.account,"title":caption.as_deref().unwrap_or(title),"temporary":t.temporary,"saved":saved})
+        json!({"selectedIn":s.selected.iter().position(|v|v==&t.id).map(|p|NAMES[p]),"id":t.id,"account":t.account,"title":caption.unwrap_or(title),"temporaryNumber":t.temporary_number,"temporary":t.temporary,"saved":saved})
     }).collect::<Vec<_>>();
     json!({"updatable":update::supported(),"platform":std::env::consts::OS,"win":NAMES[i],"active":s.selected[i],"tabs":tabs,"settings":s.prefs,"diagnostics":diagnostics::enabled(),"safe":*diagnostics::SAFE,"demo":*diagnostics::DEMO,"hotkeyReady":shell::registered(a),"installation":storage::mode(),"available":update::available(),"version":env!("CARGO_PKG_VERSION")})
 }
@@ -937,6 +940,7 @@ fn main() {
             app.manage(State(Mutex::new(session),Mutex::new(())));
             shell::setup(app.handle(),reload_main).map_err(std::io::Error::other)?;
             update_schedule::start(app.handle(), &settings(app.handle()));
+            chat_mode::start(app.handle());
             Ok(())
         })
         .run(context).expect("Desktop runtime failed")

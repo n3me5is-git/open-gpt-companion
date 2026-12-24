@@ -61,6 +61,21 @@ try {
    {audio:{echoCancellation:true,deviceId:{exact:'mic'}},video:false},
    {video:{width:720,deviceId:{exact:'cam'}}},{audio:true}
  ]])
+ const modeScript=readFileSync('src-tauri/src/browser/chat_mode.js','utf8')
+ await upload.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<header><button data-testid="temporary-chat-button"></button></header>'))
+ const toggle=upload.locator('header button')
+ expect(await upload.evaluate(modeScript)).toBe(false)
+ await toggle.evaluate(b=>b.setAttribute('aria-pressed','true'))
+ expect(await upload.evaluate(modeScript)).toBe(true)
+ await toggle.evaluate(b=>b.setAttribute('aria-pressed','false'))
+ expect(await upload.evaluate(modeScript)).toBe(false)
+ await toggle.evaluate(b=>{b.removeAttribute('aria-pressed');b.setAttribute('aria-label','Disattiva chat temporanea')})
+ expect(await upload.evaluate(modeScript)).toBe(true)
+ await toggle.evaluate(b=>b.remove())
+ await upload.evaluate(()=>history.replaceState(null,'','/?temporary-chat=true'))
+ expect(await upload.evaluate(modeScript)).toBe(true)
+ await upload.evaluate(()=>{history.replaceState(null,'','/c/fixture');document.title='Saved fixture'})
+ expect(await upload.evaluate(modeScript)).toBe(false)
  await upload.close()
  for(const width of [340,960]){
   const page=await browser.newPage({viewport:{width,height:600}})
@@ -110,6 +125,11 @@ try {
     return
    }
    const state={hotkeyReady:false,win:'first',tabs:[{id:'a',title:'Draft',account:'Default',temporary:true,saved:false}],active:'a',installation:'personal',version:'0.1.6',settings:{references:false,browserWidth:100,browserHome:'about:blank',dockMain:true,collapseOnSide:false,allowPopups:false,referenceCache:false,cacheHours:1,restore:true,duplicateSaved:false,checkUpdates:true,updateHours:6,language:'en',webLanguage:'en-US',dark:false,temporary:false,pins:[true,true],freeWidth:420,freeHeight:612,nnAlt:true,nnKey:'n',fileIntegration:false,secondEnabled:true,hotkey:'Alt+Space',autostart:false,clickMain:false,dock:"off",dockWidth:420,navigation:false,memorySaver:false,keepSelectedReady:true,floating:false,customEnabled:true,css:'body{}',js:'void 0',accounts:['Default'],account:'Default',shortcuts:{new:'Ctrl+T'}}}
+   if(location.hash==='#numbered'){
+    state.tabs[0].title='Temporary #123'
+    state.tabs[0].temporaryNumber=123
+    state.settings.accounts.push('Work')
+   }
    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:async(cmd,{action,data,id}={})=>{
     if(location.hash==='#panel'){
      state.win='main'
@@ -613,6 +633,10 @@ try {
   await expect(page.locator('.pick')).toHaveCount(1)
   await search.press('Enter')
   await expect.poll(()=>page.evaluate(()=>window.picked)).toBe(6)
+  await page.goto('http://localhost/#numbered')
+  const number=page.locator('.temporary-number')
+  await expect(number).toHaveText('#123')
+  expect(await number.evaluate(el=>el.clientWidth>=el.scrollWidth&&el.getBoundingClientRect().right<=el.closest('button').getBoundingClientRect().right)).toBe(true)
   await page.close()
   console.log(width,'OK')
  }

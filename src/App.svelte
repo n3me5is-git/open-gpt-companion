@@ -390,9 +390,12 @@
   <button aria-label={label('tabs')} title={t('Search tabs by title or profile','Cerca schede per titolo o profilo')} onclick={findTabs}><ChevronDown/></button>
   <div class="strip" data-tauri-drag-region onwheel={e=>{e.currentTarget.scrollLeft+=e.deltaY}}>
   {#each snapshot.tabs as tab(tab.id)}
+   {@const suffix=tab.temporary&&tab.temporaryNumber&&tab.title.endsWith(' #'+tab.temporaryNumber)?' #'+tab.temporaryNumber:''}
    <div class={['tab',{selected:tab.id===snapshot.active}]}>
     <button {@attach sortable} data-sort="tab" data-item={tab.id} class="title" aria-pressed={tab.id===snapshot.active} title={tab.account+' · '+tab.title} onclick={()=>act('select',{id:tab.id})} onauxclick={e=>{if(e.button===1)act('close',{id:tab.id})}} oncontextmenu={e=>popup(e,tab.id)}>
-     {#if tab.temporary}<MessageCircleDashed aria-label={label('temp')}/>{/if}<span>{snapshot.settings.accounts.length>1?tab.account+' · ':''}{tab.title||label(tab.temporary?'temp':'new')}</span>
+     {#if tab.temporary}<MessageCircleDashed aria-label={label('temp')}/>{/if}
+     <span>{snapshot.settings.accounts.length>1?tab.account+' · ':''}{suffix?tab.title.slice(0,-suffix.length):tab.title||label(tab.temporary?'temp':'new')}</span>
+     {#if suffix}<span class="temporary-number">{suffix.trim()}</span>{/if}
     </button>
     <button class="close" oncontextmenu={e=>popup(e,tab.id)} title={label('close')} onclick={()=>act('close',{id:tab.id})}><X/></button>
    </div>
