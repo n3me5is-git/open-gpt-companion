@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.16
+
+- Number open temporary chats across windows and close gaps when a chat is closed, saved or switched back to normal.
+- Follow ChatGPT's temporary mode and show the conversation title after saving.
+- Set how often to check for updates.
+- Keep zoom controls on one line and open menus without highlighting the first command.
+- Linux and macOS builds remain experimental and untested on real desktops. Forks and pull requests are welcome.
+
 ## 0.1.15
 
 - Set a custom free window size for both Companions. Reset and undocking now use the same portrait default of 420 × 612.
